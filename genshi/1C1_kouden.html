@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光電効果の実験(原子 1C① 問2)</title>
+<style>
+  :root{
+    --bg:#f7f7f4; --card:#ffffff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:900px){ main{grid-template-columns:1fr 1fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;height:auto}
+  .pat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (min-width:600px){ .pat{grid-template-columns:repeat(4,1fr)} }
+  .pat button{font:inherit;font-size:.9rem;line-height:1.35;padding:8px 6px;border-radius:10px;cursor:pointer;
+              background:#fff;border:2px solid #c9ced4;color:var(--ink);text-align:center}
+  .pat button b{display:block;font-size:1.05rem}
+  .pat button.on{color:#fff}
+  .row{margin:14px 0 6px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:36px;accent-color:#1f5fbf}
+  .ticks{display:flex;justify-content:space-between;font-size:.78rem;color:var(--sub);margin-top:-4px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .btns button{font:inherit;font-size:.92rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;
+               background:#eef2f7;color:var(--ink);cursor:pointer}
+  .hint{font-size:.88rem;color:var(--sub);margin:8px 0 0}
+  table{border-collapse:collapse;width:100%;font-size:.93rem}
+  th,td{padding:5px 6px;border-bottom:1px solid #eceee9;vertical-align:middle}
+  th{font-weight:600;color:var(--sub);font-size:.82rem;text-align:right}
+  th:first-child{text-align:left}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+  td.o{color:#8a8f96;text-align:right;white-space:nowrap;font-size:.88rem}
+  .why{margin-top:10px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .up{color:#c0392b;font-weight:700} .down{color:#1f5fbf;font-weight:700} .same{color:#6b7280;font-weight:700}
+  sub,sup{font-size:.72em}
+  .meters{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-size:.92rem;color:var(--sub)}
+  .meters b{margin-left:.4em;font-size:1.1rem;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header>
+  <h1>光電効果の実験</h1>
+  <p>原子 1C① 問2(2)：条件を (a)(b)(c) のように変えると，光電流のグラフはどう変わるか</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>光電管と回路</h2>
+    <canvas id="tube" width="600" height="400" aria-label="光電管と回路のアニメーション"></canvas>
+    <div class="meters">
+      <div>電流計<b id="mI" style="color:#c0392b"></b></div>
+      <div>電圧計(陽極の電位)<b id="mV" style="color:#1f5fbf"></b></div>
+      <div>光<b id="mL" style="color:#6a3fc4"></b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>陽極の電位と光電流</h2>
+    <canvas id="graph" width="600" height="440" aria-label="陽極の電位と光電流のグラフ"></canvas>
+  </section>
+
+  <section class="card" id="ctrl">
+    <h2>条件を選ぶ</h2>
+    <div class="pat" id="pat"></div>
+
+    <div class="row">
+      <label for="sV"><span>陽極の電位 <i>V</i>(陰極は 0 V)</span><span class="val" id="vV"></span></label>
+      <input type="range" autocomplete="off" id="sV" min="-5" max="5" step="0.1" value="0">
+      <div class="ticks"><span>−5 V</span><span>0</span><span>+5 V</span></div>
+    </div>
+    <div class="btns">
+      <button id="auto">自動で測定(−5 V → +5 V)</button>
+      <button id="clear">グラフを消去</button>
+      <button id="pause">一時停止</button>
+    </div>
+    <p class="hint">陽極の電位を動かすと，その電位での光電流がグラフに点で記録されます。
+      はじめに「問2(1)」で測り，次に (a)(b)(c) にかえて測ると，色の違う点で比べられます。</p>
+  </section>
+
+  <section class="card" id="info">
+    <h2>数値と理由</h2>
+    <table>
+      <tr><th></th><th>いま</th><th>問2(1)</th></tr>
+      <tr><td>光子1個のエネルギー <i>hν</i></td><td class="n" id="tE"></td><td class="o" id="oE"></td></tr>
+      <tr><td>仕事関数 <i>W</i><sub>0</sub></td><td class="n" id="tW"></td><td class="o" id="oW"></td></tr>
+      <tr><td><i>K</i><sub>max</sub> ＝ <i>hν</i> − <i>W</i><sub>0</sub></td><td class="n" id="tK"></td><td class="o" id="oK"></td></tr>
+      <tr><td>阻止電圧 <i>V</i><sub>0</sub></td><td class="n" id="tV0"></td><td class="o" id="oV0"></td></tr>
+      <tr><td>1秒間に当たる光子の数</td><td class="n" id="tN"></td><td class="o" id="oN"></td></tr>
+      <tr><td>飽和電流</td><td class="n" id="tIs"></td><td class="o" id="oIs"></td></tr>
+    </table>
+    <div class="why" id="why"></div>
+    <p class="hint"><i>h</i> ＝ 6.6×10<sup>−34</sup> J·s，<i>e</i> ＝ 1.6×10<sup>−19</sup> C。光子1個が電子1個を飛び出させるとしています。
+      画面の光子・電子は，実際の数を大きく間引いて表示しています。</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  // ---------- 物理量(問題の値) ----------
+  const H = 6.6e-34, E = 1.6e-19;
+  const EV = H * 1e14 / E;                 // ν(×10^14 Hz) → hν(eV)
+  const N_BASE = 3.0e12;                   // 問2(4)：4.8e-7 A ÷ e
+  const P_BASE = N_BASE * H * 9.3e14;      // 問2(1)の強度 [W]
+  const IMAX = 10, VMIN = -5, VMAX = 5;
+
+  const PATS = [
+    { id: "0", name: "問2(1)", sub: "もとの条件", col: "#333a44", nu: 9.3, p: 1, w: EV * 4.3,
+      why: `<p>問2(1)の条件(<i>ν</i>＝9.3×10<sup>14</sup> Hz，<i>ν</i><sub>0</sub>＝4.3×10<sup>14</sup> Hz)。
+            <i>eV</i><sub>0</sub>＝<i>K</i><sub>max</sub>＝<i>h</i>(<i>ν</i>−<i>ν</i><sub>0</sub>) より，阻止電圧は 2.1 V。</p>
+            <p>陽極の電位を下げると，勢いの足りない電子から押しもどされて電流が減り，−<i>V</i><sub>0</sub> で 0 になる。
+            電位を上げると，飛び出した電子がすべて陽極に届いて電流が一定(飽和電流)になる。</p>` },
+    { id: "a", name: "(a)", sub: "強度を2倍", col: "#d0352b", nu: 9.3, p: 2, w: EV * 4.3,
+      why: `<p><b>強度2倍 → 1秒間に当たる光子の数が2倍</b> → 飛び出す電子の数も2倍 → <b>飽和電流が2倍</b>。</p>
+            <p>光子1個のエネルギー <i>hν</i> は同じなので，<i>K</i><sub>max</sub>＝<i>hν</i>−<i>W</i><sub>0</sub> も<b>阻止電圧 <i>V</i><sub>0</sub> も同じ</b>。</p>` },
+    { id: "b", name: "(b)", sub: "仕事関数が大きい金属", col: "#1b8a4c", nu: 9.3, p: 1, w: 2.3,
+      why: `<p>陰極をナトリウム(<i>W</i><sub>0</sub>＝2.3 eV)にかえた。</p>
+            <p>光子の数も <i>hν</i> も同じ → 飛び出す電子の数は同じで，<b>飽和電流は変わらない</b>。</p>
+            <p><i>W</i><sub>0</sub> が大きいので <i>K</i><sub>max</sub>＝<i>hν</i>−<i>W</i><sub>0</sub> が小さくなり，<b>阻止電圧が小さくなる</b>(電流が 0 になる点が右へ)。</p>` },
+    { id: "c", name: "(c)", sub: "振動数を<br>大きく<br>(強度は一定)", col: "#6a3fc4", nu: 12.4, p: 1, w: EV * 4.3,
+      why: `<p><b>光の強度は一定のまま</b>，振動数だけを 9.3×10<sup>14</sup> Hz から 12.4×10<sup>14</sup> Hz に大きくした。</p>
+            <p><i>hν</i> が大きい → <i>K</i><sub>max</sub> が大きい → <b>阻止電圧が大きくなる</b>(電流が 0 になる点が左へ)。</p>
+            <p>強度＝(1秒間の光子の数)×<i>hν</i> は同じなので，<i>hν</i> が大きくなったぶん<b>光子の数は減る</b> → 電子の数が減り，<b>飽和電流は小さくなる</b>。</p>` },
+  ];
+
+  const st = { pat: PATS[0], v: 0, paused: false };
+
+  // 図3の形(格子単位：−V0 が −5，飽和が +2，電流 5 で飽和)
+  const seg = [[[-5,0],[-3.5,1.3],[-1.5,2.6],[0,3.6]], [[0,3.6],[1,4.4],[1.5,5],[2,5]]];
+  const bz = (p, t) => { const u = 1 - t;
+    return [u*u*u*p[0][0]+3*u*u*t*p[1][0]+3*u*t*t*p[2][0]+t*t*t*p[3][0],
+            u*u*u*p[0][1]+3*u*u*t*p[1][1]+3*u*t*t*p[2][1]+t*t*t*p[3][1]]; };
+  function shape(g) {
+    if (g <= -5) return 0; if (g >= 2) return 1;
+    const p = g < 0 ? seg[0] : seg[1]; let lo = 0, hi = 1;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (bz(p, m)[0] < g) lo = m; else hi = m; }
+    return bz(p, (lo + hi) / 2)[1] / 5;
+  }
+  function calc(P) {
+    const hnu = EV * P.nu, K = hnu - P.w, ok = K > 0;
+    const N = P.p * P_BASE / (H * P.nu * 1e14);
+    return { hnu, w: P.w, K, ok, N, Is: ok ? N * E / 1e-7 : 0, V0: ok ? K : 0 };
+  }
+  const frac = (V, V0) => V0 <= 0 ? 0 : shape(5 * V / V0);
+  const current = (V, c) => c.ok ? c.Is * frac(V, c.V0) : 0;
+  const baseC = calc(PATS[0]);
+
+  // ---------- 記録した点 ----------
+  const rec = {}; PATS.forEach(P => rec[P.id] = new Map());
+  function record() { rec[st.pat.id].set(Math.round(st.v * 10), current(st.v, calc(st.pat))); }
+
+  // ---------- 表示の小道具 ----------
+  const $ = id => document.getElementById(id);
+  const sV = $("sV");
+  const sci = x => { if (x <= 0) return "0"; const ex = Math.floor(Math.log10(x)); return `${(x / 10 ** ex).toFixed(1)}×10<sup>${ex}</sup>`; };
+  const cmp = (now, old, tol) => Math.abs(now - old) <= tol ? '<span class="same">同じ</span>'
+    : now > old ? '<span class="up">↑</span>' : '<span class="down">↓</span>';
+  const sgn = v => (v > 0.04 ? "+" : v < -0.04 ? "−" : "") + Math.abs(v).toFixed(1);
+
+  function setupCanvas(cv, w, h) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = w * dpr; cv.height = h * dpr;
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+  }
+  const W = 600, HH = 440;
+  let tctx, HT = 400;
+  const gctx = setupCanvas($("graph"), W, HH);
+  let FS = 1;
+  const f = (n, b) => `${b ? "bold " : ""}${(n * FS).toFixed(1)}px sans-serif`;
+  function updFS() { const w = $("graph").clientWidth || 600; FS = Math.min(1.7, Math.max(1, 600 / w * 0.9)); }
+
+  // ---------- 条件ボタン ----------
+  PATS.forEach(P => {
+    const b = document.createElement("button");
+    b.innerHTML = `<b>${P.name}</b>${P.sub}`; b.dataset.id = P.id;
+    b.style.borderColor = P.col;
+    b.addEventListener("click", () => { stopAuto(); st.pat = P; photons = []; electrons = []; record(); refresh(); });
+    $("pat").appendChild(b);
+  });
+
+  // ---------- グラフ ----------
+  function drawGraph() {
+    const ctx = gctx; ctx.clearRect(0, 0, W, HH);
+    const gx0 = 30 + 32 * FS, gx1 = W - 16, gy0 = HH - (20 + 32 * FS), gy1 = 20;
+    const X = V => gx0 + (V - VMIN) / (VMAX - VMIN) * (gx1 - gx0);
+    const Y = I => gy0 - Math.min(I, IMAX) / IMAX * (gy0 - gy1);
+    ctx.textBaseline = "middle"; ctx.font = f(13, 0);
+    ctx.strokeStyle = "#e2e5e0"; ctx.lineWidth = 1;
+    for (let V = VMIN; V <= VMAX; V++) { ctx.beginPath(); ctx.moveTo(X(V), gy0); ctx.lineTo(X(V), gy1); ctx.stroke(); }
+    for (let I = 0; I <= IMAX; I++) { ctx.beginPath(); ctx.moveTo(gx0, Y(I)); ctx.lineTo(gx1, Y(I)); ctx.stroke(); }
+    ctx.strokeStyle = "#333"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx1, gy0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(0), gy0); ctx.lineTo(X(0), gy1 - 4); ctx.stroke();
+    ctx.fillStyle = "#333"; ctx.textAlign = "center";
+    for (let V = VMIN; V <= VMAX; V++) ctx.fillText((V > 0 ? "+" : V < 0 ? "−" : "") + Math.abs(V), X(V), gy0 + 14 * FS);
+    ctx.fillText("陽極の電位〔V〕", (gx0 + gx1) / 2, gy0 + 36 * FS);
+    ctx.textAlign = "right";
+    for (let I = 0; I <= IMAX; I += 2) ctx.fillText(I, gx0 - 5 * FS, Y(I));
+    ctx.save(); ctx.translate(14 * FS, (gy0 + gy1) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center";
+    ctx.fillText("光電流〔×10⁻⁷ A〕", 0, 0); ctx.restore();
+
+    // 記録した点(条件ごとの色)
+    PATS.forEach(P => {
+      const m = rec[P.id]; if (!m.size) return;
+      const pts = [...m.entries()].sort((a, b) => a[0] - b[0]);
+      ctx.strokeStyle = P.col; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.5; ctx.beginPath();
+      pts.forEach(([k, I], i) => { const x = X(k / 10), y = Y(I); (i && k - pts[i - 1][0] <= 2) ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });   // 0.2 V より離れた点は線でつながない
+      ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = P.col;
+      pts.forEach(([k, I]) => { ctx.beginPath(); ctx.arc(X(k / 10), Y(I), 2.6 * FS, 0, 7); ctx.fill(); });
+    });
+    // いまの点
+    const I = current(st.v, calc(st.pat));
+    ctx.strokeStyle = st.pat.col; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(X(st.v), Y(I), 6.5 * FS, 0, 7); ctx.stroke();
+
+    // 凡例
+    ctx.font = f(12, 1); ctx.textAlign = "left"; let lx = gx0 + 8;
+    PATS.forEach(P => {
+      if (!rec[P.id].size && P !== st.pat) return;
+      ctx.fillStyle = P.col; ctx.beginPath(); ctx.arc(lx + 4, gy1 + 12 * FS, 4 * FS, 0, 7); ctx.fill();
+      ctx.fillText(P.name, lx + 11 * FS, gy1 + 12 * FS); lx += ctx.measureText(P.name).width + 26 * FS;
+    });
+  }
+
+  // ---------- 光電管と回路 ----------
+  const CAT_X = 170, AN_X = 430, MID_Y = 128, PLATE = 60, WALL_T = 52, WALL_B = 204;
+  const BULGE = 14;                // 陰極の面の丸み(陽極に向いた面がへこむ)
+  const catX = y => { const u = (y - MID_Y) / PLATE; return CAT_X - BULGE * (1 - u * u); };   // 陰極の面の x
+  const LX = 60, RX = 540;
+  let ROW1, Y_AM, Y_VM, Y_BAT;
+  function layoutTube() {          // 文字の大きさ(FS)に合わせて縦の位置を決める
+    ROW1 = WALL_B + 14 * FS;         // 陰極・陽極の名前
+    Y_AM = ROW1 + 26 * FS;           // 電流計と電場の矢印
+    Y_VM = Y_AM + 22 * FS + 34;      // 電圧計
+    Y_BAT = Y_VM + 56;               // 電源
+    HT = Math.round(Y_BAT + 28 * FS + 14);
+    tctx = setupCanvas($("tube"), W, HT);
+  }
+  const LAMP = { x: 250, y: 12 };
+  const C_SPEED = 0.6;
+  let photons = [], electrons = [], flashes = [], acc = 0;
+
+  const lightColor = () => "#7a3fc4";   // (1)(a)(b)(c) はどれも紫外線
+  function spawnPhoton() {
+    const ty = MID_Y + (Math.random() * 2 - 1) * (PLATE - 8);
+    photons.push({ sx: LAMP.x + (Math.random() * 2 - 1) * 24, sy: LAMP.y + 10, tx: catX(ty) + 3, ty, t: 0, dur: 0.6 });
+  }
+  function spawnElectron(c, y0) {
+    const V = st.v, V0 = c.V0, fr = frac(V, V0), r = Math.random();
+    let K, fate;
+    if (V < 0) {
+      const back = Math.min(1, -V / V0);
+      if (r < back) { K = Math.max(0.03, r * V0); fate = "back"; }
+      else { K = r * V0; fate = Math.random() < fr / (1 - back) ? "reach" : "wall"; }
+    } else { K = Math.max(0.05, r) * V0; fate = Math.random() < fr ? "reach" : "wall"; }
+    const v0 = C_SPEED * Math.sqrt(K), a = C_SPEED * C_SPEED * V / 2;
+    const tAt = s => { if (Math.abs(a) < 1e-6) return s / v0; const D = v0 * v0 + 2 * a * s; return D < 0 ? null : (-v0 + Math.sqrt(D)) / a; };
+    let vy, tEnd;
+    if (fate === "reach") { const ty = MID_Y + (Math.random() * 2 - 1) * (PLATE - 5); tEnd = tAt(1); vy = (ty - y0) / tEnd; }
+    else if (fate === "wall") {
+      const sx = 0.25 + Math.random() * 0.55, wy = Math.random() < 0.5 ? WALL_T + 3 : WALL_B - 3;
+      tEnd = tAt(sx); if (tEnd === null) tEnd = 2 * v0 / Math.abs(a); vy = (wy - y0) / tEnd;
+    } else { tEnd = 2 * v0 / Math.abs(a); vy = (Math.random() * 2 - 1) * 10; }
+    electrons.push({ y0, v0, a, vy, t: 0, tEnd, fate });
+  }
+
+  function meter(ctx, x, y, ch) {
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#222"; ctx.font = f(15, 1); ctx.textAlign = "center"; ctx.fillText(ch, x, y + 1);
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function photonShape(ctx, x, y, ang, nu, col) {
+    const L = 30, wl = Math.max(3, 70 / nu);   // 振動数が大きいほど波が細かい
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 36; i++) { const s = -L + L * i / 36, yy = 4.5 * Math.sin(Math.PI * i / 36) * Math.sin(2 * Math.PI * s / wl); i ? ctx.lineTo(s, yy) : ctx.moveTo(s, yy); }
+    ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-3, -4); ctx.lineTo(-3, 4); ctx.fill(); ctx.restore();
+  }
+
+  function drawTube(c) {
+    const ctx = tctx; ctx.clearRect(0, 0, W, HT); ctx.textBaseline = "middle";
+    // 導線
+    ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(CAT_X - BULGE - 8, MID_Y); ctx.lineTo(LX, MID_Y); ctx.lineTo(LX, Y_BAT); ctx.lineTo(W / 2 - 14, Y_BAT);
+    ctx.moveTo(W / 2 + 14, Y_BAT); ctx.lineTo(RX, Y_BAT); ctx.lineTo(RX, MID_Y); ctx.lineTo(AN_X + 8, MID_Y);
+    ctx.moveTo(LX, Y_VM); ctx.lineTo(RX, Y_VM);
+    ctx.stroke();
+    ctx.fillStyle = "#222";
+    [[LX, Y_VM], [RX, Y_VM]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); });
+    // 光電管
+    ctx.fillStyle = "rgba(225,236,248,.95)"; ctx.strokeStyle = "#8fa9c2"; ctx.lineWidth = 2;
+    roundRect(ctx, 110, WALL_T, 380, WALL_B - WALL_T, 34); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#6f8799"; ctx.font = f(12, 0); ctx.textAlign = "center";
+    ctx.fillText("光電管(中は真空)", W / 2, ROW1);
+    ctx.fillStyle = "#4a4f57";
+    // 陰極：陽極に向いた面が少しへこんだ曲面(厚さ 8)
+    ctx.beginPath();
+    ctx.moveTo(CAT_X, MID_Y - PLATE); ctx.quadraticCurveTo(CAT_X - 2 * BULGE, MID_Y, CAT_X, MID_Y + PLATE);
+    ctx.lineTo(CAT_X - 8, MID_Y + PLATE); ctx.quadraticCurveTo(CAT_X - 8 - 2 * BULGE, MID_Y, CAT_X - 8, MID_Y - PLATE);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(AN_X, MID_Y - PLATE, 8, PLATE * 2);
+    ctx.fillStyle = "#222"; ctx.font = f(14, 1); ctx.textAlign = "center";
+    ctx.fillText("陰極", CAT_X - 4, ROW1);
+    ctx.fillText("陽極", AN_X + 4, ROW1);
+
+    // 電流計(陽極側)
+    meter(ctx, RX, Y_AM, "A");
+    // 電圧計
+    meter(ctx, W / 2, Y_VM, "V");
+    // 電源(陽極側が + か − かで向きが変わる)
+    const bx = W / 2, pos = st.v >= 0 ? 1 : -1;    // pos=1：右(陽極側)が +
+    ctx.fillStyle = "#fff"; ctx.fillRect(bx - 14, Y_BAT - 20, 28, 40);
+    ctx.strokeStyle = "#222"; ctx.lineWidth = 3;
+    const longX = bx + 6 * pos, shortX = bx - 6 * pos;
+    ctx.beginPath(); ctx.moveTo(longX, Y_BAT - 18); ctx.lineTo(longX, Y_BAT + 18); ctx.stroke();
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(shortX, Y_BAT - 9); ctx.lineTo(shortX, Y_BAT + 9); ctx.stroke();
+    ctx.fillStyle = "#222"; ctx.font = f(13, 1);
+    ctx.fillText("+", longX + 10 * pos, Y_BAT - 18); ctx.fillText("−", shortX - 10 * pos, Y_BAT - 18);
+    ctx.font = f(12, 0); ctx.fillText("電源(電圧を変えられる)", bx, Y_BAT + 28 * FS);
+
+    // 電場が電子をおす向き
+    if (Math.abs(st.v) > 0.04) {
+      const dir = st.v > 0 ? 1 : -1, ax = (CAT_X + AN_X) / 2, ay = Y_AM - 6 * FS, len = 70;
+      ctx.strokeStyle = ctx.fillStyle = st.v > 0 ? "rgba(192,57,43,.8)" : "rgba(31,95,191,.8)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(ax - dir * len / 2, ay); ctx.lineTo(ax + dir * len / 2, ay); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ax + dir * len / 2, ay); ctx.lineTo(ax + dir * (len / 2 - 9), ay - 5); ctx.lineTo(ax + dir * (len / 2 - 9), ay + 5); ctx.fill();
+      ctx.font = f(12, 0); ctx.textAlign = "center";
+      ctx.fillText(st.v > 0 ? "電子は陽極へ引かれる" : "電子は陰極へ押しもどされる", ax, ay + 16 * FS);
+    }
+
+    // 光源
+    const col = lightColor();
+    ctx.fillStyle = col; ctx.globalAlpha = 0.3 + 0.25 * st.pat.p;
+    ctx.beginPath(); ctx.arc(LAMP.x, LAMP.y, 16, 0, Math.PI); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#333"; ctx.font = f(12, 0); ctx.textAlign = "left";
+    ctx.fillText("紫外線", LAMP.x + 22, LAMP.y + 6);
+
+    for (const p of photons) {
+      const k = p.t / p.dur;
+      photonShape(ctx, p.sx + (p.tx - p.sx) * k, p.sy + (p.ty - p.sy) * k, Math.atan2(p.ty - p.sy, p.tx - p.sx), st.pat.nu, col);
+    }
+    for (const e of electrons) {
+      const s = e.v0 * e.t + e.a * e.t * e.t / 2;
+      ctx.fillStyle = "#1f5fbf"; ctx.beginPath();
+      const x0 = catX(e.y0) + 4;
+      ctx.arc(x0 + s * (AN_X - 4 - x0), e.y0 + e.vy * e.t, 4.2, 0, 7); ctx.fill();
+    }
+    for (const fl of flashes) {
+      ctx.globalAlpha = 1 - fl.t / 0.35; ctx.strokeStyle = "#1f5fbf"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(fl.x, fl.y, 4 + 10 * fl.t / 0.35, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+
+  function step(dt, c) {
+    acc += 8 * c.N / N_BASE * dt;            // もとの条件で 1秒に 8個(間引き)
+    while (acc >= 1) { acc -= 1; spawnPhoton(); }
+    photons.forEach(p => p.t += dt);
+    photons.filter(p => p.t >= p.dur).forEach(p => { if (c.ok) spawnElectron(c, p.ty); });
+    photons = photons.filter(p => p.t < p.dur);
+    electrons.forEach(e => e.t += dt);
+    electrons.filter(e => e.t >= e.tEnd && e.fate === "reach").forEach(e => flashes.push({ x: AN_X, y: e.y0 + e.vy * e.tEnd, t: 0 }));
+    electrons = electrons.filter(e => e.t < e.tEnd);
+    flashes.forEach(fl => fl.t += dt); flashes = flashes.filter(fl => fl.t < 0.35);
+  }
+
+  // ---------- 表と理由 ----------
+  function updateInfo() {
+    const c = calc(st.pat), b = baseC;
+    $("vV").textContent = `${sgn(st.v)} V`;
+    $("mI").innerHTML = `${current(st.v, c).toFixed(1)}×10<sup>−7</sup> A`;
+    $("mV").textContent = `${sgn(st.v)} V`;
+    $("mL").innerHTML = `紫外線 ${st.pat.nu.toFixed(1)}×10<sup>14</sup> Hz，強度 ${st.pat.p} 倍`;
+    $("tE").textContent = `${c.hnu.toFixed(2)} eV`; $("oE").textContent = `${b.hnu.toFixed(2)} eV`;
+    $("tW").textContent = `${c.w.toFixed(2)} eV`; $("oW").textContent = `${b.w.toFixed(2)} eV`;
+    $("tK").textContent = `${c.K.toFixed(2)} eV`; $("oK").textContent = `${b.K.toFixed(2)} eV`;
+    $("tV0").innerHTML = `${c.V0.toFixed(1)} V ${cmp(c.V0, b.V0, 0.01)}`; $("oV0").textContent = `${b.V0.toFixed(1)} V`;
+    $("tN").innerHTML = `${sci(c.N)} 個/s ${cmp(c.N, b.N, 1e9)}`; $("oN").innerHTML = `${sci(b.N)} 個/s`;
+    $("tIs").innerHTML = `${c.Is.toFixed(1)}×10<sup>−7</sup> A ${cmp(c.Is, b.Is, 0.05)}`; $("oIs").innerHTML = `${b.Is.toFixed(1)}×10<sup>−7</sup> A`;
+    $("why").innerHTML = st.pat.why;
+    document.querySelectorAll("#pat button").forEach(btn => {
+      const P = PATS.find(q => q.id === btn.dataset.id), on = P === st.pat;
+      btn.classList.toggle("on", on); btn.style.background = on ? P.col : "#fff";
+    });
+  }
+
+  function refresh() { updateInfo(); drawGraph(); drawTube(calc(st.pat)); }
+
+  // ---------- 入力 ----------
+  sV.addEventListener("input", () => { stopAuto(); st.v = +sV.value; record(); refresh(); });
+  $("clear").addEventListener("click", () => { stopAuto(); PATS.forEach(P => rec[P.id].clear()); record(); refresh(); });
+  $("pause").addEventListener("click", e => { st.paused = !st.paused; e.target.textContent = st.paused ? "再生" : "一時停止"; });
+  let autoTimer = null;
+  function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; $("auto").textContent = "自動で測定(−5 V → +5 V)"; } }
+  $("auto").addEventListener("click", () => {
+    if (autoTimer) { stopAuto(); return; }
+    st.v = VMIN; sV.value = st.v; record(); refresh();
+    $("auto").textContent = "測定を止める";
+    autoTimer = setInterval(() => {
+      st.v = Math.round((st.v + 0.1) * 10) / 10; sV.value = st.v; record(); refresh();
+      if (st.v >= VMAX - 1e-9) stopAuto();
+    }, 60);
+  });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const c = calc(st.pat);
+    if (!st.paused) step(dt, c);
+    drawTube(c);
+    requestAnimationFrame(loop);
+  }
+  updFS(); layoutTube(); sV.value = 0; record(); refresh(); requestAnimationFrame(loop);
+  window.addEventListener("resize", () => { updFS(); layoutTube(); refresh(); });
+})();
+</script>
+</body>
+</html>
