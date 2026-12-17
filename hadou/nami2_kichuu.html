@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>気柱と弦の共鳴(波 音)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>気柱と弦の共鳴 ― 振動数を変えて共鳴をさがそう</h1>
+  <p>波「音」：管の両端の条件(閉じた端は変位の節，開いた端は変位の腹)に合う定常波ができるとき，大きく共鳴する。閉管は奇数倍の振動しか出ない</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="c" class="on">閉管</button><button data-k="o">開管</button><button data-k="s">弦(両端固定)</button></div>
+    <canvas id="cW"></canvas>
+    <p class="hint" id="hint" style="font-size:.88rem;color:var(--sub);margin:4px 0 0"></p>
+    <h2 style="margin-top:8px">共鳴のようす(振動数と振幅)</h2>
+    <canvas id="cR"></canvas>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="row"><label><span>振動数 $f$</span><span class="val" id="vF"></span></label><input type="range" id="sF" min="50" max="1500" step="1" value="300"></div>
+    <div class="btns"><button id="bDn">◀ 前の共鳴</button><button id="bUp" class="main">次の共鳴 ▶</button><button id="bSw">ゆっくり上げてさがす</button></div>
+    <div class="row"><label><span id="lL">管の長さ $\ell$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="20" max="100" step="1" value="50"></div>
+    <div class="btns"><label id="lbE"><input type="checkbox" id="chE"> 開口端補正を入れる</label><label><input type="checkbox" id="chP" checked> 空気の粒子を表示</label></div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cW = $('cW'), cR = $('cR'), xW = cW.getContext('2d'), xR = cR.getContext('2d');
+  let kind = 'c', f = 300, L = 0.5, endC = false, showP = true, sweep = false, ph = 0, nOK = 0, nAll = 0, quiz = null;
+  const V = () => kind === 's' ? 200 : 340;          // 音速 340 m/s，弦を伝わる波の速さ 200 m/s
+  const R0 = 0.02, DE = () => (kind !== 's' && endC) ? 0.6*R0 : 0;   // 管の半径 2 cm，開口端補正 0.6r
+  const Leff = () => kind === 'c' ? L + DE() : kind === 'o' ? L + 2*DE() : L;
+  const fRes = m => kind === 'c' ? (2*m - 1)*V()/(4*Leff()) : m*V()/(2*Leff());
+  const Qf = 9;
+  function resp(ff){ const k = 2*Math.PI*ff/V(), g = kind === 'c' ? Math.cos(k*Leff()) : Math.sin(k*Leff()); return 1/Math.sqrt(1 + (Qf*g)**2); }
+  // 変位の形：閉管は左の閉じた端が節，開管は両端の外 ΔE に腹，弦は両端が節
+  function shape(x){ const k = 2*Math.PI*f/V(); return kind === 'c' ? Math.sin(k*x) : kind === 'o' ? Math.cos(k*(x + DE())) : Math.sin(k*x); }
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  let wW, hW = 230, wR, hR = 170;
+  function resize(){ wW = setup(cW, hW); wR = setup(cR, hR); draw(); }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  // 粒子(並び方は固定の乱数)
+  const PTS = Array.from({length:420}, (_, i) => ({u:(i + 0.5)/420 + (Math.random() - 0.5)/420, v:Math.random()}));
+
+  function drawW(){
+    const x = xW, w = wW, H = hW; x.clearRect(0, 0, w, H);
+    const x0 = 40, S = (w - 90)/1.0, X = q => x0 + q*S, yc = 92, th = 46, r = resp(f), amp = r, c = Math.cos(ph);
+    const Lp = X(L) - x0;
+    if (kind === 's'){
+      x.fillStyle = '#555'; x.fillRect(x0 - 8, yc - 30, 8, 60); x.fillRect(X(L), yc - 30, 8, 60);
+      x.strokeStyle = 'rgba(31,95,191,0.35)'; x.setLineDash([4, 3]); x.lineWidth = 1.5;
+      [1, -1].forEach(sg => { x.beginPath(); for (let i = 0; i <= 200; i++){ const q = L*i/200; const yy = yc - sg*shape(q)*amp*34; i ? x.lineTo(X(q), yy) : x.moveTo(X(q), yy); } x.stroke(); }); x.setLineDash([]);
+      x.strokeStyle = '#1f5fbf'; x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 200; i++){ const q = L*i/200, yy = yc - shape(q)*amp*34*c; i ? x.lineTo(X(q), yy) : x.moveTo(X(q), yy); } x.stroke();
+    } else {
+      // 管
+      x.fillStyle = '#f3f6fa'; x.fillRect(x0, yc - th/2, Lp, th);
+      x.strokeStyle = '#333'; x.lineWidth = 3; line(x, x0, yc - th/2, X(L), yc - th/2); line(x, x0, yc + th/2, X(L), yc + th/2);
+      if (kind === 'c'){ x.fillStyle = '#333'; x.fillRect(x0 - 6, yc - th/2 - 2, 6, th + 4); }
+      // 粒子(縦波)
+      if (showP){ x.fillStyle = 'rgba(192,57,43,0.75)'; const ext = DE();
+        for (const p of PTS){ const q = -ext*1.0 + p.u*(L + (kind === 'o' ? 2 : 1)*ext); if (q < 0 || q > L) continue;
+          const dx = shape(q)*amp*0.045*c; const px = X(Math.min(L, Math.max(0, q + dx))); x.beginPath(); x.arc(px, yc - th/2 + 4 + p.v*(th - 8), 1.6, 0, 2*Math.PI); x.fill(); } }
+      // 変位を横波のように表す
+      x.strokeStyle = 'rgba(31,95,191,0.35)'; x.setLineDash([4, 3]); x.lineWidth = 1.5;
+      const xe = L + (kind === 'o' || kind === 'c' ? DE() : 0), xs = kind === 'o' ? -DE() : 0;
+      [1, -1].forEach(sg => { x.beginPath(); for (let i = 0; i <= 200; i++){ const q = xs + (xe - xs)*i/200, yy = yc + th/2 + 40 - sg*shape(q)*amp*22; i ? x.lineTo(X(q), yy) : x.moveTo(X(q), yy); } x.stroke(); }); x.setLineDash([]);
+      x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 200; i++){ const q = xs + (xe - xs)*i/200, yy = yc + th/2 + 40 - shape(q)*amp*22*c; i ? x.lineTo(X(q), yy) : x.moveTo(X(q), yy); } x.stroke();
+      x.strokeStyle = '#bbb'; x.lineWidth = 1; line(x, X(xs), yc + th/2 + 40, X(xe), yc + th/2 + 40);
+      label(x, '変位(右向きを上にかいた)', x0, yc + th/2 + 76, '#5b6470', 'left', '11px sans-serif');
+      if (DE() > 0){ x.setLineDash([2, 2]); x.strokeStyle = '#e8590c'; line(x, X(L + DE()), yc - th/2 - 6, X(L + DE()), yc + th/2 + 64); if (kind === 'o') line(x, X(-DE()), yc - th/2 - 6, X(-DE()), yc + th/2 + 64); x.setLineDash([]);
+        label(x, '腹の位置', X(L + DE()) + 3, yc - th/2 - 8, '#e8590c', 'left', '11px sans-serif'); }
+    }
+    // 腹・節の印(共鳴しているとき)
+    if (r > 0.85){ const k = 2*Math.PI*f/V(), lam = V()/f, yM = kind === 's' ? yc + 52 : yc - th/2 - 22;
+      const off = kind === 'o' ? -DE() : 0;
+      for (let n = 0; n < 40; n++){
+        const qa = kind === 'o' ? off + n*lam/2 : lam/4 + n*lam/2, qn = kind === 'o' ? off + lam/4 + n*lam/2 : n*lam/2;
+        if (qa >= -0.001 - DE() && qa <= L + DE() + 0.001 && qa >= 0 - 1e-6 && qa <= L + 1e-6) label(x, '腹', X(qa), yM, '#c0392b', 'center', 'bold 12px sans-serif');
+        if (qn >= -1e-6 && qn <= L + 1e-6) label(x, '節', X(qn), yM, '#1f5fbf', 'center', 'bold 12px sans-serif'); } }
+    // 長さ
+    const yl = 22; x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, yl, X(L), yl); line(x, x0, yl - 4, x0, yl + 4); line(x, X(L), yl - 4, X(L), yl + 4);
+    label(x, `ℓ = ${(L*100).toFixed(0)} cm`, (x0 + X(L))/2, yl - 5, '#333', 'center', '13px sans-serif');
+    label(x, r > 0.85 ? '共鳴！' : r > 0.4 ? '少し共鳴' : '共鳴していない', w - 8, H - 10, r > 0.85 ? '#c0392b' : '#5b6470', 'right', 'bold 14px sans-serif');
+  }
+  function drawR(){
+    const x = xR, w = wR, H = hR; x.clearRect(0, 0, w, H);
+    const fmax = 1500, x0 = 30, x1 = w - 20, y0 = H - 26, y1 = 14, X = ff => x0 + ff/fmax*(x1 - x0), Y = a => y0 - a*(y0 - y1);
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y1, x0, y0); line(x, x0, y0, x1, y0);
+    for (let ff = 0; ff <= fmax; ff += 250) label(x, String(ff), X(ff), y0 + 14, '#5b6470', 'center', '11px sans-serif');
+    label(x, 'f〔Hz〕', x1, y0 - 4, '#5b6470', 'right', '12px sans-serif'); label(x, '振幅', x0 + 4, y1 + 4, '#5b6470', 'left', '11px sans-serif');
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 600; i++){ const ff = fmax*i/600; const yy = Y(resp(ff)); i ? x.lineTo(X(ff), yy) : x.moveTo(X(ff), yy); } x.stroke();
+    for (let m = 1; m < 30; m++){ const fr = fRes(m); if (fr > fmax) break; const n = kind === 'c' ? 2*m - 1 : m;
+      label(x, n === 1 ? '基本' : `${n}倍`, X(fr), y1 + 2 + (m % 2 ? 0 : 12), '#1f5fbf', 'center', '11px sans-serif'); }
+    x.strokeStyle = '#e8590c'; x.lineWidth = 2; line(x, X(f), y1, X(f), y0); x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(f), Y(resp(f)), 5, 0, 2*Math.PI); x.fill();
+  }
+  function draw(){ if (!wW) return; drawW(); drawR(); }
+  function info(){
+    const lam = V()/f, r = resp(f), list = []; for (let m = 1; m < 8; m++){ const fr = fRes(m); if (fr > 1500) break; list.push(Math.round(fr)); }
+    const n = kind === 'c' ? 4*Leff()/lam : 2*Leff()/lam;
+    $('eq').innerHTML = `<p>波長 $\\lambda=\\dfrac{${kind === 's' ? 'v' : 'V'}}{f}=${(lam*100).toFixed(1)}$ cm(${kind === 's' ? '波の速さ $v=200$ m/s' : '音速 $V=340$ m/s'})</p>
+      <p>共鳴する振動数：${list.join('，')} Hz …</p>
+      <p>${r > 0.85 ? `<b class="r">共鳴</b>：${kind === 'c' ? '$\\ell' + (DE() ? '+\\Delta\\ell' : '') + `=${Math.round(n)}\\times\\dfrac{\\lambda}{4}$` : (kind === 'o' ? '$\\ell' + (DE() ? '+2\\Delta\\ell' : '') : '$\\ell') + `=${Math.round(n)}\\times\\dfrac{\\lambda}{2}$`}(${kind === 'c' ? '奇数' : '整数'}倍)` : '両端の条件に合わないので，定常波が大きくならない'}</p>`;
+    const W = {
+      c:'<p><b>閉管</b>：閉じた端は空気が動けないので<b>変位の節</b>，開いた端は<b>変位の腹</b>。$\\ell=\\dfrac{\\lambda}{4},\\ \\dfrac{3\\lambda}{4},\\ \\dfrac{5\\lambda}{4},\\ \\cdots$ で共鳴 → $f_n=\\dfrac{n V}{4\\ell}$($n$ は奇数)。<b>偶数倍の振動は出ない</b>。</p><p>閉じた端(変位の節)では空気が押し合ったり引き合ったりして，<b>密度の変化が最も大きい</b>(粒子のこみぐあいを見よう)。</p>',
+      o:'<p><b>開管</b>：両端とも<b>変位の腹</b>。$\\ell=\\dfrac{\\lambda}{2},\\ \\lambda,\\ \\dfrac{3\\lambda}{2},\\ \\cdots$ で共鳴 → $f_n=\\dfrac{nV}{2\\ell}$($n=1,2,3,\\cdots$)。同じ長さの閉管より基本振動数が2倍高い。</p>',
+      s:'<p><b>弦</b>：両端を固定しているので両端が<b>節</b>。$\\ell=\\dfrac{\\lambda}{2},\\ \\lambda,\\ \\cdots$ で共鳴 → $f_n=\\dfrac{nv}{2\\ell}$。弦の波は横波。</p>'};
+    $('why').innerHTML = W[kind] + (kind !== 's' ? '<p><b>開口端補正</b>：実際の腹は管口より少し外($\\Delta\\ell\\fallingdotseq0.6r$)にできる。共鳴管の実験では，となり合う共鳴の長さの差 $\\ell_2-\\ell_1=\\dfrac{\\lambda}{2}$ から，補正によらず波長がわかる。</p>' : '');
+    $('hint').innerHTML = kind === 's' ? '青い線：弦の形(点線は振幅)' : '上：管の中の空気の粒子(縦波)。下：粒子の変位を横波のように表したもの(点線は振幅)';
+  }
+  function sync(){
+    document.querySelectorAll('#segK button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+    $('vF').textContent = Math.round(f) + ' Hz'; $('vL').textContent = (L*100).toFixed(0) + ' cm';
+    $('lbE').style.display = kind === 's' ? 'none' : ''; $('lL').innerHTML = kind === 's' ? '弦の長さ $\\ell$' : '管の長さ $\\ell$';
+    info(); draw();
+  }
+  document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { kind = b.dataset.k; sweep = false; sync(); });
+  $('sF').oninput = () => { f = +$('sF').value; sweep = false; sync(); };
+  $('sL').oninput = () => { L = +$('sL').value/100; sync(); };
+  $('chE').onchange = () => { endC = $('chE').checked; sync(); };
+  $('chP').onchange = () => { showP = $('chP').checked; draw(); };
+  const jump = dir => { sweep = false; let best = null; for (let m = 1; m < 60; m++){ const fr = fRes(m); if (fr > 1500) break; if (dir > 0 ? fr > f + 0.5 : fr < f - 0.5){ if (dir > 0){ best = fr; break; } else best = fr; } }
+    if (best){ f = best; $('sF').value = Math.round(f); sync(); } };
+  $('bUp').onclick = () => jump(1); $('bDn').onclick = () => jump(-1);
+  $('bSw').onclick = () => { f = 50; sweep = true; };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; ph += dt*2*Math.PI*1.2;
+    if (sweep){ f += dt*60; if (f >= 1500){ f = 1500; sweep = false; } $('sF').value = Math.round(f); $('vF').textContent = Math.round(f) + ' Hz'; if (Math.random() < 0.1) info(); }
+    draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cW.clientWidth !== wW && cW.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+
+  // ---- 確認問題 ----
+  const rnd = k => Math.floor(Math.random()*k);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'閉管で出ない振動は？', opts:['2倍振動','3倍振動','5倍振動'], a:'2倍振動', ex:'閉管は $\\ell=\\dfrac{\\lambda}{4}\\times$(奇数) のときだけ共鳴するので，奇数倍の振動だけ。'};
+    if (ty === 1) return {q:'長さ $\\ell$ の開管の基本振動数は？(音速 $V$)', opts:['$\\dfrac{V}{2\\ell}$','$\\dfrac{V}{4\\ell}$','$\\dfrac{V}{\\ell}$'], a:'$\\dfrac{V}{2\\ell}$', ex:'両端が腹で，$\\ell=\\dfrac{\\lambda}{2}$。'};
+    if (ty === 2) return {q:'長さ $\\ell$ の閉管の基本振動数は？(音速 $V$)', opts:['$\\dfrac{V}{4\\ell}$','$\\dfrac{V}{2\\ell}$','$\\dfrac{2V}{\\ell}$'], a:'$\\dfrac{V}{4\\ell}$', ex:'閉じた端が節，開いた端が腹で，$\\ell=\\dfrac{\\lambda}{4}$。'};
+    if (ty === 3) return {q:'閉管の閉じた端で，密度(圧力)の変化は？', opts:['最も大きい','最も小さい(0)'], a:'最も大きい', ex:'変位の節では，両側の空気が押し寄せたり離れたりするので，密度の変化が最大(密度の腹)。'};
+    if (ty === 4) return {q:'共鳴管の実験で1回目の共鳴が $\\ell_1$，2回目が $\\ell_2$ のとき，波長 $\\lambda$ は？', opts:['$2(\\ell_2-\\ell_1)$','$4\\ell_1$','$\\ell_2-\\ell_1$'], a:'$2(\\ell_2-\\ell_1)$', ex:'となり合う共鳴の長さの差は $\\dfrac{\\lambda}{2}$。開口端補正は差をとると消える。'};
+    return {q:'閉管を同じ長さの開管にかえると，基本振動数は？', opts:['2倍','$\\dfrac12$ 倍','変わらない'], a:'2倍', ex:'閉管 $\\dfrac{V}{4\\ell}$，開管 $\\dfrac{V}{2\\ell}$。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
