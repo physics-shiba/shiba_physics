@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>等速円運動の加速度(力学 円運動)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; --v1:#1f5fbf; --v2:#0b7a5a; --dv:#c0392b; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  table{border-collapse:collapse;width:100%;font-size:.95rem;margin-top:6px}
+  td{padding:4px 6px;border-bottom:1px solid #eceee9}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 20%;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .c1{color:var(--v1);font-weight:700} .c2{color:var(--v2);font-weight:700} .cd{color:var(--dv);font-weight:700} .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>等速円運動の加速度は中心を向く</h1>
+  <p>力学「円運動」No.18 2．円運動する物体の速度・加速度：少し時間がたったあとの速度との差 Δ<i>v</i> を「2つのベクトルを抜き出して」くらべる</p>
+</header>
+<main>
+  <section class="card">
+    <h2>左：円運動　右：<span class="c1"><i>v</i><sub>1</sub></span> と <span class="c2"><i>v</i><sub>2</sub></span> を抜き出して始点をそろえる</h2>
+    <canvas id="cv" aria-label="等速円運動と速度の変化"></canvas>
+    <p class="hint">Δ<i>θ</i> を小さくしていくと，<span class="cd">Δ<i>v</i></span>(<i>v</i><sub>2</sub>−<i>v</i><sub>1</sub>)は円の中心を向き，Δ<i>v</i>/Δ<i>t</i> は <i>v</i>²/<i>r</i> に近づく。</p>
+  </section>
+
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button id="bPlay" class="main">一時停止</button></div>
+    <div class="row"><label for="sD"><span>2つの時刻の間の角度 Δ<i>θ</i></span><span class="val" id="vD"></span></label>
+      <input type="range" id="sD" min="2" max="120" step="1" value="60" autocomplete="off"></div>
+    <div class="row"><label for="sV"><span>速さ <i>v</i></span><span class="val" id="vV"></span></label>
+      <input type="range" id="sV" min="0.5" max="2" step="0.1" value="1.0" autocomplete="off"></div>
+    <div class="row"><label for="sR"><span>半径 <i>r</i></span><span class="val" id="vR"></span></label>
+      <input type="range" id="sR" min="0.5" max="1" step="0.05" value="1.0" autocomplete="off"></div>
+    <table id="tbl"></table>
+    <div class="why">
+      <p>① 速さが一定でも，速度の<b>向き</b>が変わるので加速度がある。</p>
+      <p>② <span class="c1"><i>v</i><sub>1</sub></span> と <span class="c2"><i>v</i><sub>2</sub></span> の始点をそろえると，Δ<i>v</i> は2つの先端を結ぶ矢印。<i>v</i><sub>1</sub>，<i>v</i><sub>2</sub>，Δ<i>v</i> は頂角 Δ<i>θ</i> の二等辺三角形をつくる。</p>
+      <p>③ Δ<i>θ</i>→0 で Δ<i>v</i> は <i>v</i> に垂直＝<b>中心向き</b>。大きさは |Δ<i>v</i>|≒<i>v</i>Δ<i>θ</i>，Δ<i>θ</i>＝<i>ω</i>Δ<i>t</i>＝(<i>v</i>/<i>r</i>)Δ<i>t</i> より <i>a</i>＝<i>v</i>²/<i>r</i>＝<i>rω</i>²。</p>
+      <p>④ 中心向きの加速度を生む力が<b>向心力</b>(糸の張力・重力・摩擦力など。新しい種類の力ではない)。</p>
+    </div>
+
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button><span class="score" id="score"></span></div>
+    <div class="q" id="qText">「問題を出す」を押すと，加速度の大きさが何倍になるかを聞きます。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let v = 1.0, r = 1.0, dth = 60*Math.PI/180, th = 0.4, playing = true, nOK = 0, nAll = 0, quiz = null;
+  const cv = $('cv'); let ctx, w, h;
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    w = cv.clientWidth; h = Math.round(Math.max(280, w*0.52)); cv.style.height = h+'px'; cv.width = w*dpr; cv.height = h*dpr;
+    ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function arrow(c, x0, y0, x1, y1, col, lw=2, hd=9){
+    const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy); if (L<1.5) return;
+    const ux=dx/L, uy=dy/L, hl=Math.min(hd, L*0.6);
+    c.strokeStyle=col; c.fillStyle=col; c.lineWidth=lw;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1-ux*hl*0.8, y1-uy*hl*0.8); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x1-ux*hl-uy*hl*0.5, y1-uy*hl+ux*hl*0.5);
+    c.lineTo(x1-ux*hl+uy*hl*0.5, y1-uy*hl-ux*hl*0.5); c.closePath(); c.fill();
+  }
+  function draw(){
+    const c = ctx; c.clearRect(0,0,w,h);
+    const cx = w*0.27, cy = h*0.52, Rmax = Math.min(w*0.22, h*0.40), R = Rmax*r, VS = Rmax*0.45;
+    // 円
+    c.strokeStyle = '#c9ced4'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, R, 0, 2*Math.PI); c.stroke();
+    c.beginPath(); c.arc(cx, cy, 3, 0, 2*Math.PI); c.fillStyle = '#5b6470'; c.fill();
+    c.fillStyle = '#5b6470'; c.font = '12px sans-serif'; c.fillText('O', cx - 14, cy + 4);
+    const th1 = th, th2 = th + dth;
+    const P = a => [cx + R*Math.cos(a), cy - R*Math.sin(a)];
+    const V = a => [-Math.sin(a)*v*VS, -Math.cos(a)*v*VS];   // 画面の座標(y 下向き)での速度ベクトル
+    const p1 = P(th1), p2 = P(th2), v1 = V(th1), v2 = V(th2);
+    // 半径と角度
+    c.strokeStyle = '#9aa3ad'; c.lineWidth = 1; c.beginPath(); c.moveTo(cx, cy); c.lineTo(...p1); c.moveTo(cx, cy); c.lineTo(...p2); c.stroke();
+    c.strokeStyle = '#6a3fc4'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, Math.min(26, R*0.35), -th2, -th1); c.stroke();
+    const am = (th1 + th2)/2; c.fillStyle = '#6a3fc4'; c.font = 'bold 12px sans-serif';
+    c.fillText('Δθ', cx + Math.cos(am)*Math.min(40, R*0.5) - 8, cy - Math.sin(am)*Math.min(40, R*0.5) + 4);
+    // 物体と速度
+    for (const [p, vv, col, lab] of [[p1, v1, '#1f5fbf', 'v₁'], [p2, v2, '#0b7a5a', 'v₂']]){
+      c.beginPath(); c.arc(p[0], p[1], 6, 0, 2*Math.PI); c.fillStyle = col; c.fill();
+      arrow(c, p[0], p[1], p[0] + vv[0], p[1] + vv[1], col, 2.6, 10);
+      c.fillStyle = col; c.font = 'italic bold 14px serif'; c.fillText(lab, p[0] + vv[0] + 4, p[1] + vv[1] - 4);
+    }
+    // 平均の加速度(弧の真ん中に，Δv の向き)
+    const dv = [v2[0] - v1[0], v2[1] - v1[1]], pm = P(am);
+    const dvl = Math.hypot(...dv);
+    if (dvl > 0.5){ const L = Math.min(R*0.6, 18 + dvl*0.6); arrow(c, pm[0], pm[1], pm[0] + dv[0]/dvl*L, pm[1] + dv[1]/dvl*L, '#c0392b', 2.4, 9);
+      c.fillStyle = '#c0392b'; c.font = 'bold 12px sans-serif'; c.fillText('Δv の向き', pm[0] + dv[0]/dvl*L + 4, pm[1] + dv[1]/dvl*L + 12); }
+    // 右：始点をそろえた図
+    const ox = w*0.72, oy = h*0.50, K2 = 2.0;
+    { const sc = (u) => [u[0]*K2, u[1]*K2]; window.__u = [sc(V(th1)), sc(V(th2))]; }
+    c.fillStyle = '#5b6470'; c.font = '12px sans-serif'; c.textAlign = 'center'; c.fillText('始点をそろえる', ox, 18); c.textAlign = 'left';
+    { const [v1, v2] = window.__u;
+    arrow(c, ox, oy, ox + v1[0], oy + v1[1], '#1f5fbf', 3, 11);
+    arrow(c, ox, oy, ox + v2[0], oy + v2[1], '#0b7a5a', 3, 11);
+    arrow(c, ox + v1[0], oy + v1[1], ox + v2[0], oy + v2[1], '#c0392b', 3, 11);
+    c.font = 'italic bold 14px serif';
+    c.fillStyle = '#1f5fbf'; c.fillText('v₁', ox + v1[0]*0.5 - 18, oy + v1[1]*0.5 - 6);
+    c.fillStyle = '#0b7a5a'; c.fillText('v₂', ox + v2[0]*0.5 + 6, oy + v2[1]*0.5 + 14);
+    c.fillStyle = '#c0392b'; c.fillText('Δv', ox + (v1[0] + v2[0])/2 + 8, oy + (v1[1] + v2[1])/2 + 4);
+    c.strokeStyle = '#6a3fc4'; c.lineWidth = 1.5; const a1 = Math.atan2(v1[1], v1[0]), a2 = Math.atan2(v2[1], v2[0]);
+    let dA = a2 - a1; while (dA > Math.PI) dA -= 2*Math.PI; while (dA < -Math.PI) dA += 2*Math.PI;
+    c.beginPath(); c.arc(ox, oy, 22, a1, a1 + dA, dA < 0); c.stroke();
+    }
+    // 中心の向きのガイド(弧の真ん中の点から中心への向き)
+    const cd = [cx - pm[0], cy - pm[1]], cl = Math.hypot(...cd);
+    c.setLineDash([4,4]); c.strokeStyle = '#9aa3ad'; c.lineWidth = 1;
+    const mx = ox + (window.__u[0][0] + window.__u[1][0])/2, my = oy + (window.__u[0][1] + window.__u[1][1])/2;
+    c.beginPath(); c.moveTo(mx - cd[0]/cl*40, my - cd[1]/cl*40); c.lineTo(mx + cd[0]/cl*40, my + cd[1]/cl*40); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center';
+    c.fillText('点線：弧の真ん中から中心 O への向き', ox, h - 8); c.textAlign = 'left';
+  }
+  function table(){
+    const dt = dth*r/v, dvm = 2*v*Math.sin(dth/2);
+    const rows = [['Δ<i>t</i>＝<i>r</i>Δ<i>θ</i>/<i>v</i>', dt.toFixed(3)], ['|Δ<i>v</i>|', dvm.toFixed(3)], ['|Δ<i>v</i>|/Δ<i>t</i>', (dvm/dt).toFixed(3)], ['<i>v</i>²/<i>r</i>', (v*v/r).toFixed(3)]];
+    $('tbl').innerHTML = rows.map(rw => `<tr><td>${rw[0]}</td><td class="n">${rw[1]}</td></tr>`).join('');
+  }
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (playing) th += v/r*dt*0.6; draw(); requestAnimationFrame(loop); }
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  const sD = $('sD'), sV = $('sV'), sR = $('sR');
+  const upd = () => { dth = +sD.value*Math.PI/180; v = +sV.value; r = +sR.value;
+    $('vD').textContent = `${sD.value}°`; $('vV').textContent = v.toFixed(1); $('vR').textContent = r.toFixed(2); table(); };
+  sD.oninput = upd; sV.oninput = upd; sR.oninput = upd; upd();
+
+  const QS = [
+    {q:'半径を変えずに速さ <i>v</i> を 2 倍にすると，加速度の大きさは何倍？', a:'4 倍', ex:'<i>a</i>＝<i>v</i>²/<i>r</i> なので 2²＝4 倍。'},
+    {q:'速さ <i>v</i> を変えずに半径 <i>r</i> を 2 倍にすると，加速度の大きさは何倍？', a:'1/2 倍', ex:'<i>a</i>＝<i>v</i>²/<i>r</i> なので 1/2 倍。'},
+    {q:'角速度 <i>ω</i> を変えずに半径 <i>r</i> を 2 倍にすると，加速度の大きさは何倍？', a:'2 倍', ex:'<i>a</i>＝<i>rω</i>² なので 2 倍(速さ <i>v</i>＝<i>rω</i> も 2 倍になっている)。'},
+    {q:'半径を変えずに周期 <i>T</i> を 2 倍にすると，加速度の大きさは何倍？', a:'1/4 倍', ex:'<i>ω</i>＝2π/<i>T</i> が 1/2 倍なので，<i>a</i>＝<i>rω</i>² は 1/4 倍。'},
+  ];
+  const OPT = ['1/4 倍','1/2 倍','2 倍','4 倍'];
+  $('bQ').onclick = () => {
+    const q = QS[Math.floor(Math.random()*QS.length)]; quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').textContent = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    OPT.forEach(L => { const b = document.createElement('button'); b.textContent = L;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = L === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.textContent === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex + '<br><span class="hint">スライダーで変えて，表の <i>v</i>²/<i>r</i> で確かめよう。</span>';
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+  window.addEventListener('resize', resize);
+  resize(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
