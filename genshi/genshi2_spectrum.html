@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水素原子のエネルギー準位とスペクトル(原子 ボーアの原子模型)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+  .seg button{flex:1 1 14%;font:inherit;font-size:.95rem;font-weight:700;padding:6px 2px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .seg button:disabled{opacity:.35;cursor:default}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>水素原子のエネルギー準位とスペクトル</h1>
+  <p>原子「ボーアの原子模型」：電子が高いエネルギー準位 $E_n$ から低い準位 $E_{n'}$ に移るとき，差のエネルギー $h\nu=E_n-E_{n'}$ をもつ光子を1個出す。だから水素の光は決まった波長だけの線スペクトルになる</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cA"></canvas>
+    <h2 style="margin-top:8px">スペクトル(横軸は波長。対数目盛り)</h2>
+    <canvas id="cS"></canvas>
+  </section>
+  <section class="card">
+    <h2>電子の移り方</h2>
+    <div>はじめの準位 $n$</div>
+    <div class="seg" id="segN"></div>
+    <div>移った先の準位 $n'$</div>
+    <div class="seg" id="segM"></div>
+    <div class="btns"><button id="bGo" class="main">光を出す(遷移)</button><button id="bBal">バルマー系列を順に</button><button id="bLy">ライマン系列を順に</button></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・エネルギー準位：$E_n=-\dfrac{13.6}{n^2}$ eV($n=1,2,3,\cdots$)。$n=1$ が基底状態，$n\geqq2$ が励起状態。$E=0$ で電子が原子から離れる(電離)。</p>
+      <p>・出る光の波長：$h\dfrac{c}{\lambda}=E_n-E_{n'}$ → $\dfrac1\lambda=R\left(\dfrac{1}{n'^2}-\dfrac{1}{n^2}\right)$(リュードベリ定数 $R\fallingdotseq1.10\times10^7$ /m)。</p>
+      <p>・$n'=1$ に移る光がライマン系列(紫外線)，$n'=2$ がバルマー系列(可視光をふくむ)，$n'=3$ がパッシェン系列(赤外線)。</p>
+      <p>・エネルギーの差が大きいほど波長が短い。準位の間隔は上ほどせまいので，系列の線は短い波長の側でつまっていく。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cA = $('cA'), cS = $('cS'), xA = cA.getContext('2d'), xS = cS.getContext('2d');
+  const NMAX = 6, En = n => -13.6/(n*n), lamOf = (n, m) => 1240/(En(n) - En(m));   // nm
+  let nI = 3, nF = 2, cur = 3, anim = -1, ang = 0, seq = [], nOK = 0, nAll = 0, quiz = null;
+  const hist = new Set(['3-2']);
+  function rgb(l){ // 波長(nm) → 色
+    let r = 0, g = 0, b = 0;
+    if (l >= 380 && l < 440){ r = -(l - 440)/60; b = 1; } else if (l < 490 && l >= 440){ g = (l - 440)/50; b = 1; }
+    else if (l < 510 && l >= 490){ g = 1; b = -(l - 510)/20; } else if (l < 580 && l >= 510){ r = (l - 510)/70; g = 1; }
+    else if (l < 645 && l >= 580){ r = 1; g = -(l - 645)/65; } else if (l <= 780 && l >= 645){ r = 1; }
+    else return null;
+    const f = l < 420 ? 0.3 + 0.7*(l - 380)/40 : l > 700 ? 0.3 + 0.7*(780 - l)/80 : 1;
+    return `rgb(${Math.round(255*r*f)},${Math.round(255*g*f)},${Math.round(255*b*f)})`;
+  }
+  const colOf = l => rgb(l) || (l < 380 ? '#7a3fb0' : '#8b1a1a');
+  const series = m => m === 1 ? 'ライマン系列(紫外線)' : m === 2 ? 'バルマー系列' : m === 3 ? 'パッシェン系列(赤外線)' : 'ブラケット系列(赤外線)';
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  let wA, hA = 330, wS, hS = 130;
+  function resize(){ wA = setup(cA, hA); wS = setup(cS, hS); draw(); }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+
+  function drawA(){
+    const x = xA, w = wA, H = hA; x.clearRect(0, 0, w, H);
+    // 左：原子の模型(半径は n² に比例)
+    const cx = w*0.25, cy = H/2, rs = Math.min(w*0.23, H/2 - 14)/36;
+    x.fillStyle = '#c0392b'; x.beginPath(); x.arc(cx, cy, 5, 0, 2*Math.PI); x.fill();
+    for (let n = 1; n <= NMAX; n++){ x.strokeStyle = n === cur ? '#1f5fbf' : '#d0d5db'; x.lineWidth = n === cur ? 1.6 : 1; x.beginPath(); x.arc(cx, cy, n*n*rs, 0, 2*Math.PI); x.stroke();
+      if (n <= 4){ const yy = cy - n*n*rs; x.fillStyle = 'rgba(255,255,255,0.85)'; x.fillRect(cx + 3, yy - 11, 34, 12); label(x, `n = ${n}`, cx + 4, yy - 1, '#6b737c', 'left', '11px sans-serif'); } }
+    let rr = cur*cur*rs;
+    if (anim >= 0 && anim < 1){ rr = (nI*nI + (nF*nF - nI*nI)*Math.min(1, anim*2))*rs; }
+    const ex = cx + rr*Math.cos(ang), ey = cy + rr*Math.sin(ang);
+    x.fillStyle = '#1f5fbf'; x.beginPath(); x.arc(ex, ey, 5, 0, 2*Math.PI); x.fill();
+    // 光子(波の束)
+    if (anim >= 0.3){ const l = lamOf(nI, nF), c = colOf(l), d = (anim - 0.3)*w*0.6, a0 = ang + 0.3;
+      const ux = Math.cos(a0), uy = Math.sin(a0), px = ex + ux*(10 + d), py = ey + uy*(10 + d), k = 2*Math.PI/Math.max(6, Math.min(26, l/30));
+      x.strokeStyle = c; x.lineWidth = 2.5; x.beginPath(); for (let s = 0; s <= 50; s++){ const q = s - 25, a = 7*Math.exp(-((q/14)**2))*Math.sin(k*q); const qx = px + ux*q - uy*a, qy = py + uy*q + ux*a; s ? x.lineTo(qx, qy) : x.moveTo(qx, qy); } x.stroke();
+      label(x, 'hν', px - uy*14, py + ux*14 + 5, c, 'center', 'bold 14px sans-serif'); }
+    // 右：エネルギー準位の図
+    const lx0 = w*0.56, lx1 = w - 60, ty = 20, by = H - 22, Y = E => ty + (E/(-13.6))*(by - ty);
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, lx0 - 10, ty - 6, lx0 - 10, by + 4);
+    label(x, 'E〔eV〕', lx0 - 14, ty - 8 < 10 ? 10 : ty - 8, '#5b6470', 'right', '12px sans-serif');
+    x.setLineDash([4, 3]); x.strokeStyle = '#999'; line(x, lx0, Y(0), lx1, Y(0)); x.setLineDash([]);
+    label(x, 'n = ∞', lx1 + 4, Y(0) + 4, '#5b6470', 'left', '11px sans-serif'); label(x, '0', lx0 - 14, Y(0) + 4, '#5b6470', 'right', '11px sans-serif');
+    for (let n = 1; n <= NMAX; n++){ const y = Y(En(n)); x.strokeStyle = n === cur ? '#1f5fbf' : '#333'; x.lineWidth = n === cur ? 3 : 1.6; line(x, lx0, y, lx1, y);
+      if (n <= 4) label(x, `n = ${n}`, lx1 + 4, y + 4, '#333', 'left', '12px sans-serif');
+      if (n <= 3) label(x, '−' + Math.abs(En(n)).toFixed(2), lx0 - 14, y + 4, '#5b6470', 'right', '11px sans-serif'); }
+    // これまでの遷移の矢印
+    const draws = [...hist].map(s => s.split('-').map(Number));
+    draws.forEach(([n, m], i) => { const l = lamOf(n, m), c = colOf(l), xx = lx0 + 12 + ((m - 1)*4 + (n - m - 1))*((lx1 - lx0 - 24)/20);
+      const on = n === nI && m === nF; x.strokeStyle = c; x.fillStyle = c; x.lineWidth = on ? 3 : 1.6; x.globalAlpha = on ? 1 : 0.55;
+      const y1 = Y(En(n)), y2 = Y(En(m)); line(x, xx, y1, xx, y2 - 6); x.beginPath(); x.moveTo(xx, y2); x.lineTo(xx - 4, y2 - 8); x.lineTo(xx + 4, y2 - 8); x.closePath(); x.fill(); x.globalAlpha = 1; });
+  }
+  function drawS(){
+    const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const L0 = Math.log(80), L1 = Math.log(2000), x0 = 12, x1 = w - 12, X = l => x0 + (Math.log(l) - L0)/(L1 - L0)*(x1 - x0), y0 = 14, y1 = H - 44;
+    x.fillStyle = '#111'; x.fillRect(x0, y0, x1 - x0, y1 - y0);
+    // 可視光の帯
+    for (let l = 380; l <= 780; l += 2){ const c = rgb(l); if (!c) continue; x.fillStyle = c; x.globalAlpha = 0.18; x.fillRect(X(l), y0, X(l + 2) - X(l) + 0.5, y1 - y0); } x.globalAlpha = 1;
+    // 全部の線(うすく)と出した線
+    for (let m = 1; m <= 3; m++) for (let n = m + 1; n <= 12; n++){ const l = lamOf(n, m), on = hist.has(`${n}-${m}`);
+      x.strokeStyle = on ? colOf(l) : 'rgba(255,255,255,0.18)'; x.lineWidth = on ? (n === nI && m === nF ? 4 : 2.5) : 1; line(x, X(l), y0 + 2, X(l), y1 - 2); }
+    // 目盛り
+    x.strokeStyle = '#555'; x.lineWidth = 1;
+    [100, 200, 400, 700, 1000, 2000].forEach(l => { line(x, X(l), y1, X(l), y1 + 4); label(x, String(l), X(l), y1 + 15, '#5b6470', 'center', '11px sans-serif'); });
+    label(x, 'λ〔nm〕', x0, y1 + 30, '#5b6470', 'left', '11px sans-serif');
+    [['紫外線', 80, 380], ['可視光', 380, 780], ['赤外線', 780, 2000]].forEach(([s, a, b]) => label(x, s, (X(a) + X(b))/2, y1 + 30, '#5b6470', 'center', '11px sans-serif'));
+    [['ライマン', 91, 122], ['バルマー', 365, 656], ['パッシェン', 820, 1875]].forEach(([s, a, b]) => label(x, s, (X(a) + X(b))/2, y0 - 3, '#5b6470', 'center', '10px sans-serif'));
+  }
+  function draw(){ if (!wA) return; drawA(); drawS(); }
+  function info(){
+    const dE = En(nI) - En(nF), l = lamOf(nI, nF), nu = dE*1.602e-19/6.626e-34;
+    const vis = rgb(l) ? '可視光' : l < 380 ? '紫外線' : '赤外線';
+    $('eq').innerHTML = `<p>$E_{${nI}}=${En(nI).toFixed(2)}$ eV → $E_{${nF}}=${En(nF).toFixed(2)}$ eV(${series(nF)})</p>
+      <p>光子のエネルギー $h\\nu=E_{${nI}}-E_{${nF}}=${dE.toFixed(2)}$ eV</p>
+      <p>振動数 $\\nu=${(nu/1e14).toFixed(2)}\\times10^{14}$ Hz，波長 $\\lambda=\\dfrac{c}{\\nu}=${l.toFixed(0)}$ nm(${vis})</p>`;
+  }
+  function buttons(){
+    const sN = $('segN'), sM = $('segM'); sN.innerHTML = ''; sM.innerHTML = '';
+    for (let n = 2; n <= NMAX; n++){ const b = document.createElement('button'); b.textContent = n; b.className = n === nI ? 'on' : ''; b.onclick = () => { nI = n; if (nF >= nI) nF = nI - 1; cur = nI; anim = -1; seq = []; buttons(); info(); draw(); }; sN.appendChild(b); }
+    for (let m = 1; m <= NMAX - 1; m++){ const b = document.createElement('button'); b.textContent = m; b.className = m === nF ? 'on' : ''; b.disabled = m >= nI; b.onclick = () => { nF = m; cur = nI; anim = -1; seq = []; buttons(); info(); draw(); }; sM.appendChild(b); }
+  }
+  function start(){ cur = nI; anim = 0; hist.add(`${nI}-${nF}`); info(); }
+  $('bGo').onclick = () => { seq = []; start(); };
+  $('bBal').onclick = () => { seq = [[3,2],[4,2],[5,2],[6,2]]; next(); };
+  $('bLy').onclick = () => { seq = [[2,1],[3,1],[4,1],[5,1],[6,1]]; next(); };
+  function next(){ if (!seq.length) return; [nI, nF] = seq.shift(); buttons(); start(); }
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; ang += dt*2.2/Math.pow(cur, 1.5);
+    if (anim >= 0){ anim += dt*0.8; if (anim >= 0.5) cur = nF; if (anim >= 1.6){ anim = -1; if (seq.length) setTimeout(next, 200); } }
+    draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cA.clientWidth !== wA && cA.clientWidth > 0) resize(); });
+  resize(); buttons(); info(); draw();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+
+  // ---- 確認問題 ----
+  const rnd = k => Math.floor(Math.random()*k);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'基底状態の水素原子を電離するのに必要なエネルギーは？', opts:['$13.6$ eV','$10.2$ eV','$3.4$ eV'], a:'$13.6$ eV', ex:'$E_1=-13.6$ eV から $E=0$ まで上げる。'};
+    if (ty === 1) return {q:'可視光をふくむのはどの系列？', opts:['バルマー系列','ライマン系列','パッシェン系列'], a:'バルマー系列', ex:'$n\'=2$ に移る光。$3\\to2$ は 656 nm の赤い光。'};
+    if (ty === 2) return {q:'次のうち，出る光の波長が最も短いのは？', opts:['$2\\to1$','$3\\to2$','$6\\to2$'], a:'$2\\to1$', ex:'エネルギー差 $10.2$ eV が最大。差が大きいほど波長は短い。'};
+    if (ty === 3) return {q:'エネルギー準位の間隔は，$n$ が大きくなるとどうなる？', opts:['せまくなる','広くなる','変わらない'], a:'せまくなる', ex:'$E_n=-\\dfrac{13.6}{n^2}$ は $n$ が大きいと $0$ に近づく。だから系列の線は短波長側でつまる。'};
+    if (ty === 4) return {q:'水素の光が線スペクトルになるのはなぜ？', opts:['エネルギー準位がとびとびだから','電子の速さが一定だから','光の速さが一定だから'], a:'エネルギー準位がとびとびだから', ex:'準位の差だけのエネルギーの光子が出るので，決まった波長だけになる。'};
+    return {q:'$n=2$ の状態から光を吸収して $n=3$ に上がるのに必要な光子のエネルギーは？', opts:['$1.89$ eV','$3.40$ eV','$12.1$ eV'], a:'$1.89$ eV', ex:'$E_3-E_2=-1.51-(-3.40)=1.89$ eV。出す光と同じ波長(656 nm)の光を吸収する。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
