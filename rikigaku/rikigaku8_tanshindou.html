@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>単振動と等速円運動(力学 単振動)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; --x:#1f2328; --v:#1f5fbf; --a:#c0392b; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  .chk{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0;font-size:.95rem}
+  .chk label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .chk input{width:18px;height:18px}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;gap:8px;margin:6px 0}
+  .ans button{flex:1;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .cv{color:var(--v);font-weight:700} .ca{color:var(--a);font-weight:700} .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>単振動と等速円運動</h1>
+  <p>力学「単振動」No.23 2．単振動と等速円運動：等速円運動する点の影が単振動。位置・速度・加速度のずれを見る</p>
+</header>
+<main>
+  <section class="card">
+    <h2>ばね振り子・等速円運動・<i>x</i>–<i>t</i> グラフ(時間方向に引き伸ばした図)</h2>
+    <canvas id="cv" aria-label="単振動と等速円運動のアニメーション"></canvas>
+    <h2 style="margin-top:8px"><span class="cv"><i>v</i>–<i>t</i></span>・<span class="ca"><i>a</i>–<i>t</i></span> グラフ <span style="font-weight:400;font-size:.85rem;color:#5b6470">(最大値 <i>Aω</i>，<i>Aω</i>² を <i>x</i> の <i>A</i> と同じ高さにかいた)</span></h2>
+    <canvas id="cg" aria-label="速度と加速度のグラフ"></canvas>
+  </section>
+
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button id="bPlay" class="main">一時停止</button><button id="bStep">コマ送り(<i>T</i>/8)</button><button id="bReset">t = 0 にもどす</button></div>
+    <div class="chk">
+      <label><input type="checkbox" id="cV" checked><span class="cv">速度の矢印</span></label>
+      <label><input type="checkbox" id="cA" checked><span class="ca">加速度の矢印</span></label>
+    </div>
+    <div class="row"><label for="sA"><span>振幅 <i>A</i></span><span class="val" id="vA"></span></label>
+      <input type="range" id="sA" min="0.4" max="1" step="0.05" value="0.8" autocomplete="off"></div>
+    <div class="row"><label for="sT"><span>周期 <i>T</i>(表示上の秒)</span><span class="val" id="vT"></span></label>
+      <input type="range" id="sT" min="2" max="8" step="0.5" value="4" autocomplete="off"></div>
+    <div class="row"><label for="sP"><span>初期位相 <i>θ</i><sub>0</sub>(<i>t</i>=0 の円の上の位置)</span><span class="val" id="vP"></span></label>
+      <input type="range" id="sP" min="0" max="7" step="1" value="0" autocomplete="off"></div>
+    <p class="hint"><i>x</i>＝<i>A</i> sin(<i>ωt</i>＋<i>θ</i><sub>0</sub>)，<i>v</i>＝<i>Aω</i> cos(<i>ωt</i>＋<i>θ</i><sub>0</sub>)，<i>a</i>＝−<i>Aω</i>² sin(<i>ωt</i>＋<i>θ</i><sub>0</sub>)＝−<i>ω</i>²<i>x</i>(<i>ω</i>＝2π/<i>T</i>)</p>
+    <h2 style="margin-top:10px">エネルギー(<i>K</i>＋<i>U</i>＝一定)</h2>
+    <canvas id="ce" aria-label="エネルギーの棒グラフ"></canvas>
+
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button><span class="score" id="score"></span></div>
+    <div class="q" id="qText">「問題を出す」を押すと，<i>x</i>–<i>t</i> グラフの上の1点を示します。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+  </section>
+
+  <section class="card">
+    <h2>見るところ</h2>
+    <div class="why">
+      <p>① 円の上の点を真横から見た影(<i>x</i> 軸への射影)が，ばねの先の物体と<b>ぴったり同じ動き</b>をする。</p>
+      <p>② 速度は円の接線方向(大きさ <i>Aω</i>)の影。<b>振動中心で最大，はしで 0</b>。</p>
+      <p>③ 加速度は円の中心向き(大きさ <i>Aω</i>²)の影。<b>いつも振動中心向き</b>で <i>a</i>＝−<i>ω</i>²<i>x</i>。はしで最大，振動中心で 0。</p>
+      <p>④ グラフでは，<i>v</i> は <i>x</i> より <i>T</i>/4 先に山が来て，<i>a</i> は <i>x</i> と山と谷が逆。</p>
+      <p>⑤ 三角関数の中身 <i>ωt</i>＋<i>θ</i><sub>0</sub> は<b>円の上の角度(位相)</b>。<i>t</i>＝<i>T</i> で 2π 進んで1周。</p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let A = 0.8, T = 4, th0 = 0, t = 0, playing = true, quiz = null, nOK = 0, nAll = 0;
+  const om = () => 2*Math.PI/T;
+  const ph = (tt=t) => om()*tt + th0;
+  const xf = tt => A*Math.sin(ph(tt)), vf = tt => A*om()*Math.cos(ph(tt)), af = tt => -A*om()*om()*Math.sin(ph(tt));
+
+  const cv = $('cv'), cg = $('cg'), ce = $('ce');
+  let ctx, gtx, etx, w, h, gw, gh, ew, eh;
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    w = cv.clientWidth; h = Math.round(Math.max(240, w*0.42)); cv.style.height = h+'px'; cv.width = w*dpr; cv.height = h*dpr;
+    ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    gw = cg.clientWidth; gh = Math.round(Math.max(200, gw*0.34)); cg.style.height = gh+'px'; cg.width = gw*dpr; cg.height = gh*dpr;
+    gtx = cg.getContext('2d'); gtx.setTransform(dpr,0,0,dpr,0,0);
+    ew = ce.clientWidth; eh = 120; ce.style.height = eh+'px'; ce.width = ew*dpr; ce.height = eh*dpr;
+    etx = ce.getContext('2d'); etx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function arrow(c, x0, y0, x1, y1, col, lw=2, hd=8){
+    const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy); if (L<1.5) return;
+    const ux=dx/L, uy=dy/L, hl=Math.min(hd, L*0.7);
+    c.strokeStyle=col; c.fillStyle=col; c.lineWidth=lw;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1-ux*hl*0.8, y1-uy*hl*0.8); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x1-ux*hl-uy*hl*0.5, y1-uy*hl+ux*hl*0.5);
+    c.lineTo(x1-ux*hl+uy*hl*0.5, y1-uy*hl-ux*hl*0.5); c.closePath(); c.fill();
+  }
+  const TS = 2;                                    // グラフに表示する時間(周期の何倍)
+  // ---- 上の図 ----
+  function draw(){
+    const c = ctx; c.clearRect(0,0,w,h);
+    const yc = h*0.52, U = Math.min(h*0.36, w*0.16);          // 1(A の最大値)あたりの画素
+    const xs = w*0.07, xc = w*0.27, gx0 = w*0.46, gx1 = w - 14;
+    const X = yc - xf(t)*U;                        // 物体の高さ(上が +x)
+    const p = ph();
+    // 振動中心の線
+    c.setLineDash([2,4]); c.strokeStyle = '#9aa3ad'; c.lineWidth = 1; c.beginPath(); c.moveTo(xs - 20, yc); c.lineTo(gx1, yc); c.stroke(); c.setLineDash([]);
+    // ばね(天井からつるす)
+    c.fillStyle = '#e8e6e0'; c.fillRect(xs - 22, 4, 44, 8); c.strokeStyle = '#1f2328'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(xs - 22, 12); c.lineTo(xs + 22, 12); c.stroke();
+    const top = 12, bot = X - 13, nn = 12; c.beginPath(); c.moveTo(xs, top); c.lineTo(xs, top + 6);
+    for (let k = 1; k < nn; k++){ c.lineTo(xs + (k%2 ? 10 : -10), top + 6 + (bot - top - 12)*k/nn); } c.lineTo(xs, bot - 6); c.lineTo(xs, bot); c.stroke();
+    c.fillStyle = '#2c3e50'; c.fillRect(xs - 13, X - 13, 26, 26);
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'left'; c.fillText('振動中心', xs + 16, yc + 14);
+    // 円
+    c.strokeStyle = '#c9ced4'; c.lineWidth = 1.2; c.beginPath(); c.arc(xc, yc, A*U, 0, 2*Math.PI); c.stroke();
+    c.beginPath(); c.arc(xc, yc, 2.5, 0, 2*Math.PI); c.fillStyle = '#5b6470'; c.fill();
+    const px = xc + A*U*Math.cos(p), py = yc - A*U*Math.sin(p);
+    c.strokeStyle = '#9aa3ad'; c.beginPath(); c.moveTo(xc, yc); c.lineTo(px, py); c.stroke();
+    // 角度
+    c.strokeStyle = '#6a3fc4'; c.lineWidth = 1.5; c.beginPath(); c.arc(xc, yc, 16, -((p % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI), 0); c.stroke();
+    c.fillStyle = '#6a3fc4'; c.font = 'italic 12px serif'; c.fillText('ωt+θ₀', xc + 18, yc - 4);
+    // 影の線
+    c.setLineDash([4,3]); c.strokeStyle = '#1f2328'; c.lineWidth = 1; c.beginPath(); c.moveTo(xs + 13, X); c.lineTo(gx0 + (gx1-gx0)*((t % (TS*T))/(TS*T)), X); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(px, py, 7, 0, 2*Math.PI); c.fillStyle = '#d35400'; c.fill();
+    // 速度・加速度(円の上の点と，物体)
+    const vs = U*0.35, as = U*0.35;
+    if ($('cV').checked){ const vx = -Math.sin(p)*A*om(), vy = Math.cos(p)*A*om();
+      arrow(c, px, py, px + vx*vs, py - vy*vs, '#1f5fbf', 2.2, 8);
+      c.setLineDash([2,3]); c.strokeStyle = '#1f5fbf'; c.lineWidth = 1; c.beginPath(); c.moveTo(px + vx*vs, py - vy*vs); c.lineTo(px, py - vy*vs); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#1f5fbf'; c.lineWidth = 3; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - vy*vs); c.stroke();
+      arrow(c, xs - 22, X, xs - 22, X - vf(t)*vs, '#1f5fbf', 2.6, 8); }
+    if ($('cA').checked){ const ax = -Math.cos(p)*A*om()*om(), ay = -Math.sin(p)*A*om()*om();
+      arrow(c, px, py, px + ax*as/om(), py - ay*as/om(), '#c0392b', 2.2, 8);
+      arrow(c, xs + 18, X, xs + 18, X - af(t)*as/om(), '#c0392b', 2.6, 8); }
+    // x-t グラフ
+    const G = tt => gx0 + (gx1 - gx0)*tt/(TS*T);
+    arrow(c, gx0 - 4, yc, gx1 + 6, yc, '#1f2328', 1.1, 6); arrow(c, gx0, yc + U + 10, gx0, yc - U - 16, '#1f2328', 1.1, 6);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('x', gx0 + 6, yc - U - 8); c.fillText('t', gx1 - 4, yc + 16);
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center';
+    for (let k = 1; k <= TS*4; k++){ const xx = G(k*T/4); c.strokeStyle = '#eceee9'; c.lineWidth = 1; c.beginPath(); c.moveTo(xx, yc - U); c.lineTo(xx, yc + U); c.stroke();
+      if (k % 2 === 0) c.fillText(['T/2','T','3T/2','2T'][k/2-1], xx, yc + U + 14); }
+    c.textAlign = 'right'; c.font = '12px serif'; c.fillStyle = '#1f2328';
+    for (const sg of [1,-1]){ c.strokeStyle = '#1f2328'; c.beginPath(); c.moveTo(gx0 - 3, yc - sg*A*U); c.lineTo(gx0 + 3, yc - sg*A*U); c.stroke(); c.fillText(sg > 0 ? 'A' : '−A', gx0 - 5, yc - sg*A*U + 4); }
+    c.textAlign = 'left';
+    c.strokeStyle = '#1f2328'; c.lineWidth = 2; c.beginPath();
+    for (let k = 0; k <= 300; k++){ const tt = TS*T*k/300, yy = yc - xf(tt)*U; k ? c.lineTo(G(tt), yy) : c.moveTo(G(tt), yy); } c.stroke();
+    const tn = t % (TS*T);
+    c.beginPath(); c.arc(G(tn), yc - xf(t)*U, 5, 0, 2*Math.PI); c.fillStyle = '#d35400'; c.fill();
+    if (quiz){ const qx = G(quiz.t), qy = yc - xf(quiz.t)*U;
+      c.beginPath(); c.arc(qx, qy, 7, 0, 2*Math.PI); c.strokeStyle = '#6a3fc4'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = '#6a3fc4'; c.font = 'bold 15px sans-serif'; c.fillText('P', qx + 9, qy - 8); }
+  }
+  function drawG(){
+    const c = gtx; c.clearRect(0,0,gw,gh);
+    const gx0 = w ? gw*0.46 : 40, gx1 = gw - 14;
+    const G = tt => gx0 + (gx1 - gx0)*tt/(TS*T);
+    const rows = [{f:vf, col:'#1f5fbf', lab:'v', y0:gh*0.27, m:A*om()}, {f:af, col:'#c0392b', lab:'a', y0:gh*0.75, m:A*om()*om()}];
+    for (const r of rows){ const amp = gh*0.2;
+      arrow(c, gx0 - 4, r.y0, gx1 + 6, r.y0, '#1f2328', 1.1, 6); arrow(c, gx0, r.y0 + amp + 6, gx0, r.y0 - amp - 10, '#1f2328', 1.1, 6);
+      c.fillStyle = r.col; c.font = 'italic bold 14px serif'; c.fillText(r.lab, gx0 + 6, r.y0 - amp - 2);
+      c.fillStyle = '#1f2328'; c.font = 'italic 13px serif'; c.fillText('t', gx1 - 4, r.y0 + 15);
+      for (let k = 1; k <= TS*4; k++){ const xx = G(k*T/4); c.strokeStyle = '#eceee9'; c.lineWidth = 1; c.beginPath(); c.moveTo(xx, r.y0 - amp); c.lineTo(xx, r.y0 + amp); c.stroke(); }
+      const s2 = amp/(r.lab === 'v' ? om() : om()*om());   // 最大値 Aω，Aω² を x の A と同じ高さにかく
+      c.strokeStyle = r.col; c.lineWidth = 2; c.beginPath();
+      for (let k = 0; k <= 300; k++){ const tt = TS*T*k/300, yy = r.y0 - Math.max(-1.3, Math.min(1.3, r.f(tt)*s2/amp))*amp; k ? c.lineTo(G(tt), yy) : c.moveTo(G(tt), yy); } c.stroke();
+      // x のグラフ(うすく)
+      c.strokeStyle = 'rgba(31,35,40,0.25)'; c.lineWidth = 1.2; c.beginPath();
+      for (let k = 0; k <= 300; k++){ const tt = TS*T*k/300, yy = r.y0 - xf(tt)*amp; k ? c.lineTo(G(tt), yy) : c.moveTo(G(tt), yy); } c.stroke();
+      const tn = t % (TS*T); c.beginPath(); c.arc(G(tn), r.y0 - Math.max(-1.3, Math.min(1.3, r.f(t)*s2/amp))*amp, 4.5, 0, 2*Math.PI); c.fillStyle = r.col; c.fill();
+    }
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.fillText('うすい線：x', 6, 14);
+    // 左側に言葉
+    c.font = 'bold 12px sans-serif';
+    c.fillStyle = '#1f5fbf'; c.fillText('速度 v', 8, gh*0.27 + 4); c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.fillText('x より T/4 先に山', 8, gh*0.27 + 20);
+    c.font = 'bold 12px sans-serif'; c.fillStyle = '#c0392b'; c.fillText('加速度 a', 8, gh*0.75 + 4); c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.fillText('x と山・谷が逆(a=−ω²x)', 8, gh*0.75 + 20);
+  }
+  function drawE(){
+    const c = etx; c.clearRect(0,0,ew,eh);
+    const tot = A*A, K = (vf(t)/om())**2, U = xf(t)**2;   // 1/2 m ω² で割った量
+    const bw = ew*0.6, x0 = 110;
+    const bars = [['運動エネルギー K', K, '#1f5fbf'], ['弾性エネルギー U', U, '#c0392b'], ['合計 K＋U', K + U, '#0b7a5a']];
+    bars.forEach(([lab, val, col], j) => { const y = 14 + j*34;
+      c.fillStyle = '#1f2328'; c.font = '12px sans-serif'; c.fillText(lab, 4, y + 14);
+      c.fillStyle = '#eef0ec'; c.fillRect(x0, y, bw, 20); c.fillStyle = col; c.fillRect(x0, y, bw*val, 20); });
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.fillText('(振幅 1 のときの全エネルギーを棒の長さにした)', 4, eh - 2);
+  }
+
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (playing) t += dt;
+    draw(); drawG(); drawE();
+    requestAnimationFrame(loop);
+  }
+  const setPlay = p => { playing = p; $('bPlay').textContent = p ? '一時停止' : '再生'; };
+  $('bPlay').onclick = () => setPlay(!playing);
+  $('bStep').onclick = () => { setPlay(false); t = Math.round(t/(T/8))*(T/8) + T/8; };
+  $('bReset').onclick = () => { t = 0; };
+  const sA = $('sA'), sT = $('sT'), sP = $('sP');
+  const PH = ['0','π/4','π/2','3π/4','π','5π/4','3π/2','7π/4'];
+  function upd(){ const tf = t/T; A = +sA.value; T = +sT.value; t = tf*T; th0 = (+sP.value)*Math.PI/4;
+    $('vA').textContent = A.toFixed(2); $('vT').textContent = `${T.toFixed(1)} 秒`; $('vP').textContent = PH[+sP.value]; }
+  sA.oninput = upd; sT.oninput = upd; sP.oninput = upd; upd();
+
+  // ---- 確認問題：x–t グラフの点 P の速度・加速度の向き ----
+  $('bQ').onclick = () => {
+    const k = 1 + Math.floor(Math.random()*7), tq = (k*T/8 + (Math.random() < 0.5 ? 0 : T)) % (TS*T);
+    if (Math.abs(Math.cos(ph(tq))) < 1e-6 && Math.abs(Math.sin(ph(tq))) < 1e-6) return;
+    const ask = Math.random() < 0.5 ? 'v' : 'a';
+    const val = ask === 'v' ? vf(tq) : af(tq);
+    const correct = Math.abs(val) < 1e-6 ? 2 : (val > 0 ? 0 : 1);
+    quiz = {t:tq, ask, correct, done:false}; setPlay(false); t = 0;
+    $('qText').innerHTML = `<i>x</i>–<i>t</i> グラフの点 P の時刻に，物体の<b>${ask === 'v' ? '速度' : '加速度'}</b>はどちら向き？(<i>x</i> の正の向きが上)`;
+    const box = $('ansBtns'); box.innerHTML = '';
+    ['上向き(正)','下向き(負)','0'].forEach((L, j) => { const b = document.createElement('button'); b.textContent = L;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = j === quiz.correct; if (ok) nOK++;
+        box.children[quiz.correct].classList.add('ok'); if (!ok) b.classList.add('ng');
+        const ex = quiz.ask === 'v' ? '速度は x–t グラフの<b>傾き</b>。右上がりなら上向き，右下がりなら下向き，山・谷で 0。'
+                                    : '加速度は <i>a</i>＝−<i>ω</i>²<i>x</i>：いつも<b>振動中心向き</b>。<i>x</i>＞0 なら下向き，<i>x</i>＜0 なら上向き，振動中心で 0。';
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + ex + '<br><span class="hint">再生して，点 P の時刻の矢印を確かめよう。</span>';
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; t = quiz.t; };
+      box.appendChild(b); });
+    $('res').textContent = '';
+  };
+
+  window.addEventListener('resize', resize);
+  resize(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
