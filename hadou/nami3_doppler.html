@@ -53,7 +53,7 @@
 <main>
   <section>
     <div class="card">
-      <h2>音源 S と観測者 O(上から見た図。円は音の山の波面)</h2>
+      <h2>音源 S(鐘)と観測者 O(僧侶)(円は音の山の波面)</h2>
       <canvas id="cv"></canvas>
       <p class="hint">波面は出た位置を中心に，音速 $V$ で広がる(音源が動いても音速は変わらない)。観測者に山がとどくと観測者が光る。</p>
     </div>
@@ -92,7 +92,8 @@
 (function(){
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ct = $('ct'), c = cv.getContext('2d'), g = ct.getContext('2d');
-  const V = 340, F = 500, TD = 0.6;          // TD：表示上の周期(秒)
+  const V = 340, F = 500, TD = 0.6;
+  const IMG = {}; for (const [k, f] of [['kane','doppler_kane'],['souryo','doppler_souryo'],['hashiru','doppler_souryo_hashiru']]){ IMG[k] = new Image(); IMG[k].src = 'img/' + f + '.png'; }          // TD：表示上の周期(秒)
   let vs = 100, vo = 0, w = 0, h = 0, tw = 0, th = 0, VP = 100, K = 1;
   let t = 0, xs = 0, xo = 0, xs0 = 0, xo0 = 0, nextE = 0, fronts = [], emits = [], recv = [], flash = 0, playing = true;
   let quiz = null, nOK = 0, nAll = 0;
@@ -117,7 +118,7 @@
     for (const fr of fronts){ const R = VP*(t - fr.te); if (!fr.hit && R >= Math.abs(xo - fr.xe)){ fr.hit = true; recv.push(t); flash = 0.18; } }
     fronts = fronts.filter(fr => VP*(t - fr.te) < w*1.6);
     flash = Math.max(0, flash - dt);
-    if (xs < 12 || xs > w - 12 || xo < 12 || xo > w - 12 || xo - xs < 30) reset();
+    if (xs < 12 || xs > w - 12 || xo < 12 || xo > w - 12 || xo - xs < 50) reset();
   }
   function arrow(cx, x0,y0,x1,y1,col,lw){ const a = Math.atan2(y1-y0,x1-x0), hd = 8; cx.strokeStyle = cx.fillStyle = col; cx.lineWidth = lw;
     cx.beginPath(); cx.moveTo(x0,y0); cx.lineTo(x1 - hd*0.8*Math.cos(a), y1 - hd*0.8*Math.sin(a)); cx.stroke();
@@ -143,17 +144,16 @@
       if (fb < w - 4 && fa > xs + 2) dim(fa, fb, yc - h*0.36, '前方の波長 λ′', '#b0550f');
       if (bb > 4 && ba < xs - 2) dim(bb, ba, yc + h*0.36, '後方の波長', '#7a6a5a');
     }
-    // 音源
-    c.fillStyle = '#d0661a'; c.beginPath(); c.arc(xs, yc, 10, 0, 2*Math.PI); c.fill();
-    c.font = 'bold 15px KaTeX_Main, serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('S', xs, yc + 5);
-    c.fillStyle = '#d0661a'; c.font = 'bold 12px sans-serif'; c.fillText('音源', xs, yc + 28);
-    if (vs !== 0){ const L = 16 + Math.abs(vs)*0.22; arrow(c, xs, yc - 18, xs + Math.sign(vs)*L, yc - 18, '#d0661a', 2.2); vlabel(c, 's', xs + Math.sign(vs)*L/2 - 6, yc - 26, '#d0661a'); }
-    // 観測者
-    if (flash > 0){ c.fillStyle = 'rgba(31,95,191,0.25)'; c.beginPath(); c.arc(xo, yc, 20, 0, 2*Math.PI); c.fill(); }
-    c.fillStyle = '#1f5fbf'; c.beginPath(); c.arc(xo, yc, 9, 0, 2*Math.PI); c.fill();
-    c.font = 'bold 15px KaTeX_Main, serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('O', xo, yc + 5);
-    c.fillStyle = '#1f5fbf'; c.font = 'bold 12px sans-serif'; c.fillText('観測者', xo, yc + 28);
-    if (vo !== 0){ const L = 16 + Math.abs(vo)*0.22; arrow(c, xo, yc - 18, xo + Math.sign(vo)*L, yc - 18, '#1f5fbf', 2.2); vlabel(c, 'o', xo + Math.sign(vo)*L/2 - 6, yc - 26, '#1f5fbf'); }
+    // 音源(鐘)と観測者(僧侶)：絵はプリントの絵に色をつけたもの
+    const hb = Math.min(60, h*0.17);
+    if (IMG.kane.complete && IMG.kane.naturalWidth){ const wb = hb*IMG.kane.naturalWidth/IMG.kane.naturalHeight; c.drawImage(IMG.kane, xs - wb/2, yc - hb/2, wb, hb); }
+    c.fillStyle = '#b0550f'; c.font = 'bold 12px KaTeX_Main, sans-serif'; c.textAlign = 'center'; c.fillText('音源 S(鐘)', xs, yc + hb/2 + 14);
+    if (vs !== 0){ const L = 16 + Math.abs(vs)*0.22, y = yc - hb/2 - 8; arrow(c, xs, y, xs + Math.sign(vs)*L, y, '#d0661a', 2.2); vlabel(c, 's', xs + Math.sign(vs)*L/2 - 6, y - 8, '#d0661a'); }
+    const run = vo !== 0, im = run ? IMG.hashiru : IMG.souryo, hm = Math.min(run ? 66 : 74, h*(run ? 0.19 : 0.21));
+    if (flash > 0){ c.fillStyle = 'rgba(31,95,191,0.22)'; c.beginPath(); c.arc(xo, yc, hm*0.55, 0, 2*Math.PI); c.fill(); }
+    if (im.complete && im.naturalWidth){ const wm = hm*im.naturalWidth/im.naturalHeight; c.save(); c.translate(xo, yc); if (run && vo > 0) c.scale(-1, 1); c.drawImage(im, -wm/2, -hm/2, wm, hm); c.restore(); }
+    c.fillStyle = '#1f5fbf'; c.font = 'bold 12px KaTeX_Main, sans-serif'; c.textAlign = 'center'; c.fillText('観測者 O(僧侶)', xo, yc + hm/2 + 14);
+    if (vo !== 0){ const L = 16 + Math.abs(vo)*0.22, y = yc - hm/2 - 8; arrow(c, xo, y, xo + Math.sign(vo)*L, y, '#1f5fbf', 2.2); vlabel(c, 'o', xo + Math.sign(vo)*L/2 - 6, y - 8, '#1f5fbf'); }
     // 正の向き
     arrow(c, w - 70, h - 10, w - 14, h - 10, '#5b6470', 1.2); c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'right'; c.fillText('正の向き', w - 74, h - 6);
   }
