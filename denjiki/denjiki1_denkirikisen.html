@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>点電荷のつくる電場と電気力線(電磁気 点電荷)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px;touch-action:none}
+  .seg{display:flex;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns button.pos{background:#fbeaea;border-color:#d68b8b} .btns button.neg{background:#e8eefb;border-color:#8ba4d6}
+  .btns button.on{outline:3px solid var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p,.why li{margin:3px 0} .why ol{margin:4px 0;padding-left:1.4em}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>点電荷のつくる電場と電気力線</h1>
+  <p>電磁気「点電荷」：電場 $\vec{E}$ は「$+1$ C の試験電荷が受ける力」。電気力線は電場の向きをつないだ線で，正電荷から出て負電荷に入る。2つの電荷の電場は<b>ベクトルの重ね合わせ</b></p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segM"><button data-m="2" class="on">平面で見る(電荷をふくむ面)</button><button data-m="3">立体で見る</button></div>
+    <canvas id="cv"></canvas>
+    <p class="hint" id="hint"></p>
+  </section>
+  <section class="card">
+    <h2>電荷の置き方</h2>
+    <div class="btns" id="pre">
+      <button data-p="p">正電荷1つ</button><button data-p="n">負電荷1つ</button><button data-p="pp">正と正</button>
+      <button data-p="pn">正と負</button><button data-p="nn">負と負</button><button data-p="2pn">$+2Q$ と $-Q$</button>
+    </div>
+    <div class="btns"><button id="addP" class="pos">$+Q$ を追加</button><button id="addN" class="neg">$-Q$ を追加</button></div>
+    <div id="selBox" class="btns"></div>
+    <div class="row"><label><span>電気力線の本数($Q$ あたり)</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="4" max="24" step="2" value="12"></div>
+    <div class="btns">
+      <label><input type="checkbox" id="chP" checked> 点Pの電場(重ね合わせ)</label>
+      <label><input type="checkbox" id="chV"> 等電位線</label>
+    </div>
+    <table id="tbl"></table>
+    <div class="why">
+      <p><b>電気力線のきまり</b></p>
+      <ol>
+        <li>正電荷から出て，負電荷に入る(または無限遠へ)。</li>
+        <li>線の各点での接線の向きが，その点の電場の向き。</li>
+        <li>途中で交わったり，枝分かれしたりしない。</li>
+        <li>線が密なところほど電場が強い。</li>
+        <li>出入りする本数は電気量に比例する($+2Q$ からは $+Q$ の2倍)。</li>
+      </ol>
+      <p>点Pの電場：各電荷が単独でつくる電場 $\vec{E}_1$，$\vec{E}_2$ を矢印の和(平行四辺形)で合成したものが $\vec{E}$。大きさは $E=k\dfrac{|Q|}{r^2}$。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), x = cv.getContext('2d');
+  let w = 0, H = 0, S = 1, mode = 2, NL = 12, showP = true, showV = false, sel = -1, nOK = 0, nAll = 0, quiz = null;
+  let ch = [], P = [0.6, 1.4];                    // 電荷 {x,y,q}(位置は m，q は Q の何倍か)，点P
+  const VIEW = 3, R0 = 0.13, LIM = 14;
+  let yaw = -0.6, pitch = 1.05, lines2 = null, lines3 = null;
+
+  // ---- 電場 ----
+  function field(px, py, pz){
+    let ex = 0, ey = 0, ez = 0;
+    for (const c of ch){ const dx = px - c.x, dy = py - c.y, dz = pz || 0, r2 = dx*dx + dy*dy + dz*dz; if (r2 < 1e-8) continue;
+      const r3 = r2*Math.sqrt(r2); ex += c.q*dx/r3; ey += c.q*dy/r3; ez += c.q*dz/r3; }
+    return [ex, ey, ez];
+  }
+  function pot(px, py){ let v = 0; for (const c of ch){ const r = Math.hypot(px - c.x, py - c.y); v += c.q/Math.max(r, 0.02); } return v; }
+  // sg=+1：電場の向きにたどる(負電荷で止まる)，sg=-1：逆向き(正電荷で止まる)
+  function trace(p, sg, three){
+    const pts = [p.slice()], h = 0.022; let q = p.slice();
+    for (let i = 0; i < 4200; i++){
+      let e = field(q[0], q[1], q[2]), m = Math.hypot(e[0], e[1], e[2]); if (m < 1e-9) return {pts, end:'stall'};
+      const mid = [q[0] + sg*h*0.5*e[0]/m, q[1] + sg*h*0.5*e[1]/m, q[2] + sg*h*0.5*e[2]/m];
+      e = field(mid[0], mid[1], mid[2]); m = Math.hypot(e[0], e[1], e[2]); if (m < 1e-9) return {pts, end:'stall'};
+      q = [q[0] + sg*h*e[0]/m, q[1] + sg*h*e[1]/m, three ? q[2] + sg*h*e[2]/m : 0]; pts.push(q);
+      for (const c of ch) if (Math.sign(c.q) === -sg && Math.hypot(q[0] - c.x, q[1] - c.y, q[2]) < R0){ pts.push([c.x, c.y, 0]); return {pts, end:c}; }
+      if (Math.abs(q[0]) > LIM || Math.abs(q[1]) > LIM || Math.abs(q[2]) > LIM) return {pts, end:null};
+      if (i > 40 && Math.hypot(e[0], e[1], e[2]) < 1e-4) return {pts, end:'stall'};
+    }
+    return {pts, end:'stall'};
+  }
+  function dirs(n, three, c){
+    if (!three){ const a0 = 0; return Array.from({length:n}, (_, j) => { const a = a0 + 2*Math.PI*j/n; return [Math.cos(a), Math.sin(a), 0]; }); }
+    const out = [], g = Math.PI*(3 - Math.sqrt(5));
+    for (let j = 0; j < n; j++){ const z = 1 - 2*(j + 0.5)/n, r = Math.sqrt(1 - z*z), a = g*j; out.push([r*Math.cos(a), r*Math.sin(a), z]); }
+    return out;
+  }
+  function build(three){
+    const L = [], hasP = ch.some(c => c.q > 0);
+    for (const c of ch){
+      const n = Math.round(NL*Math.abs(c.q)*(three ? 1.5 : 1)), sg = c.q > 0 ? 1 : -1;
+      for (const d of dirs(n, three, c)){
+        const tr = trace([c.x + R0*d[0], c.y + R0*d[1], R0*d[2]], sg, three);
+        if (sg < 0 && hasP && tr.end && tr.end !== 'stall' && tr.end !== null) continue;   // 正電荷から来る線はもう描いた
+        tr.pts.unshift([c.x, c.y, 0]); tr.sg = sg; L.push(tr);
+      }
+    }
+    return L;
+  }
+  function rebuild(){ lines2 = null; lines3 = null; }
+
+  // ---- 画面の座標 ----
+  const sx = X => w/2 + X*S, sy = Y => H/2 - Y*S, wx = px => (px - w/2)/S, wy = py => (H/2 - py)/S;
+  function P3(p){ // 立体：z 軸のまわりに yaw，x 軸のまわりに pitch 回して，少し遠近をつける
+    const ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
+    const x1 = p[0]*ca - p[1]*sa, y1 = p[0]*sa + p[1]*ca, z1 = p[2];
+    const up = z1*sb + y1*cb, depth = y1*sb - z1*cb, f = 9/(9 + depth);
+    return [w/2 + x1*S*0.9*f, H/2 - up*S*0.9*f, depth];
+  }
+
+  // ---- 描く部品 ----
+  function line(a, b, col, lw, dash){ x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); x.setLineDash([]); }
+  function head(px, py, ux, uy, col, s){ x.fillStyle = col; x.beginPath(); x.moveTo(px, py); x.lineTo(px - ux*s - uy*s*0.45, py - uy*s + ux*s*0.45); x.lineTo(px - ux*s + uy*s*0.45, py - uy*s - ux*s*0.45); x.closePath(); x.fill(); }
+  function arrow(a, b, col, lw, s){ line(a, b, col, lw); const L = Math.hypot(b[0]-a[0], b[1]-a[1]); if (L < 3) return; head(b[0], b[1], (b[0]-a[0])/L, (b[1]-a[1])/L, col, s || 10); }
+  function label(s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '15px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  const qname = q => (q > 0 ? '+' : '−') + (Math.abs(q) === 1 ? '' : Math.abs(q)) + 'Q';
+  function charge(px, py, q, r, on){
+    const g = x.createRadialGradient(px - r*0.35, py - r*0.35, r*0.2, px, py, r);
+    g.addColorStop(0, q > 0 ? '#ff9a8f' : '#8fb2ff'); g.addColorStop(1, q > 0 ? '#c62828' : '#1f4fbf');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 2*Math.PI); x.fill();
+    if (on){ x.strokeStyle = '#0b7a5a'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, r + 4, 0, 2*Math.PI); x.stroke(); }
+    x.fillStyle = '#fff'; x.font = `bold ${Math.round(r*1.3)}px KaTeX_Main, sans-serif`; x.textAlign = 'center'; x.fillText(q > 0 ? '+' : '−', px, py + r*0.42);
+  }
+
+  // ---- 平面 ----
+  function contours(){
+    const N = 110, M = Math.round(N*H/w), xs = i => -w/2/S + i*(w/S)/N, ys = j => H/2/S - j*(H/S)/M, G = [];
+    for (let j = 0; j <= M; j++){ G.push([]); for (let i = 0; i <= N; i++) G[j].push(pot(xs(i), ys(j))); }
+    const lv = [0]; for (let k = 0; k < 7; k++){ const v = 0.45*Math.pow(1.55, k); lv.push(v, -v); }
+    x.strokeStyle = 'rgba(90,96,104,0.75)'; x.lineWidth = 1.1; x.setLineDash([4, 3]); x.beginPath();
+    for (const L of lv){ if (L === 0 && !(ch.some(c => c.q > 0) && ch.some(c => c.q < 0))) continue;
+      for (let j = 0; j < M; j++) for (let i = 0; i < N; i++){
+        const a = G[j][i], b = G[j][i+1], c = G[j+1][i+1], d = G[j+1][i], P0 = [];
+        const e = (v1, v2, x1, y1, x2, y2) => { const t = (L - v1)/(v2 - v1); P0.push([x1 + (x2 - x1)*t, y1 + (y2 - y1)*t]); };
+        if ((a > L) !== (b > L)) e(a, b, xs(i), ys(j), xs(i+1), ys(j));
+        if ((b > L) !== (c > L)) e(b, c, xs(i+1), ys(j), xs(i+1), ys(j+1));
+        if ((c > L) !== (d > L)) e(c, d, xs(i+1), ys(j+1), xs(i), ys(j+1));
+        if ((d > L) !== (a > L)) e(d, a, xs(i), ys(j+1), xs(i), ys(j));
+        if (P0.length >= 2 && Math.abs(a) < 60 && Math.abs(c) < 60){ x.moveTo(sx(P0[0][0]), sy(P0[0][1])); x.lineTo(sx(P0[1][0]), sy(P0[1][1])); }
+      }
+    }
+    x.stroke(); x.setLineDash([]);
+  }
+  function draw2(){
+    x.clearRect(0, 0, w, H); x.fillStyle = '#fff'; x.fillRect(0, 0, w, H);
+    x.strokeStyle = '#eef0f2'; x.lineWidth = 1;
+    for (let g = -6; g <= 6; g++){ x.beginPath(); x.moveTo(sx(g), 0); x.lineTo(sx(g), H); x.moveTo(0, sy(g)); x.lineTo(w, sy(g)); x.stroke(); }
+    if (showV) contours();
+    if (!lines2) lines2 = build(false);
+    for (const L of lines2){
+      x.strokeStyle = '#d18a1c'; x.lineWidth = 1.6; x.beginPath();
+      L.pts.forEach((p, i) => { if (i === 0) x.moveTo(sx(p[0]), sy(p[1])); else x.lineTo(sx(p[0]), sy(p[1])); }); x.stroke();
+      // 矢印(電場の向き)
+      let s = 0, next = 0.75;
+      for (let i = 1; i < L.pts.length; i++){
+        const a = L.pts[i-1], b = L.pts[i]; s += Math.hypot(b[0]-a[0], b[1]-a[1]);
+        if (s >= next){ next += 1.9; const X = sx(b[0]), Y = sy(b[1]); if (X < 0 || X > w || Y < 0 || Y > H) continue;
+          let ux = (b[0]-a[0])*L.sg, uy = -(b[1]-a[1])*L.sg; const m = Math.hypot(ux, uy); head(X + ux/m*4, Y + uy/m*4, ux/m, uy/m, '#b06d0c', 8); }
+      }
+    }
+    ch.forEach((c, i) => { charge(sx(c.x), sy(c.y), c.q, Math.abs(c.q) > 1 ? 15 : 12, i === sel);
+      label(qname(c.q), sx(c.x) + 16, sy(c.y) - 14, c.q > 0 ? '#b02020' : '#1f4fbf', 'left', 'bold 15px sans-serif'); });
+    if (showP && ch.length){
+      const p = [sx(P[0]), sy(P[1])], parts = ch.map(c => { const dx = P[0] - c.x, dy = P[1] - c.y, r2 = dx*dx + dy*dy, r = Math.sqrt(r2); return [c.q*dx/(r2*r), c.q*dy/(r2*r), c]; });
+      const E = parts.reduce((a, e) => [a[0] + e[0], a[1] + e[1]], [0, 0]), mags = parts.map(e => Math.hypot(e[0], e[1])).concat([Math.hypot(E[0], E[1])]);
+      const k = Math.min(65/Math.max(...mags.slice(0, -1).concat([1e-9]))*1, 130/Math.max(...mags));
+      const tip = e => [p[0] + e[0]*k, p[1] - e[1]*k];
+      if (parts.length >= 2){
+        parts.forEach((e, i) => arrow(p, tip(e), e[2].q > 0 ? 'rgba(198,40,40,0.85)' : 'rgba(31,79,191,0.85)', 1.8, 8));
+        if (parts.length === 2){ const T = tip(E); line(tip(parts[0]), T, '#888', 1, [4, 3]); line(tip(parts[1]), T, '#888', 1, [4, 3]); }
+        parts.forEach((e, i) => { const t = tip(e); label(`E${'₁₂₃₄₅₆'[i] || ''}`, t[0] + 6, t[1] - 4, e[2].q > 0 ? '#b02020' : '#1f4fbf', 'left', 'bold 14px sans-serif'); });
+      }
+      arrow(p, tip(E), '#111', 3, 12); const tE = tip(E); label('E', tE[0] + 6, tE[1] + 14, '#111', 'left', 'bold 16px sans-serif');
+      x.fillStyle = '#f2c200'; x.strokeStyle = '#7a6000'; x.lineWidth = 1.2; x.beginPath(); x.arc(p[0], p[1], 6, 0, 2*Math.PI); x.fill(); x.stroke();
+      label('P', p[0] - 9, p[1] - 8, '#1f2328', 'right', 'bold 15px KaTeX_Main, serif');
+    }
+  }
+
+  // ---- 立体 ----
+  function draw3(){
+    x.clearRect(0, 0, w, H); x.fillStyle = '#16202c'; x.fillRect(0, 0, w, H);
+    x.strokeStyle = 'rgba(160,180,200,0.18)'; x.lineWidth = 1;
+    for (let g = -3; g <= 3; g += 0.5){ const a = P3([g, -3, 0]), b = P3([g, 3, 0]), c = P3([-3, g, 0]), d = P3([3, g, 0]);
+      x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.moveTo(c[0], c[1]); x.lineTo(d[0], d[1]); x.stroke(); }
+    if (!lines3) lines3 = build(true);
+    const segs = [];
+    for (const L of lines3){ let s = 0, next = 0.8;
+      for (let i = 1; i < L.pts.length; i++){ const a = L.pts[i-1], b = L.pts[i]; if (Math.max(Math.abs(b[0]), Math.abs(b[1]), Math.abs(b[2])) > 4.2) break;
+        const A = P3(a), B = P3(b); s += Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]); let hd = false; if (s >= next){ next += 1.7; hd = true; }
+        segs.push([A, B, (A[2] + B[2])/2, hd ? L.sg : 0]); } }
+    segs.sort((u, v) => v[2] - u[2]);
+    const balls = ch.map(c => ({p:P3([c.x, c.y, 0]), c}));
+    let bi = 0; balls.sort((u, v) => v.p[2] - u.p[2]);
+    for (const sg of segs){
+      while (bi < balls.length && balls[bi].p[2] > sg[2]){ const b = balls[bi++]; charge(b.p[0], b.p[1], b.c.q, 11*9/(9 + b.p[2]), false); }
+      const al = Math.max(0.35, Math.min(1, 0.75 - sg[2]*0.09));
+      x.strokeStyle = `rgba(255,190,90,${al})`; x.lineWidth = 1.4; x.beginPath(); x.moveTo(sg[0][0], sg[0][1]); x.lineTo(sg[1][0], sg[1][1]); x.stroke();
+      if (sg[3]){ let ux = (sg[1][0] - sg[0][0])*sg[3], uy = (sg[1][1] - sg[0][1])*sg[3]; const m = Math.hypot(ux, uy); if (m > 0.3) head(sg[1][0], sg[1][1], ux/m, uy/m, `rgba(255,170,60,${al})`, 7); }
+    }
+    while (bi < balls.length){ const b = balls[bi++]; charge(b.p[0], b.p[1], b.c.q, 11*9/(9 + b.p[2]), false); }
+    label('ドラッグで回す', 10, H - 12, '#9fb3c8', 'left', '12px sans-serif');
+  }
+  function draw(){ if (!w) return; if (mode === 2) draw2(); else draw3(); }
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1; w = cv.clientWidth; H = Math.round(Math.min(560, Math.max(340, w*0.72)));
+    cv.width = w*dpr; cv.height = H*dpr; cv.style.height = H + 'px'; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    S = Math.min(w, H)/(2*VIEW); draw();
+  }
+
+  // ---- 表 ----
+  function table(){
+    const tot = ch.reduce((a, c) => a + c.q, 0), nOut = ch.filter(c => c.q > 0).reduce((a, c) => a + c.q, 0), nIn = -ch.filter(c => c.q < 0).reduce((a, c) => a + c.q, 0);
+    let rows = `<tr><td>正電荷から出る線</td><td class="n">${Math.round(NL*nOut)} 本</td></tr><tr><td>負電荷に入る線</td><td class="n">${Math.round(NL*nIn)} 本</td></tr>
+      <tr><td>電気量の合計</td><td class="n">${tot === 0 ? '0' : qname(tot)}</td></tr>`;
+    if (showP && ch.length){ const e = field(P[0], P[1]), m = Math.hypot(e[0], e[1]), d = Math.atan2(e[1], e[0])*180/Math.PI;
+      rows += `<tr><td>点Pの電場の大きさ($Q=1.0$ nC，1目盛り1 m)</td><td class="n">${(9.0*m).toFixed(2)} N/C</td></tr>`; }
+    $('tbl').innerHTML = rows;
+    const s = ch[sel];
+    $('selBox').innerHTML = s ? `選んだ電荷：<button data-q="-2" class="neg">$-2Q$</button><button data-q="-1" class="neg">$-Q$</button><button data-q="1" class="pos">$+Q$</button><button data-q="2" class="pos">$+2Q$</button><button data-q="0">消す</button>` : '<span class="hint">電荷をタップすると，電気量を変えたり消したりできる。</span>';
+    $('selBox').querySelectorAll('button').forEach(b => { if (s && +b.dataset.q === s.q) b.classList.add('on');
+      b.onclick = () => { const q = +b.dataset.q; if (q === 0){ ch.splice(sel, 1); sel = -1; } else ch[sel].q = q; rebuild(); table(); draw(); }; });
+  }
+  function hint(){ $('hint').innerHTML = mode === 2
+    ? '電荷や黄色い点Pはドラッグで動かせる。だいだい色の線：電気力線(矢印は電場の向き)。点Pの赤・青の矢印は各電荷がつくる電場，黒い矢印がその和(合成した電場)。'
+    : '3次元の空間では，電気力線は電荷から四方八方(球の表面の向き)に出る。ドラッグで回して見よう。'; }
+
+  // ---- 操作 ----
+  const PRE = {p:[[0, 0, 1]], n:[[0, 0, -1]], pp:[[-1, 0, 1], [1, 0, 1]], pn:[[-1, 0, 1], [1, 0, -1]], nn:[[-1, 0, -1], [1, 0, -1]], '2pn':[[-1, 0, 2], [1, 0, -1]]};
+  function preset(k){ ch = PRE[k].map(a => ({x:a[0], y:a[1], q:a[2]})); sel = -1; P = [0.6, 1.4]; rebuild(); table(); draw(); }
+  document.querySelectorAll('#pre button').forEach(b => b.onclick = () => preset(b.dataset.p));
+  function addQ(q){ const spots = [[0, -1.2], [1.6, 1], [-1.6, -1], [0, 1.6], [2, -1.5], [-2, 1.5]], sp = spots.find(s => ch.every(c => Math.hypot(c.x - s[0], c.y - s[1]) > 0.6)) || [0.3, 0.3];
+    ch.push({x:sp[0], y:sp[1], q}); sel = ch.length - 1; rebuild(); table(); draw(); }
+  $('addP').onclick = () => addQ(1); $('addN').onclick = () => addQ(-1);
+  $('sL').oninput = () => { NL = +$('sL').value; $('vL').textContent = NL + ' 本'; rebuild(); table(); draw(); };
+  $('chP').onchange = () => { showP = $('chP').checked; table(); draw(); };
+  $('chV').onchange = () => { showV = $('chV').checked; draw(); };
+  document.querySelectorAll('#segM button').forEach(b => b.onclick = () => { mode = +b.dataset.m; document.querySelectorAll('#segM button').forEach(bb => bb.classList.toggle('on', bb === b)); hint(); draw(); });
+
+  let drag = null, last = null;
+  function pos(ev){ const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+  cv.addEventListener('pointerdown', ev => {
+    const p = pos(ev); last = p; cv.setPointerCapture(ev.pointerId);
+    if (mode === 3){ drag = {rot:true}; return; }
+    if (showP && Math.hypot(p[0] - sx(P[0]), p[1] - sy(P[1])) < 18){ drag = {P:true}; return; }
+    let best = -1, bd = 24; ch.forEach((c, i) => { const d = Math.hypot(p[0] - sx(c.x), p[1] - sy(c.y)); if (d < bd){ bd = d; best = i; } });
+    if (best >= 0){ drag = {i:best}; sel = best; table(); draw(); } else { drag = null; if (sel >= 0){ sel = -1; table(); draw(); } }
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (!drag) return; const p = pos(ev);
+    if (drag.rot){ yaw += (p[0] - last[0])*0.01; pitch = Math.max(0.15, Math.min(1.55, pitch + (p[1] - last[1])*0.01)); last = p; draw(); return; }
+    const X = Math.max(-w/2/S + 0.2, Math.min(w/2/S - 0.2, wx(p[0]))), Y = Math.max(-H/2/S + 0.2, Math.min(H/2/S - 0.2, wy(p[1])));
+    if (drag.P){ if (ch.every(c => Math.hypot(c.x - X, c.y - Y) > 0.25)) P = [X, Y]; }
+    else if (ch.every((c, i) => i === drag.i || Math.hypot(c.x - X, c.y - Y) > 0.35) && Math.hypot(P[0] - X, P[1] - Y) > 0.25){ ch[drag.i].x = X; ch[drag.i].y = Y; rebuild(); }
+    table(); draw();
+  });
+  const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  window.addEventListener('resize', () => { if (cv.clientWidth !== w && cv.clientWidth > 0) resize(); });
+  $('vL').textContent = NL + ' 本'; hint(); preset('pn'); resize();
+  if (document.fonts) document.fonts.ready.then(() => setTimeout(draw, 50));
+
+  // ---- 確認問題 ----
+  const rnd = k => Math.floor(Math.random()*k);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'電場 $\\vec{E}$ の向きは，どんな電荷が受ける力の向き？', opts:['$+1$ C の試験電荷','$-1$ C の試験電荷','電子','電場をつくっている電荷'], a:'$+1$ C の試験電荷',
+      ex:'電場は「その点に $+1$ C の電荷を置いたときに受ける力」。負電荷は電場と逆向きに力を受ける。'};
+    if (ty === 1) return {q:'電気力線どうしは交わることがある？', opts:['交わらない','交わることがある'], a:'交わらない',
+      ex:'1つの点の電場の向きは1つだけ。もし交わると，その点で電場の向きが2つになってしまう。'};
+    if (ty === 2) return {q:'電気力線が<b>密</b>なところの電場は？', opts:['強い','弱い','0'], a:'強い',
+      ex:'電荷に近いほど線が集まり，電場も $E=k\\dfrac{|Q|}{r^2}$ で強くなる。'};
+    if (ty === 3) return {q:'$+2Q$ と $-Q$ を置いた。$+2Q$ から出た電気力線のうち，$-Q$ に入るのは何割くらい？', opts:['すべて','半分','0'], a:'半分',
+      ex:'出る本数は電気量に比例する。$+2Q$ から出る線の半分だけが $-Q$ に入り，残りは無限遠へ行く。「$+2Q$ と $-Q$」で数えてみよう。'};
+    if (ty === 4) return {q:'正電荷 $+Q$ と負電荷 $-Q$ のちょうど真ん中の点の電場の向きは？', opts:['正電荷から負電荷へ向かう向き','負電荷から正電荷へ向かう向き','0(電場はない)'], a:'正電荷から負電荷へ向かう向き',
+      ex:'$+Q$ がつくる電場は $+Q$ から遠ざかる向き，$-Q$ がつくる電場は $-Q$ に近づく向き。どちらも同じ向きなので強め合う。点Pを真ん中に動かして確かめよう。'};
+    return {q:'同じ正電荷 $+Q$ を2つ置いたとき，ちょうど真ん中の点の電場は？', opts:['0','2つの電荷を結ぶ向き','真ん中から外へ向かう向き'], a:'0',
+      ex:'2つの電場は大きさが同じで逆向きなので打ち消し合う。「正と正」で点Pを真ん中に動かすと，矢印が消える。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>点電荷のつくる電位と等電位線(電磁気 点電荷)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px;touch-action:none}
+  .two{display:grid;gap:10px;grid-template-columns:1fr}
+  @media (min-width:700px){ .two{grid-template-columns:1fr 1fr} }
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns button.pos{background:#fbeaea;border-color:#d68b8b} .btns button.neg{background:#e8eefb;border-color:#8ba4d6}
+  .btns button.on{outline:3px solid var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>点電荷のつくる電位：電位の山と谷</h1>
+  <p>電磁気「点電荷」：電位 $V=k\dfrac{Q}{r}$ を高さで表すと，正電荷のまわりは<b>山(カラーコーンの形)</b>，負電荷のまわりは<b>谷</b>になる。電位はベクトルではないので，2つの電荷の電位はそのまま<b>足し算</b></p>
+</header>
+<main>
+  <section class="card">
+    <h2>電位を高さで表した図(ドラッグで回す)</h2>
+    <canvas id="c3"></canvas>
+    <div class="two" style="margin-top:10px">
+      <div><h2>真上から見た図(等電位線)</h2><canvas id="cT"></canvas></div>
+      <div><h2>電荷を結ぶ直線上の電位 $V(x)$</h2><canvas id="cG"></canvas></div>
+    </div>
+    <p class="hint">真上から見た図で，電荷は左右にドラッグして動かせる。空いているところをタップすると，そこに試験電荷を置いて手をはなす(電場から力を受けて動きだす)。</p>
+  </section>
+  <section class="card">
+    <h2>電荷の置き方</h2>
+    <div class="btns" id="pre">
+      <button data-p="p">正電荷1つ</button><button data-p="n">負電荷1つ</button><button data-p="pn">正と負</button>
+      <button data-p="pp">正と正</button><button data-p="2pn">$+2Q$ と $-Q$</button>
+    </div>
+    <h2>試験電荷(タップして置く)</h2>
+    <div class="btns" id="tq"><button data-s="1" class="pos on">$+1$ C</button><button data-s="-1" class="neg">$-1$ C</button><button id="bClr">試験電荷を消す</button></div>
+    <div class="btns">
+      <label><input type="checkbox" id="chC" checked> 等電位線</label>
+      <label><input type="checkbox" id="chL"> 電気力線(真上から見た図)</label>
+    </div>
+    <table id="tbl"></table>
+    <div class="why">
+      <p><b>電位</b>：$+1$ C の試験電荷がもつ静電気力の位置エネルギー。点電荷 $Q$ から $r$ のところで $V=k\dfrac{Q}{r}$(無限遠を 0 とする)。$Q<0$ なら $V<0$ で谷になる。</p>
+      <p><b>等電位線</b>：同じ高さ(電位)の点を結んだ線＝地図の等高線。<b>電気力線と直交</b>し，<b>間隔が密</b>なところほど坂が急で電場が<b>強い</b>。</p>
+      <p><b>電場と電位</b>：電場は電位の坂を下る向きで，大きさは坂の傾き：$E=-\dfrac{\mathrm{d}V}{\mathrm{d}x}$。</p>
+      <p><b>試験電荷の動き</b>：$+1$ C は坂を転がり下りる(電位の低いほうへ)。$-1$ C は位置エネルギー $U=qV$ の符号が逆なので，坂を上る向き(電位の高いほう)へ動く。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const c3 = $('c3'), cT = $('cT'), cG = $('cG'), x3 = c3.getContext('2d'), xT = cT.getContext('2d'), xG = cG.getContext('2d');
+  let ch = [], tc = null, ts = 1, showC = true, showL = false, nOK = 0, nAll = 0, quiz = null;
+  let w3 = 0, h3 = 0, wT = 0, hT = 0, wG = 0, hG = 0, yaw = -0.55, pitch = 0.95;
+  const VIEW = 3, N = 60, HS = 0.32, ZC = 2.3, KV = 9.0;   // KV：Q=1.0 nC，1目盛り 1 m のとき kQ = 9.0 V·m
+  const LV = [5, 10, 15, 20, 30, 45].map(v => v/KV);      // 等電位線の電位(V)
+
+  const pot = (px, py) => { let v = 0; for (const c of ch){ v += c.q/Math.max(Math.hypot(px - c.x, py - c.y), 0.03); } return v; };
+  const field = (px, py) => { let ex = 0, ey = 0; for (const c of ch){ const dx = px - c.x, dy = py - c.y, r2 = dx*dx + dy*dy; if (r2 < 1e-6) continue; const r3 = r2*Math.sqrt(r2); ex += c.q*dx/r3; ey += c.q*dy/r3; } return [ex, ey]; };
+  const hgt = v => Math.max(-ZC, Math.min(ZC, v*HS));
+  const levels = () => { const L = []; LV.forEach(v => L.push(v, -v)); if (ch.some(c => c.q > 0) && ch.some(c => c.q < 0)) L.push(0); return L; };
+
+  // ---- 立体の図 ----
+  function P3(p){
+    const ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
+    const x1 = p[0]*ca - p[1]*sa, y1 = p[0]*sa + p[1]*ca, z1 = p[2];
+    const up = z1*sb + y1*cb, depth = y1*sb - z1*cb, f = 10/(10 + depth), S = Math.min(w3, h3*1.35)/7.2;
+    return [w3/2 + x1*S*f, h3*0.56 - up*S*f, depth];
+  }
+  function col(v, sh){
+    const t = Math.pow(Math.min(1, Math.abs(v*HS)/ZC), 0.7), b = 0.6 + 0.4*sh;
+    const c = v >= 0 ? [255, 255 - 190*t, 255 - 205*t] : [255 - 205*t, 255 - 150*t, 255];
+    return `rgb(${Math.round(c[0]*b)},${Math.round(c[1]*b)},${Math.round(c[2]*b)})`;
+  }
+  function draw3(){
+    const x = x3; x.clearRect(0, 0, w3, h3); x.fillStyle = '#1a1f2e'; x.fillRect(0, 0, w3, h3);
+    const d = 2*VIEW/N, G = [], V = [];
+    for (let j = 0; j <= N; j++){ G.push([]); V.push([]); for (let i = 0; i <= N; i++){ const px = -VIEW + i*d, py = -VIEW + j*d, v = pot(px, py); V[j].push(v); G[j].push([px, py, hgt(v)]); } }
+    const items = [], Ls = showC ? levels() : [], Lz = [-0.6, -0.5, 0.75], ln = Math.hypot(...Lz);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
+      const a = G[j][i], b = G[j][i+1], c = G[j+1][i+1], e = G[j+1][i];
+      const nx = -((b[2] - a[2]) + (c[2] - e[2]))/(2*d), ny = -((e[2] - a[2]) + (c[2] - b[2]))/(2*d), nn = Math.hypot(nx, ny, 1);
+      const sh = Math.max(0, (nx*Lz[0] + ny*Lz[1] + Lz[2])/(nn*ln));
+      const pr = [P3(a), P3(b), P3(c), P3(e)], vm = (V[j][i] + V[j][i+1] + V[j+1][i+1] + V[j+1][i])/4;
+      items.push({t:'q', pr, dep:(pr[0][2] + pr[1][2] + pr[2][2] + pr[3][2])/4, fill:col(vm, sh), j, i});
+    }
+    ch.forEach(c => { const p = P3([c.x, c.y, hgt(pot(c.x, c.y)) + 0.08]); items.push({t:'c', p, dep:p[2] - 0.3, c}); });
+    if (tc){ const p = P3([tc.x, tc.y, hgt(pot(tc.x, tc.y)) + 0.1]); items.push({t:'t', p, dep:p[2] - 0.2}); }
+    items.sort((u, v) => v.dep - u.dep);
+    for (const it of items){
+      if (it.t === 'q'){
+        x.fillStyle = it.fill; x.strokeStyle = it.fill; x.lineWidth = 0.7; x.beginPath(); x.moveTo(it.pr[0][0], it.pr[0][1]);
+        for (let k = 1; k < 4; k++) x.lineTo(it.pr[k][0], it.pr[k][1]); x.closePath(); x.fill(); x.stroke();
+        if ((it.i % 6 === 0 || it.j % 6 === 0)){ x.strokeStyle = 'rgba(0,0,0,0.08)'; x.lineWidth = 0.6; x.beginPath();
+          if (it.i % 6 === 0){ x.moveTo(it.pr[0][0], it.pr[0][1]); x.lineTo(it.pr[3][0], it.pr[3][1]); }
+          if (it.j % 6 === 0){ x.moveTo(it.pr[0][0], it.pr[0][1]); x.lineTo(it.pr[1][0], it.pr[1][1]); } x.stroke(); }
+        // この四角の中の等電位線
+        if (Ls.length){ const j = it.j, i = it.i, vs = [V[j][i], V[j][i+1], V[j+1][i+1], V[j+1][i]], gp = [G[j][i], G[j][i+1], G[j+1][i+1], G[j+1][i]];
+          x.strokeStyle = 'rgba(30,30,40,0.75)'; x.lineWidth = 1.1; x.beginPath();
+          for (const L of Ls){ if (Math.abs(L*HS) >= ZC) continue; const pts = [];
+            for (let k = 0; k < 4; k++){ const v1 = vs[k], v2 = vs[(k+1)%4]; if ((v1 > L) !== (v2 > L)){ const t = (L - v1)/(v2 - v1), A = gp[k], B = gp[(k+1)%4];
+              pts.push(P3([A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t, hgt(L)])); } }
+            if (pts.length >= 2){ x.moveTo(pts[0][0], pts[0][1]); x.lineTo(pts[1][0], pts[1][1]); } }
+          x.stroke(); }
+      } else if (it.t === 'c'){ ball(x, it.p[0], it.p[1], 8, it.c.q > 0 ? '#c62828' : '#1f4fbf', it.c.q > 0 ? '+' : '−'); }
+      else ball(x, it.p[0], it.p[1], 6, '#f2c200', '');
+    }
+    x.fillStyle = '#9fb3c8'; x.font = '12px sans-serif'; x.textAlign = 'left';
+    x.fillText('高さ＝電位(山の上は高すぎるので切ってある)', 10, h3 - 10);
+  }
+  function ball(x, px, py, r, c, s){ x.fillStyle = c; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(px, py, r, 0, 2*Math.PI); x.fill(); x.stroke();
+    if (s){ x.fillStyle = '#fff'; x.font = `bold ${Math.round(r*1.6)}px KaTeX_Main, sans-serif`; x.textAlign = 'center'; x.fillText(s, px, py + r*0.55); } }
+
+  // ---- 真上から見た図 ----
+  const TS = () => Math.min(wT, hT)/(2*VIEW), tx = X => wT/2 + X*TS(), ty = Y => hT/2 - Y*TS();
+  function drawT(){
+    const x = xT; x.clearRect(0, 0, wT, hT); x.fillStyle = '#fff'; x.fillRect(0, 0, wT, hT);
+    const M = 90, s = TS(), xs = i => -wT/2/s + i*(wT/s)/M, K = Math.round(M*hT/wT), ys = j => hT/2/s - j*(hT/s)/K;
+    // うすい色(電位の高さ)
+    const img = x.createImageData(Math.ceil(wT), Math.ceil(hT));
+    for (let py = 0; py < hT; py += 3) for (let px = 0; px < wT; px += 3){ const v = pot((px - wT/2)/s, (hT/2 - py)/s), t = Math.min(1, Math.abs(v*HS)/ZC)*0.55;
+      const c = v >= 0 ? [255, 255 - 200*t, 255 - 210*t] : [255 - 210*t, 255 - 160*t, 255];
+      for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++){ const k = ((py + dy)*img.width + px + dx)*4; if (px + dx >= img.width || py + dy >= img.height) continue; img.data[k] = c[0]; img.data[k+1] = c[1]; img.data[k+2] = c[2]; img.data[k+3] = 255; } }
+    const dpr = window.devicePixelRatio || 1; const tmp = document.createElement('canvas'); tmp.width = img.width; tmp.height = img.height; tmp.getContext('2d').putImageData(img, 0, 0); x.drawImage(tmp, 0, 0, wT, hT);
+    if (showC){
+      const Gd = []; for (let j = 0; j <= K; j++){ Gd.push([]); for (let i = 0; i <= M; i++) Gd[j].push(pot(xs(i), ys(j))); }
+      for (const L of levels()){ x.strokeStyle = L > 0 ? 'rgba(170,30,30,0.85)' : L < 0 ? 'rgba(30,60,170,0.85)' : 'rgba(60,60,60,0.9)'; x.lineWidth = L === 0 ? 1.6 : 1.2; x.beginPath();
+        for (let j = 0; j < K; j++) for (let i = 0; i < M; i++){ const v = [Gd[j][i], Gd[j][i+1], Gd[j+1][i+1], Gd[j+1][i]], q = [[xs(i), ys(j)], [xs(i+1), ys(j)], [xs(i+1), ys(j+1)], [xs(i), ys(j+1)]], pts = [];
+          for (let k = 0; k < 4; k++){ const v1 = v[k], v2 = v[(k+1)%4]; if ((v1 > L) !== (v2 > L)){ const t = (L - v1)/(v2 - v1); pts.push([q[k][0] + (q[(k+1)%4][0] - q[k][0])*t, q[k][1] + (q[(k+1)%4][1] - q[k][1])*t]); } }
+          if (pts.length >= 2 && Math.abs(v[0]) < 80){ x.moveTo(tx(pts[0][0]), ty(pts[0][1])); x.lineTo(tx(pts[1][0]), ty(pts[1][1])); } }
+        x.stroke(); }
+    }
+    if (showL){ x.strokeStyle = 'rgba(120,80,10,0.8)'; x.lineWidth = 1; const hasP = ch.some(c => c.q > 0);
+      for (const c of ch){ const n = Math.round(10*Math.abs(c.q)), sg = c.q > 0 ? 1 : -1;
+        for (let k = 0; k < n; k++){ const a = 2*Math.PI*k/n; let p = [c.x + 0.12*Math.cos(a), c.y + 0.12*Math.sin(a)], pts = [p], end = null;
+          for (let it = 0; it < 1500; it++){ let e = field(p[0], p[1]), m = Math.hypot(e[0], e[1]); if (m < 1e-9) break; p = [p[0] + sg*0.03*e[0]/m, p[1] + sg*0.03*e[1]/m]; pts.push(p);
+            const hit = ch.find(cc => Math.sign(cc.q) === -sg && Math.hypot(p[0] - cc.x, p[1] - cc.y) < 0.12); if (hit){ end = hit; pts.push([hit.x, hit.y]); break; } if (Math.abs(p[0]) > 6 || Math.abs(p[1]) > 6) break; }
+          if (sg < 0 && hasP && end) continue;
+          x.beginPath(); pts.forEach((q, i) => i ? x.lineTo(tx(q[0]), ty(q[1])) : x.moveTo(tx(q[0]), ty(q[1]))); x.stroke(); } } }
+    ch.forEach(c => ball(x, tx(c.x), ty(c.y), Math.abs(c.q) > 1 ? 11 : 9, c.q > 0 ? '#c62828' : '#1f4fbf', c.q > 0 ? '+' : '−'));
+    if (tc){ ball(x, tx(tc.x), ty(tc.y), 6, '#f2c200', ''); const e = field(tc.x, tc.y), m = Math.hypot(e[0], e[1]);
+      if (m > 1e-6){ const L = 26, ux = ts*e[0]/m, uy = -ts*e[1]/m, X = tx(tc.x), Y = ty(tc.y); x.strokeStyle = '#111'; x.lineWidth = 2; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + ux*L, Y + uy*L); x.stroke();
+        x.fillStyle = '#111'; x.beginPath(); x.moveTo(X + ux*(L + 8), Y + uy*(L + 8)); x.lineTo(X + ux*L - uy*4, Y + uy*L + ux*4); x.lineTo(X + ux*L + uy*4, Y + uy*L - ux*4); x.closePath(); x.fill(); } }
+  }
+
+  // ---- V(x) のグラフ ----
+  function drawG(){
+    const x = xG; x.clearRect(0, 0, wG, hG);
+    const x0 = 34, x1 = wG - 10, yM = hG/2, Vmax = ZC/HS, X = v => x0 + (v + VIEW)/(2*VIEW)*(x1 - x0), Y = v => yM - Math.max(-1.05, Math.min(1.05, v/Vmax))*(hG/2 - 16);
+    x.strokeStyle = '#c9ced4'; x.lineWidth = 1; x.beginPath(); x.moveTo(x0, yM); x.lineTo(x1, yM); x.moveTo(x0, 8); x.lineTo(x0, hG - 8); x.stroke();
+    ch.forEach(c => { x.strokeStyle = c.q > 0 ? 'rgba(198,40,40,0.4)' : 'rgba(31,79,191,0.4)'; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(X(c.x), 8); x.lineTo(X(c.x), hG - 8); x.stroke(); x.setLineDash([]); });
+    x.strokeStyle = '#6a3fc4'; x.lineWidth = 2.2; x.beginPath(); let pen = false;
+    for (let px = x0; px <= x1; px++){ const xx = -VIEW + (px - x0)/(x1 - x0)*2*VIEW, v = pot(xx, 0); if (ch.some(c => Math.abs(c.x - xx) < 0.02)){ pen = false; continue; }
+      const yy = Y(v); if (!pen){ x.moveTo(px, yy); pen = true; } else x.lineTo(px, yy); }
+    x.stroke();
+    x.fillStyle = '#5b6470'; x.font = '13px sans-serif'; x.textAlign = 'left'; x.fillText('V', x0 + 4, 16); x.textAlign = 'right'; x.fillText('x', x1, yM - 6);
+    x.font = '11px sans-serif'; x.textAlign = 'right'; x.fillText('0', x0 - 4, yM + 4);
+    ch.forEach(c => ball(x, X(c.x), yM, 6, c.q > 0 ? '#c62828' : '#1f4fbf', ''));
+    if (tc && Math.abs(tc.y) < 0.05){ ball(x, X(tc.x), Y(pot(tc.x, 0)), 5, '#f2c200', ''); }
+  }
+  function draw(){ if (!w3 || !wT) return; draw3(); drawT(); drawG(); table(); }
+
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function resize(){
+    w3 = c3.clientWidth; h3 = Math.round(Math.min(520, Math.max(320, w3*0.62))); setup(c3, h3);
+    wT = cT.clientWidth; hT = Math.round(Math.min(300, Math.max(200, wT*0.66))); setup(cT, hT);
+    wG = cG.clientWidth; hG = hT; setup(cG, hG); draw();
+  }
+
+  // ---- 表 ----
+  function table(){
+    let rows = '';
+    if (tc){ const v = KV*pot(tc.x, tc.y), e = field(tc.x, tc.y);
+      rows += `<tr><td>試験電荷の位置の電位 $V$</td><td class="n">${v.toFixed(1)} V</td></tr>
+        <tr><td>試験電荷の位置エネルギー $U=qV$</td><td class="n">${(ts*v).toFixed(1)} J</td></tr>
+        <tr><td>電場の大きさ $E$</td><td class="n">${(KV*Math.hypot(e[0], e[1])).toFixed(1)} V/m</td></tr>
+        <tr><td>試験電荷</td><td class="n">${tc.msg || (tc.moving ? '動いている' : '')}</td></tr>`;
+    } else rows += '<tr><td colspan="2">真上から見た図の空いているところをタップすると，試験電荷を置ける。</td></tr>';
+    rows += `<tr><td colspan="2" class="hint">$Q=1.0$ nC，1目盛りを 1 m とした。等電位線は $\\pm5$，$\\pm10$，$\\pm15$，$\\pm20$，$\\pm30$，$\\pm45$ V${levels().includes(0) ? '，0 V(黒)' : ''}。</td></tr>`;
+    $('tbl').innerHTML = rows;
+  }
+
+  // ---- 試験電荷を動かす ----
+  let lastT = performance.now();
+  function loop(now){
+    const dt = Math.min(0.04, (now - lastT)/1000); lastT = now;
+    if (tc && tc.moving){
+      for (let k = 0; k < 4; k++){ const e = field(tc.x, tc.y), h = dt/4, a = 0.9*ts; tc.vx += a*e[0]*h; tc.vy += a*e[1]*h;
+        const sp = Math.hypot(tc.vx, tc.vy); if (sp > 3){ tc.vx *= 3/sp; tc.vy *= 3/sp; }
+        tc.x += tc.vx*h; tc.y += tc.vy*h;
+        const hit = ch.find(c => Math.hypot(c.x - tc.x, c.y - tc.y) < 0.16);
+        if (hit){ tc.moving = false; tc.msg = '電荷にぶつかった'; break; }
+        if (Math.abs(tc.x) > VIEW*1.15 || Math.abs(tc.y) > VIEW*1.15){ tc.moving = false; tc.msg = '遠くへ行った'; tc.x = Math.max(-VIEW*1.15, Math.min(VIEW*1.15, tc.x)); tc.y = Math.max(-VIEW*1.15, Math.min(VIEW*1.15, tc.y)); break; } }
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---- 操作 ----
+  const PRE = {p:[[0, 1]], n:[[0, -1]], pn:[[-1.2, 1], [1.2, -1]], pp:[[-1.2, 1], [1.2, 1]], '2pn':[[-1.2, 2], [1.2, -1]]};
+  function preset(k){ ch = PRE[k].map(a => ({x:a[0], y:0, q:a[1]})); tc = null; draw(); }
+  document.querySelectorAll('#pre button').forEach(b => b.onclick = () => preset(b.dataset.p));
+  document.querySelectorAll('#tq button[data-s]').forEach(b => b.onclick = () => { ts = +b.dataset.s; document.querySelectorAll('#tq button[data-s]').forEach(bb => bb.classList.toggle('on', bb === b)); if (tc){ tc.vx = tc.vy = 0; tc.moving = true; tc.msg = ''; } draw(); });
+  $('bClr').onclick = () => { tc = null; draw(); };
+  $('chC').onchange = () => { showC = $('chC').checked; draw(); };
+  $('chL').onchange = () => { showL = $('chL').checked; draw(); };
+  const pos = (cv, ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  let rot = null, dragC = -1;
+  c3.addEventListener('pointerdown', ev => { rot = pos(c3, ev); c3.setPointerCapture(ev.pointerId); });
+  c3.addEventListener('pointermove', ev => { if (!rot) return; const p = pos(c3, ev); yaw += (p[0] - rot[0])*0.01; pitch = Math.max(0.2, Math.min(1.5, pitch + (p[1] - rot[1])*0.01)); rot = p; draw3(); });
+  const endRot = () => { rot = null; }; c3.addEventListener('pointerup', endRot); c3.addEventListener('pointercancel', endRot);
+  cT.addEventListener('pointerdown', ev => { const p = pos(cT, ev); cT.setPointerCapture(ev.pointerId);
+    dragC = ch.findIndex(c => Math.hypot(p[0] - tx(c.x), p[1] - ty(c.y)) < 18);
+    if (dragC < 0){ const X = (p[0] - wT/2)/TS(), Y = (hT/2 - p[1])/TS(); if (ch.every(c => Math.hypot(c.x - X, c.y - Y) > 0.2)){ tc = {x:X, y:Y, vx:0, vy:0, moving:true, msg:''}; draw(); } } });
+  cT.addEventListener('pointermove', ev => { if (dragC < 0) return; const p = pos(cT, ev), X = Math.max(-VIEW + 0.3, Math.min(VIEW - 0.3, (p[0] - wT/2)/TS()));
+    if (ch.every((c, i) => i === dragC || Math.abs(c.x - X) > 0.4)){ ch[dragC].x = X; if (tc){ tc.vx = tc.vy = 0; } draw(); } });
+  const endT = () => { dragC = -1; }; cT.addEventListener('pointerup', endT); cT.addEventListener('pointercancel', endT);
+  window.addEventListener('resize', () => { if (c3.clientWidth !== w3 && c3.clientWidth > 0) resize(); });
+  requestAnimationFrame(loop); resize(); preset('p');
+  if (document.fonts) document.fonts.ready.then(() => setTimeout(draw, 50));
+
+  // ---- 確認問題 ----
+  const rnd = k => Math.floor(Math.random()*k);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'点電荷 $Q$ から距離 $r$ の点の電位は？(無限遠を 0)', opts:['$k\\dfrac{Q}{r}$','$k\\dfrac{Q}{r^2}$','$kQr$','$k\\dfrac{Q^2}{r}$'], a:'$k\\dfrac{Q}{r}$',
+      ex:'電場は $k\\dfrac{Q}{r^2}$，電位は $k\\dfrac{Q}{r}$。電位のグラフ $V(x)$ は $\\dfrac1r$ の形で，電荷に近づくと急に高くなる。'};
+    if (ty === 1) return {q:'$+Q$ と $-Q$ のちょうど真ん中の点の電位は？', opts:['0','正','負'], a:'0',
+      ex:'電位はスカラーなので足し算。$k\\dfrac{Q}{r}+k\\dfrac{-Q}{r}=0$。ただし電場は 0 ではない(坂は傾いている)。「正と負」の $V(x)$ のグラフで確かめよう。'};
+    if (ty === 2) return {q:'等電位線と電気力線の関係は？', opts:['直交する','平行になる','関係ない'], a:'直交する',
+      ex:'電場は電位の坂を下る向き。地図で水が等高線に垂直に流れるのと同じ。「電気力線」にチェックを入れて確かめよう。'};
+    if (ty === 3) return {q:'等電位線の間隔がせまいところの電場は？', opts:['強い','弱い','0'], a:'強い',
+      ex:'間隔がせまい＝坂が急。電場の大きさは電位の傾き $E=-\\dfrac{\\mathrm{d}V}{\\mathrm{d}x}$。'};
+    if (ty === 4) return {q:'正電荷のつくる電位の山に $-1$ C の試験電荷を置いて手をはなすと？', opts:['山を上って正電荷に近づく','山を下って遠ざかる','動かない'], a:'山を上って正電荷に近づく',
+      ex:'位置エネルギーは $U=qV$。$q<0$ だと $U$ の山と谷が逆になるので，$V$ の高いほう(正電荷)へ引きよせられる。試験電荷を $-1$ C にして確かめよう。'};
+    return {q:'同じ正電荷 $+Q$ を2つ置いたとき，真ん中の点の電位と電場は？', opts:['電位は正，電場は 0','電位は 0，電場は 0','電位は 0，電場は正','電位は正，電場も 0 でない'], a:'電位は正，電場は 0',
+      ex:'電位は $2k\\dfrac{Q}{r}>0$ で足し合わさる。真ん中は2つの山の間の「くら(峠)」で，坂の傾きが 0 なので電場は 0。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
