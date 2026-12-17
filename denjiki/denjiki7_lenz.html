@@ -163,7 +163,7 @@
     c.fillStyle = leftCol; c.fillRect(mx - mL/2, yc - mH/2, mL/2, mH);
     c.fillStyle = rightCol; c.fillRect(mx, yc - mH/2, mL/2, mH);
     c.strokeStyle = '#1f2328'; c.lineWidth = 1.5; c.strokeRect(mx - mL/2, yc - mH/2, mL, mH);
-    c.fillStyle = '#fff'; c.font = `bold ${Math.round(mH*0.55)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#fff'; c.font = `bold ${Math.round(mH*0.55)}px KaTeX_Main, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(pole > 0 ? 'S' : 'N', mx - mL/4, yc); c.fillText(pole > 0 ? 'N' : 'S', mx + mL/4, yc);
     c.textBaseline = 'alphabetic';
     // 磁石の速度
@@ -191,7 +191,7 @@
       c.fillStyle = '#c0392b'; c.font = 'bold 12px sans-serif'; c.textAlign = 'left';
       c.fillText('手前の導線の', x + 8, yc - 6); c.fillText('電流は' + (si > 0 ? '下向き' : '上向き'), x + 8, yc + 10); }
     // コイルの極
-    if (si){ c.font = 'bold 18px sans-serif'; c.textAlign = 'center';
+    if (si){ c.font = 'bold 18px KaTeX_Main, serif'; c.textAlign = 'center';
       const lp = si > 0 ? 'S' : 'N', rp = si > 0 ? 'N' : 'S';
       c.fillStyle = lp === 'N' ? '#d84a3b' : '#3b6fd8'; c.fillText(lp, cx - LC/2 - R*0.28 - 4, yc - R - 8);
       c.fillStyle = rp === 'N' ? '#d84a3b' : '#3b6fd8'; c.fillText(rp, cx + LC/2 + R*0.28 + 4, yc - R - 8);

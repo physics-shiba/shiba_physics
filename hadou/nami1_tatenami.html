@@ -325,7 +325,7 @@
       for (let j = 0; j < quiz.pts.length; j++){ const x = quiz.pts[j]*DX, xx = X(x), yy = Y2 - u(x)*lp;
         c.beginPath(); c.arc(xx, yy, 5.5, 0, 2*Math.PI); c.fillStyle = '#fff'; c.fill();
         c.strokeStyle = '#1f2328'; c.lineWidth = 2; c.stroke();
-        c.fillStyle = '#1f2328'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center';
+        c.fillStyle = '#1f2328'; c.font = 'bold 16px KaTeX_Main, serif'; c.textAlign = 'center';
         const up = u(x) >= 0; c.fillText('ABCD'[j], xx, up ? yy-12 : yy+24); c.textAlign = 'left'; }
     }
   }
