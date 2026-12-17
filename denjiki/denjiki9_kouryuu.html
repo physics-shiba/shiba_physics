@@ -233,7 +233,7 @@
     for (let k = 0; k <= 300; k++){ const tt = 2*k/300, y = mid - P(2*Math.PI*tt)*a/PM; k ? c.lineTo(X(tt), y) : c.moveTo(X(tt), y); } c.stroke();
     const avg = el === 'R' ? V0*I0()/2 : 0, ya = mid - avg*a/PM;
     c.setLineDash([6,4]); c.strokeStyle = '#0b7a5a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(ml, ya); c.lineTo(w - 10, ya); c.stroke(); c.setLineDash([]);
-    c.fillStyle = '#0b7a5a'; c.font = 'bold 11px sans-serif'; c.fillText(el === 'R' ? `平均 V₀I₀/2＝${avg.toFixed(2)} W` : '平均 0(受けとる・返すをくり返す)', ml + 6, ya - 4 < 12 ? ya + 12 : ya - 4);
+    c.fillStyle = '#0b7a5a'; c.font = 'bold 11px sans-serif'; c.fillText(el === 'R' ? `平均 V₀I₀/2＝${avg.toFixed(2)} W` : '平均 0(受けとる・返すをくり返す)', ml + 6, ya - 8 < 12 ? ya + 14 : ya - 8);
     c.fillStyle = '#8e44ad'; c.font = 'italic bold 13px KaTeX_Math, serif'; c.fillText('p', 6, 14);
   }
 

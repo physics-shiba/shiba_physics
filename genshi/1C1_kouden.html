@@ -283,7 +283,7 @@
   function meter(ctx, x, y, ch) {
     ctx.fillStyle = "#fff"; ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#222"; ctx.font = f(15, 1); ctx.textAlign = "center"; ctx.fillText(ch, x, y + 1);
+    ctx.fillStyle = "#222"; ctx.font = f(15, 1).replace(/[^ ]*$/, "KaTeX_Main, serif"); ctx.textAlign = "center"; ctx.fillText(ch, x, y + 1);
   }
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);

@@ -163,7 +163,7 @@
     c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center';
     for (let k = 1; k <= TS*4; k++){ const xx = G(k*T/4); c.strokeStyle = '#eceee9'; c.lineWidth = 1; c.beginPath(); c.moveTo(xx, yc - U); c.lineTo(xx, yc + U); c.stroke();
       if (k % 2 === 0) c.fillText(['T/2','T','3T/2','2T'][k/2-1], xx, yc + U + 14); }
-    c.textAlign = 'right'; c.font = '12px KaTeX_Main, serif'; c.fillStyle = '#1f2328';
+    c.textAlign = 'right'; c.font = '12px sans-serif'; c.fillStyle = '#1f2328';
     for (const sg of [1,-1]){ c.strokeStyle = '#1f2328'; c.beginPath(); c.moveTo(gx0 - 3, yc - sg*A*U); c.lineTo(gx0 + 3, yc - sg*A*U); c.stroke(); c.fillText(sg > 0 ? 'A' : '−A', gx0 - 5, yc - sg*A*U + 4); }
     c.textAlign = 'left';
     c.strokeStyle = '#1f2328'; c.lineWidth = 2; c.beginPath();
