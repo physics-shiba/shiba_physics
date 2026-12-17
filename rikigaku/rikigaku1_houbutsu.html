@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>放物運動(力学 重力加速度と放物運動)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;background:#fbfcfd;border:1px solid #e3e6e9;border-radius:8px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .chk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;margin:4px 0}
+  .chk input{width:18px;height:18px;vertical-align:-3px}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700} .b{color:#1f5fbf;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>放物運動は「横の等速」＋「縦の投げ上げ」</h1>
+  <p>力学「重力加速度，放物運動」3．サーブ(水平投射)・4．ロブ(放物運動)：公式を覚えるのではなく，$x$ 方向と $y$ 方向に分けて考える</p>
+</header>
+<main>
+  <section class="card">
+    <h2>ボールの運動(一定の時間ごとの位置＝ストロボ写真)</h2>
+    <canvas id="cv"></canvas>
+    <p class="hint"><span class="b">青い点</span>：$x$ 軸への影(等速直線運動で等間隔)，<span class="r">赤い点</span>：$y$ 軸への影(鉛直投げ上げと同じ)。<span class="g">緑</span>：速度。細い線は速度の $x$ 成分・$y$ 成分。</p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button id="bGo" class="main">打つ</button><button id="bPlay">一時停止</button>
+      <button data-p="serve">サーブ(水平投射)</button><button data-p="lob">ロブ</button></div>
+    <div class="chk">
+      <label><input type="checkbox" id="kSh" checked> $x$・$y$ への影</label>
+      <label><input type="checkbox" id="kV" checked> 速度と成分</label>
+      <label><input type="checkbox" id="kFree"> 同時に自由落下するボール</label>
+    </div>
+    <div class="row"><label><span>初速度の大きさ $v_0$</span><span class="val" id="vV"></span></label><input type="range" id="sV" min="4" max="30" step="1" value="15"></div>
+    <div class="row"><label><span>打ち出す角度 $\theta$(水平から上向き)</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="-30" max="85" step="1" value="45"></div>
+    <div class="row"><label><span>打つ高さ $h$</span><span class="val" id="vH"></span></label><input type="range" id="sH" min="0" max="3" step="0.1" value="1"></div>
+    <p class="hint">重力加速度 $g=9.8$ m/s²，空気の抵抗は考えない。ストロボの間隔は 0.1 s(時間はゆっくり再生)。</p>
+    <table id="tbl"></table>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), c = cv.getContext('2d');
+  const G = 9.8, DT = 0.1, SLOW = 0.5;
+  let v0 = 15, th = 45, h0 = 1, t = 0, run = false, playing = true, w = 0, H = 0, s = 1, ox = 0, oy = 0;
+  let nOK = 0, nAll = 0, quiz = null;
+  const vx = () => v0*Math.cos(th*Math.PI/180), vy0 = () => v0*Math.sin(th*Math.PI/180);
+  const tf = () => (vy0() + Math.sqrt(vy0()*vy0() + 2*G*h0))/G;            // 地面に落ちる時刻
+  const P = tt => [vx()*tt, h0 + vy0()*tt - G*tt*tt/2];
+  const ymax = () => vy0() > 0 ? h0 + vy0()*vy0()/(2*G) : h0;
+
+  function fit(){ const xr = Math.max(4, vx()*tf()), yr = Math.max(2.5, ymax()), dpr = window.devicePixelRatio || 1;
+    s = Math.min((w - 90)/xr, (460 - 70)/yr); H = Math.max(230, Math.round(yr*s + 70));
+    cv.width = w*dpr; cv.height = H*dpr; cv.style.height = H + 'px'; c.setTransform(dpr,0,0,dpr,0,0); ox = 58; oy = H - 34; }
+  function resize(){ w = cv.clientWidth; fit(); }
+  const X = x => ox + x*s, Y = y => oy - y*s;
+
+  function arrow(x1, y1, x2, y2, col, lw, lab){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L;
+    c.strokeStyle = c.fillStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - ux*6, y2 - uy*6); c.stroke();
+    c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - ux*11 - uy*5, y2 - uy*11 + ux*5); c.lineTo(x2 - ux*11 + uy*5, y2 - uy*11 - ux*5); c.closePath(); c.fill();
+    if (lab){ c.font = '13px sans-serif'; c.textAlign = 'left'; c.fillText(lab, x2 + 6, y2 - 4); } }
+  function draw(){
+    c.clearRect(0, 0, w, H);
+    // 地面と軸
+    c.fillStyle = '#e4efe2'; c.fillRect(0, oy, w, H - oy); c.strokeStyle = '#3a3f45'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(0, oy); c.lineTo(w, oy); c.stroke();
+    c.strokeStyle = '#9aa3ad'; c.lineWidth = 1; c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox, 10); c.stroke();
+    c.fillStyle = '#3a3f45'; c.font = '14px sans-serif'; c.textAlign = 'left'; c.fillText('y', ox + 6, 20); c.textAlign = 'right'; c.fillText('x', w - 8, oy - 6);
+    c.fillStyle = '#5b6470'; c.font = '12px KaTeX_Main, serif'; c.textAlign = 'right'; c.fillText('O', ox - 4, oy + 14); c.font = '11px sans-serif';
+    // 目盛り(1 m ごと)
+    const st = s > 40 ? 1 : (s > 15 ? 2 : 5);
+    c.textAlign = 'center'; for (let m = st; X(m) < w - 20; m += st){ c.fillText(m + ' m', X(m), oy + 16); c.strokeStyle = '#cfd5db'; c.beginPath(); c.moveTo(X(m), oy); c.lineTo(X(m), oy + 4); c.stroke(); }
+    c.textAlign = 'right'; for (let m = st; Y(m) > 20; m += st){ c.fillText(m + ' m', ox - 6, Y(m) + 4); }
+    // 打つ人の位置(台)
+    c.fillStyle = '#5b6470'; c.fillRect(X(0) - 4, Y(h0), 4, h0*s);
+    // 予想の軌道
+    const T = tf(); c.strokeStyle = 'rgba(60,60,60,0.3)'; c.setLineDash([4, 4]); c.lineWidth = 1.2; c.beginPath();
+    for (let i = 0; i <= 80; i++){ const p = P(T*i/80); if (i) c.lineTo(X(p[0]), Y(p[1])); else c.moveTo(X(p[0]), Y(p[1])); } c.stroke(); c.setLineDash([]);
+    if (!run) { ball(P(0), '#e0b43a'); return; }
+    const tt = Math.min(t, T), sh = $('kSh').checked;
+    // ストロボ
+    for (let k = 0; k*DT <= tt + 1e-9; k++){ const p = P(k*DT);
+      c.fillStyle = 'rgba(224,180,58,0.45)'; c.beginPath(); c.arc(X(p[0]), Y(p[1]), 5, 0, 2*Math.PI); c.fill();
+      if (sh){ c.fillStyle = 'rgba(31,95,191,0.75)'; c.beginPath(); c.arc(X(p[0]), oy, 3.2, 0, 2*Math.PI); c.fill();
+        c.fillStyle = 'rgba(192,57,43,0.75)'; c.beginPath(); c.arc(ox, Y(p[1]), 3.2, 0, 2*Math.PI); c.fill(); }
+      if ($('kFree').checked){ const yf = h0 - G*k*DT*k*DT/2; if (yf >= 0){ c.fillStyle = 'rgba(120,120,120,0.45)'; c.beginPath(); c.arc(X(0) + 14, Y(yf), 4, 0, 2*Math.PI); c.fill(); } } }
+    const p = P(tt);
+    if (sh){ c.strokeStyle = 'rgba(31,95,191,0.5)'; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(p[0]), Y(p[1])); c.lineTo(X(p[0]), oy); c.stroke();
+      c.strokeStyle = 'rgba(192,57,43,0.5)'; c.beginPath(); c.moveTo(X(p[0]), Y(p[1])); c.lineTo(ox, Y(p[1])); c.stroke(); c.setLineDash([]); }
+    if ($('kFree').checked){ const yf = Math.max(0, h0 - G*tt*tt/2); ball([14/s, yf], '#9aa3ad'); }
+    ball(p, '#e0b43a');
+    if ($('kV').checked){ const k = 6, ux = vx(), uy = vy0() - G*tt, x1 = X(p[0]), y1 = Y(p[1]);
+      c.strokeStyle = '#0b7a5a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 + ux*k, y1); c.moveTo(x1, y1); c.lineTo(x1, y1 - uy*k); c.stroke();
+      c.setLineDash([2, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(x1 + ux*k, y1 - uy*k); c.lineTo(x1 + ux*k, y1); c.moveTo(x1 + ux*k, y1 - uy*k); c.lineTo(x1, y1 - uy*k); c.stroke(); c.setLineDash([]);
+      arrow(x1, y1, x1 + ux*k, y1 - uy*k, '#0b7a5a', 2.4, 'v');
+      c.fillStyle = '#0b7a5a'; c.font = '12px sans-serif'; c.textAlign = 'center'; c.fillText('vₓ', x1 + ux*k/2, y1 + (uy > 0 ? 14 : -6)); }
+    c.fillStyle = '#3a3f45'; c.font = '13px sans-serif'; c.textAlign = 'right'; c.fillText(`t = ${tt.toFixed(2)} s`, w - 10, 20);
+  }
+  function ball(p, col){ c.fillStyle = col; c.strokeStyle = '#6b5410'; c.lineWidth = 1; c.beginPath(); c.arc(X(p[0]), Y(p[1]), 7, 0, 2*Math.PI); c.fill(); c.stroke(); }
+  function table(){
+    const T = tf(), tTop = vy0() > 0 ? vy0()/G : null;
+    $('tbl').innerHTML = `<tr><td>初速度の成分 $v_0\\cos\\theta$，$v_0\\sin\\theta$</td><td class="n">${vx().toFixed(2)} m/s，${vy0().toFixed(2)} m/s</td></tr>
+      <tr><td>最高点までの時間 $\\dfrac{v_0\\sin\\theta}{g}$</td><td class="n">${tTop === null ? '(上がらない)' : tTop.toFixed(2) + ' s'}</td></tr>
+      <tr><td>最高点の高さ $h+\\dfrac{(v_0\\sin\\theta)^2}{2g}$</td><td class="n">${ymax().toFixed(2)} m</td></tr>
+      <tr><td>地面に落ちるまでの時間</td><td class="n">${T.toFixed(2)} s</td></tr>
+      <tr><td>水平に進んだ距離 $v_0\\cos\\theta\\times t$</td><td class="n">${(vx()*T).toFixed(2)} m</td></tr>`;
+  }
+  $('why').innerHTML = '<p><b>$x$ 方向</b>：力がはたらかないので<b>等速直線運動</b>。$v_x=v_0\\cos\\theta$(一定)，$x=v_0\\cos\\theta\\cdot t$。青い影は等間隔に並ぶ。</p>'
+    + '<p><b>$y$ 方向</b>：重力だけで加速度 $-g$ の<b>等加速度運動</b>(鉛直投げ上げと同じ)。$v_y=v_0\\sin\\theta-gt$，$y=h+v_0\\sin\\theta\\cdot t-\\dfrac12gt^2$。赤い影はトス(鉛直投げ上げ)と同じ動き。</p>'
+    + '<p><b>最高点</b>では $v_y=0$(速度は水平で $v_0\\cos\\theta$ のまま。0 ではない)。</p>'
+    + '<p><b>水平投射</b>($\\theta=0$)では，同じ高さから自由落下したボールと<b>同時に</b>地面に着く(縦の動きが同じだから)。「同時に自由落下するボール」で確かめよう。</p>';
+
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run && playing && t < tf()) t += dt*SLOW; draw(); requestAnimationFrame(loop); }
+  const sV = $('sV'), sT = $('sT'), sH = $('sH');
+  function sync(){ v0 = +sV.value; th = +sT.value; h0 = +sH.value;
+    $('vV').textContent = v0 + ' m/s'; $('vT').textContent = th + '°'; $('vH').textContent = h0.toFixed(1) + ' m';
+    run = false; t = 0; fit(); table(); }
+  [sV, sT, sH].forEach(e => e.oninput = sync);
+  $('bGo').onclick = () => { t = 0; run = true; };
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    if (b.dataset.p === 'serve'){ sV.value = 25; sT.value = 0; sH.value = 2.5; $('kFree').checked = true; }
+    else { sV.value = 14; sT.value = 60; sH.value = 1; $('kFree').checked = false; }
+    sync(); run = true; });
+  window.addEventListener('resize', () => { if (cv.clientWidth !== w && cv.clientWidth > 0) resize(); });
+  resize(); sync(); requestAnimationFrame(loop);
+
+  // 確認問題
+  const rnd = n => Math.floor(Math.random()*n);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'放物運動で，速度の水平成分 $v_x$ は時間とともにどうなる？', opts:['大きくなる','小さくなる','変わらない','最高点で0になる'], a:'変わらない', ex:'水平方向には力がはたらかないので等速。青い影が等間隔に並ぶのを確かめよう。'};
+    if (ty === 1) return {q:'最高点でのボールの速度は？', opts:['0','水平で $v_0\\cos\\theta$','水平で $v_0$','真下向き'], a:'水平で $v_0\\cos\\theta$', ex:'最高点で0になるのは $v_y$ だけ。$v_x=v_0\\cos\\theta$ はそのまま残る。'};
+    if (ty === 2) return {q:'同じ高さから，ボールAを水平に投げ，同時にボールBを静かに放した。先に地面に着くのは？', opts:['A','B','同時'], a:'同時', ex:'縦の動きはどちらも初速度0・加速度 $g$ で同じなので同時。「サーブ(水平投射)」で確かめよう。'};
+    if (ty === 3) return {q:'地面から打ち上げる($h=0$)とき，同じ速さで最も遠くまで届く角度は？', opts:['30°','45°','60°','90°'], a:'45°', ex:'水平距離は $\\dfrac{v_0^2\\sin2\\theta}{g}$ なので $2\\theta=90^\\circ$ の $45^\\circ$。$h=0$ にして角度を変えて確かめよう(30° と 60° は同じ距離)。'};
+    if (ty === 4) return {q:'初速度 $v_0$，角度 $\\theta$ で打ち上げたとき，最高点に達するまでの時間は？', opts:['$\\dfrac{v_0\\sin\\theta}{g}$','$\\dfrac{v_0\\cos\\theta}{g}$','$\\dfrac{2v_0\\sin\\theta}{g}$','$\\dfrac{v_0}{g}$'], a:'$\\dfrac{v_0\\sin\\theta}{g}$', ex:'$v_y=v_0\\sin\\theta-gt=0$ から $t=\\dfrac{v_0\\sin\\theta}{g}$。'};
+    return {q:'放物運動しているボールの加速度は？', opts:['進む向きに $g$','いつも鉛直下向きに $g$','最高点で0','水平向きに $g$'], a:'いつも鉛直下向きに $g$', ex:'はたらく力は重力だけなので，加速度はどこでも鉛直下向きに $g$(最高点でも)。'};
+  }
+  $('bQ').onclick = () => {
+    const qq = makeQ(); quiz = {q:qq, done:false};
+    $('qText').innerHTML = qq.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    qq.opts.forEach(Lb => { const bt = document.createElement('button'); bt.dataset.k = Lb; bt.innerHTML = Lb;
+      bt.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === qq.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === qq.a) bb.classList.add('ok'); }); if (!ok) bt.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + qq.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(bt); });
+  };
+})();
+</script>
+</body>
+</html>
