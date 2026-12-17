@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平行板コンデンサー(電磁気 コンデンサー)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.93rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 22%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>平行板コンデンサー ― 何が変わって，何が変わらない？</h1>
+  <p>電磁気「コンデンサー」：極板の間隔を変えたり，誘電体・金属板を入れたりしたとき，$C$・$Q$・$V$・$E$・$U$ がどうなるか。まず「電池につながったまま($V$ 一定)」か「スイッチを開いた($Q$ 一定)」かを見きわめよう</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segM"><button data-k="V" class="on">スイッチを閉じたまま<br>($V$ 一定)</button><button data-k="Q">充電してからスイッチを開く<br>($Q$ 一定)</button></div>
+    <canvas id="cM"></canvas>
+    <h2 style="margin-top:10px">はじめ(間隔 $d_0$，何も入れない)の何倍か</h2>
+    <canvas id="cB"></canvas>
+    <p class="hint">左：電気力線(本数は電場の強さに比例)。右：下の極板を $0$ としたときの電位 $V$ のグラフ(傾き＝電場の強さ)。</p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="row"><label><span>極板の間隔 $d$</span><span class="val" id="vD"></span></label><input type="range" id="sD" min="0.5" max="2" step="0.05" value="1"></div>
+    <div class="seg" id="segI"><button data-k="n" class="on">何も入れない</button><button data-k="d">誘電体を入れる</button><button data-k="c">金属板を入れる</button></div>
+    <div class="row" id="rT"><label><span>入れる板の厚さ $t$</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="0.05" max="1.8" step="0.05" value="0.5"></div>
+    <div class="row" id="rE"><label><span>比誘電率 $\varepsilon_{\mathrm{r}}$</span><span class="val" id="vE"></span></label><input type="range" id="sE" min="1" max="8" step="0.5" value="3"></div>
+    <div class="btns"><button id="bR">はじめにもどす</button></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cM = $('cM'), cB = $('cB'), xM = cM.getContext('2d'), xB = cB.getContext('2d');
+  let mode = 'V', ins = 'n', d = 1, t = 0.5, er = 3, nOK = 0, nAll = 0, quiz = null;
+  // 比はすべて「はじめ(d0=1，何も入れない，V0 で充電)」を1とする
+  function calc(){
+    const tt = ins === 'n' ? 0 : Math.min(t, 0.9*d);
+    const de = d - tt + (ins === 'd' ? tt/er : 0);       // 実効的な間隔
+    const C = 1/de;
+    let Q, V; if (mode === 'V'){ V = 1; Q = C; } else { Q = 1; V = Q/C; }
+    const E = Q;                                         // 真空部分の電場 E = σ/ε0 ∝ Q
+    return {tt, de, C, Q, V, E, Ein: ins === 'd' ? E/er : ins === 'c' ? 0 : E, U: Q*V};
+  }
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  let wM, hM = 340, wB, hB = 170;
+  function resize(){ wM = setup(cM, hM); wB = setup(cB, hB); draw(); }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function arrowHead(x, px, py, col){ x.fillStyle = col; x.beginPath(); x.moveTo(px, py + 5); x.lineTo(px - 4, py - 4); x.lineTo(px + 4, py - 4); x.closePath(); x.fill(); }
+  function line(x, x1, y1, x2, y2){ x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); }
+
+  function drawM(r){
+    const x = xM, w = wM, H = hM; x.clearRect(0, 0, w, H);
+    const g = Math.min(72, (H - 60)/2), yc = H/2, yT = yc - d*g/2, yBt = yc + d*g/2;
+    const a = w*0.25, b = w*0.64, xw = a - w*0.13;
+    // 回路(電池は左の縦の導線。長い線＝正極が上なので，上の極板が＋)
+    x.strokeStyle = '#333'; x.lineWidth = 2;
+    const yTop = 36, yBot = H - 14, yb = yc;
+    line(x, xw, yb - 8, xw, yTop); line(x, xw, yb + 8, xw, yBot); line(x, xw, yBot, (a + b)/2, yBot); line(x, (a + b)/2, yBot, (a + b)/2, yBt + 4);
+    // スイッチ(上の導線)
+    const s1 = xw + (a - xw)*0.35 + 20, s2 = s1 + 30;
+    line(x, xw, yTop, s1, yTop); line(x, s2, yTop, (a + b)/2, yTop); line(x, (a + b)/2, yTop, (a + b)/2, yT - 4);
+    if (mode === 'V') line(x, s1, yTop, s2, yTop); else line(x, s1, yTop, s2 - 4, yTop - 16);
+    x.fillStyle = '#333'; [s1, s2].forEach(px => { x.beginPath(); x.arc(px, yTop, 3, 0, 2*Math.PI); x.fill(); });
+    label(x, mode === 'V' ? 'S(閉)' : 'S(開)', (s1 + s2)/2, yTop - 20, '#333', 'center', '12px sans-serif');
+    x.lineWidth = 3; line(x, xw - 16, yb - 8, xw + 16, yb - 8); x.lineWidth = 5; line(x, xw - 8, yb + 8, xw + 8, yb + 8);
+    label(x, 'V₀', xw - 20, yb + 5, '#333', 'right', '15px sans-serif');
+    // 入れる板
+    const yS1 = yc - r.tt*g/2, yS2 = yc + r.tt*g/2;
+    if (ins !== 'n'){ x.fillStyle = ins === 'd' ? '#fbefc4' : '#c9ced4'; x.fillRect(a + 4, yS1, b - a - 8, yS2 - yS1);
+      x.strokeStyle = ins === 'd' ? '#c9a227' : '#6b7480'; x.lineWidth = 1.2; x.strokeRect(a + 4, yS1, b - a - 8, yS2 - yS1);
+      label(x, ins === 'd' ? '誘電体' : '金属板', b + 6, yc + 5, ins === 'd' ? '#9a7b12' : '#4b525b', 'left', 'bold 12px sans-serif'); }
+    // 電気力線
+    const N = Math.min(40, Math.max(2, Math.round(8*r.Q))), Nin = ins === 'd' ? Math.max(1, Math.round(N/er)) : ins === 'c' ? 0 : N;
+    const xs = i => a + 10 + (i + 0.5)*(b - a - 20)/N;
+    const inside = new Set(); for (let k = 0; k < Nin; k++) inside.add(Math.min(N - 1, Math.floor((k + 0.5)*N/Nin)));
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.4;
+    for (let i = 0; i < N; i++){ const px = xs(i);
+      if (ins === 'n' || inside.has(i)){ line(x, px, yT + 4, px, yBt - 4); arrowHead(x, px, ins === 'n' ? yc : (yT + yS1)/2, '#1f5fbf'); if (ins !== 'n') arrowHead(x, px, (yS2 + yBt)/2, '#1f5fbf'); }
+      else { line(x, px, yT + 4, px, yS1); line(x, px, yS2, px, yBt - 4); arrowHead(x, px, (yT + yS1)/2, '#1f5fbf'); arrowHead(x, px, (yS2 + yBt)/2, '#1f5fbf');
+        label(x, '−', px, yS1 + 11, '#1c5fb8', 'center', 'bold 12px KaTeX_Main, serif'); label(x, '+', px, yS2 - 3, '#c0392b', 'center', 'bold 12px KaTeX_Main, serif'); } }
+    // 極板と電荷
+    x.fillStyle = '#555'; x.fillRect(a, yT - 4, b - a, 5); x.fillRect(a, yBt - 1, b - a, 5);
+    for (let i = 0; i < N; i++){ label(x, '+', xs(i), yT - 7, '#c0392b', 'center', 'bold 13px KaTeX_Main, serif'); label(x, '−', xs(i), yBt + 16, '#1c5fb8', 'center', 'bold 13px KaTeX_Main, serif'); }
+    label(x, '+Q', a - 4, yT + 4, '#c0392b', 'right', 'bold 14px sans-serif'); label(x, '−Q', a - 4, yBt + 6, '#1c5fb8', 'right', 'bold 14px sans-serif');
+    // 間隔 d の寸法
+    const xd = b + 44; x.strokeStyle = '#555'; x.lineWidth = 1; line(x, xd, yT, xd, yBt); line(x, xd - 4, yT, xd + 4, yT); line(x, xd - 4, yBt, xd + 4, yBt);
+    label(x, 'd', xd + 5, yc - 12, '#333', 'left', '15px sans-serif');
+    // 電位のグラフ(右)
+    const gx0 = w*0.8, gx1 = w - 10, vs = (gx1 - gx0)/2.2;
+    x.strokeStyle = '#888'; x.lineWidth = 1; line(x, gx0, yBt + 6, gx0, yT - 14); line(x, gx0, yBt, gx1, yBt);
+    x.setLineDash([3, 3]); line(x, gx0, yT, gx1, yT); x.setLineDash([]);
+    label(x, 'V', gx1, yBt + 16, '#5b6470', 'right', '13px sans-serif'); label(x, '0', gx0, yBt + 16, '#5b6470', 'center', '11px sans-serif');
+    x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath();
+    const per = r.V/r.de;          // 真空部分：単位長さあたりの電位差
+    const vac = (d - r.tt)/2, Vin = ins === 'd' ? per*r.tt/er : 0;
+    const pts = [[0, 0], [vac, per*vac], [vac + r.tt, per*vac + Vin], [d, r.V]];
+    pts.forEach((p, i) => { const px = gx0 + p[1]*vs, py = yBt - p[0]*g; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+    label(x, `${r.V.toFixed(2)} V₀`, gx0 + r.V*vs, yT - 6, '#c0392b', r.V > 1.4 ? 'right' : 'left', 'bold 12px sans-serif');
+    label(x, '電位', gx0 + 4, yT - 20 < 12 ? 12 : yT - 20, '#5b6470', 'left', '11px sans-serif');
+  }
+  function drawB(r){
+    const x = xB, w = wB, H = hB; x.clearRect(0, 0, w, H);
+    const items = [['C', r.C, '電気容量'], ['Q', r.Q, '電気量'], ['V', r.V, '電圧'], ['E', r.E, '電場(すき間)'], ['U', r.U, '静電エネルギー']];
+    const n = items.length, bw = (w - 20)/n, base = H - 40, top = 18, mx = Math.min(10, Math.max(2, ...items.map(it => it[1]))*1.08), sc = (base - top)/mx;
+    x.strokeStyle = '#999'; x.setLineDash([4, 3]); line(x, 6, base - sc, w - 6, base - sc); x.setLineDash([]);
+    label(x, '1', 4, base - sc - 3, '#888', 'left', '11px sans-serif');
+    items.forEach((it, i) => { const cx = 10 + bw*(i + 0.5), v = it[1], hh = Math.min(mx, v)*sc;
+      x.fillStyle = Math.abs(v - 1) < 1e-6 ? '#9aa3ad' : v > 1 ? '#e8590c' : '#1f5fbf'; x.fillRect(cx - bw*0.28, base - hh, bw*0.56, hh);
+      label(x, `${v.toFixed(2)} 倍`, cx, Math.max(top + 10, base - hh - 5), '#1f2328', 'center', 'bold 12px sans-serif');
+      label(x, it[0], cx, base + 17, '#1f2328', 'center', 'bold 16px sans-serif');
+      label(x, it[2], cx, base + 33, '#5b6470', 'center', '11px sans-serif'); });
+    x.strokeStyle = '#555'; line(x, 6, base, w - 6, base);
+  }
+  function draw(){ if (!wM) return; const r = calc(); drawM(r); drawB(r); }
+  function sync(){
+    document.querySelectorAll('#segM button').forEach(b => b.classList.toggle('on', b.dataset.k === mode));
+    document.querySelectorAll('#segI button').forEach(b => b.classList.toggle('on', b.dataset.k === ins));
+    $('rT').style.display = ins === 'n' ? 'none' : ''; $('rE').style.display = ins === 'd' ? '' : 'none';
+    const r = calc();
+    const D0 = ' <i>d</i><sub>0</sub>'; $('vD').innerHTML = d.toFixed(2) + D0; $('vT').innerHTML = r.tt.toFixed(2) + D0 + (r.tt < t - 1e-9 ? '(0.9 d まで)' : ''); $('vE').textContent = er.toFixed(1);
+    const m = mode === 'V'
+      ? '<p><b>電池につながったまま</b>：極板の電位差は電池の電圧 $V_0$ のまま($V$ 一定)。$C$ が変わると，電池から電荷が出入りして $Q=CV_0$ が変わる。</p>'
+      : '<p><b>スイッチを開いた</b>：電荷の逃げ場がないので $Q$ は一定(電荷保存)。すき間の電場 $E=\\dfrac{Q}{\\varepsilon_0S}$ も変わらない。$C$ が変わると $V=\\dfrac{Q}{C}$ が変わる。</p>';
+    const k = ins === 'n' ? '<p>$C=\\varepsilon_0\\dfrac{S}{d}$：間隔を広げると $C$ は小さくなる。</p>'
+      : ins === 'd' ? '<p><b>誘電体</b>：中で分極が起こり，表面に現れた電荷(図の小さな $\\pm$)で電場が $\\dfrac{1}{\\varepsilon_{\\mathrm r}}$ に弱まる。電気力線の一部が表面で止まる。その分だけ電位差が小さくてすみ，$C$ が大きくなる。</p>'
+      : '<p><b>金属板</b>：静電誘導で表面に電荷が現れ，<b>金属の中の電場は $0$</b>。金属板の厚さの分だけ間隔がせまくなったのと同じ($d\\to d-t$)。</p>';
+    $('why').innerHTML = m + k + '<p>静電エネルギー $U=\\dfrac12QV=\\dfrac12CV^2=\\dfrac{Q^2}{2C}$：一定のものが入っている形を使うと変化がわかりやすい。</p>';
+    draw();
+  }
+  document.querySelectorAll('#segM button').forEach(b => b.onclick = () => { mode = b.dataset.k; sync(); });
+  document.querySelectorAll('#segI button').forEach(b => b.onclick = () => { ins = b.dataset.k; sync(); });
+  $('sD').oninput = () => { d = +$('sD').value; sync(); };
+  $('sT').oninput = () => { t = +$('sT').value; sync(); };
+  $('sE').oninput = () => { er = +$('sE').value; sync(); };
+  $('bR').onclick = () => { d = 1; ins = 'n'; t = 0.5; er = 3; $('sD').value = 1; $('sT').value = 0.5; $('sE').value = 3; sync(); };
+  window.addEventListener('resize', () => { if (cM.clientWidth !== wM && cM.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+
+  // ---- 確認問題 ----
+  const rnd = k => Math.floor(Math.random()*k);
+  const O = ['$2$ 倍', '$\\dfrac12$ 倍', '変わらない', '$4$ 倍'];
+  const QS = [
+    {q:'電池につないだまま，極板の間隔を $2$ 倍にした。電気量 $Q$ は？', a:'$\\dfrac12$ 倍', set:{mode:'V', d:2, ins:'n'}, ex:'$V$ 一定で $C$ が $\\dfrac12$ 倍なので $Q=CV$ も $\\dfrac12$ 倍。'},
+    {q:'スイッチを開いてから，極板の間隔を $2$ 倍にした。電圧 $V$ は？', a:'$2$ 倍', set:{mode:'Q', d:2, ins:'n'}, ex:'$Q$ 一定で $C$ が $\\dfrac12$ 倍なので $V=\\dfrac QC$ は $2$ 倍。'},
+    {q:'スイッチを開いてから，極板の間隔を $2$ 倍にした。すき間の電場 $E$ は？', a:'変わらない', set:{mode:'Q', d:2, ins:'n'}, ex:'$E=\\dfrac{Q}{\\varepsilon_0S}$ は $Q$ だけで決まる。電気力線の本数も変わらない。'},
+    {q:'スイッチを開いてから，極板の間隔を $2$ 倍にした。静電エネルギー $U$ は？', a:'$2$ 倍', set:{mode:'Q', d:2, ins:'n'}, ex:'$U=\\dfrac{Q^2}{2C}$ で $C$ が $\\dfrac12$ 倍なので $2$ 倍。増えた分は，極板を引き離した手の仕事。'},
+    {q:'電池につないだまま，極板の間隔を $2$ 倍にした。電場 $E$ は？', a:'$\\dfrac12$ 倍', set:{mode:'V', d:2, ins:'n'}, ex:'$E=\\dfrac Vd$ で，$V$ 一定・$d$ が $2$ 倍なので $\\dfrac12$ 倍($Q$ が減って電気力線も減る)。'},
+    {q:'電池につないだまま，厚さ $\\dfrac d2$ の金属板をすき間に入れた。電気容量 $C$ は？', a:'$2$ 倍', set:{mode:'V', d:1, ins:'c', t:0.5}, ex:'金属の中は電場 $0$ なので，間隔が $\\dfrac d2$ になったのと同じ。$C=\\varepsilon_0\\dfrac Sd$ は $2$ 倍。'}
+  ];
+  $('bQ').onclick = () => {
+    const q = QS[rnd(QS.length)]; quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    O.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex + ' <button id="bShow" style="font:inherit;font-size:.9rem;margin-left:6px">図で確かめる</button>';
+        $('bShow').onclick = () => { const s = q.set; mode = s.mode; d = s.d; ins = s.ins; if (s.t) t = s.t; $('sD').value = d; $('sT').value = t; sync(); };
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
