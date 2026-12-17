@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>磁石とコイル：レンツの法則(電磁気 電磁誘導)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;touch-action:none}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .seg{display:flex;gap:6px;margin:6px 0}
+  .seg button{flex:1;font:inherit;font-size:.95rem;padding:7px 4px;border-radius:8px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee;font-weight:700}
+  .row{margin:10px 0 4px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:32px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .state{margin-top:6px;font-size:.97rem}
+  .state div{display:grid;grid-template-columns:7.5em 1fr;gap:6px;padding:4px 0;border-bottom:1px solid #eceee9}
+  .state span:first-child{color:var(--sub);font-size:.9rem}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;gap:8px;margin:6px 0}
+  .ans button{flex:1;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .r{color:#c0392b;font-weight:700} .b{color:#1f5fbf;font-weight:700} .g{color:#0b7a5a;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>磁石とコイル：誘導電流の向き(レンツの法則)</h1>
+  <p>電磁気「電磁誘導」No.20【実験】コイルに磁石を近づけたり遠ざけたりする：磁束の変化をさまたげる向きに電流が流れる</p>
+</header>
+<main>
+  <section class="card">
+    <h2>磁石をドラッグして動かしてみよう</h2>
+    <canvas id="cv" aria-label="磁石とコイルのアニメーション"></canvas>
+    <p class="hint"><span class="b">青の矢印</span>：磁石がつくる磁場(コイルの中)　<span class="r">赤の矢印</span>：誘導電流がつくる磁場　コイルの線の上の点：電流(正の電荷の流れ)</p>
+  </section>
+
+  <section class="card">
+    <h2>操作</h2>
+    <div class="seg" id="pole">
+      <button data-p="1" class="on">N極をコイルに向ける</button>
+      <button data-p="-1">S極をコイルに向ける</button>
+    </div>
+    <div class="btns">
+      <button id="bIn">近づける</button>
+      <button id="bOut">遠ざける</button>
+      <button id="bOsc">往復させる</button>
+      <button id="bStop">止める</button>
+    </div>
+    <div class="row">
+      <label for="sV"><span>動かす速さ</span><span class="val" id="vV"></span></label>
+      <input type="range" id="sV" min="0.5" max="4" step="0.25" value="1.5" autocomplete="off">
+    </div>
+    <div class="state" id="state"></div>
+    <h2 style="margin-top:12px">磁束 <i>Φ</i> と誘導起電力 <i>V</i></h2>
+    <canvas id="cg" aria-label="磁束と誘導起電力のグラフ"></canvas>
+    <p class="hint">磁束は右向きを正。<i>V</i>＝−Δ<i>Φ</i>/Δ<i>t</i>：<i>V</i> の大きさは <i>Φ</i> のグラフの傾きの大きさ。</p>
+  </section>
+
+  <section class="card">
+    <h2>確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button><span class="score" id="score"></span></div>
+    <div class="q" id="qText">「問題を出す」を押すと，磁石の向きと動かし方が決まります。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+  </section>
+
+  <section class="card">
+    <h2>誘導電流の向きの決め方(レンツの法則)</h2>
+    <div class="why">
+      <p>① コイルを貫く磁束は<b>どちら向き</b>か(磁石の N 極から出て S 極に入る)。</p>
+      <p>② その磁束は<b>増えている</b>か<b>減っている</b>か。</p>
+      <p>③ 増えていれば逆向き，減っていれば同じ向きの磁場を，コイルが自分でつくる(変化をさまたげる)。</p>
+      <p>④ その磁場をつくる電流の向きを，右ねじ(右手)の法則で決める。</p>
+      <p>結果として，近づけると<b>反発</b>し，遠ざけると<b>引きとめる</b>。磁石を動かす手は仕事をし，それが電流のエネルギー(ジュール熱)になる。</p>
+      <p>大きさ(ファラデーの法則)：|<i>V</i>|＝<i>N</i>|Δ<i>Φ</i>/Δ<i>t</i>|。速く動かすほど，<i>Φ</i> の変化が速く，<i>V</i> が大きい。</p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // ---- モデル(長さの単位は任意。コイルの中心が x=0) ----
+  const ML = 2.0, AC = 2.0;               // 磁石の長さ，磁束の広がりの目安
+  const XMIN = -6.6, XMAX = -ML/2 - 1.25;   // 磁石の中心の範囲(コイルに入らない)
+  let xm = -5.5, vm = 0, pole = 1;          // pole=1：N極が右(コイル側)
+  let mode = 'stop', speed = 1.5, oscT = 0, dragging = false, dragOff = 0;
+  let phiPrev = null, emf = 0, tNow = 0;
+  const hist = [];                        // {t, phi, emf}
+  const PHI0 = 1;
+  const phi = x => pole*PHI0/Math.pow(1 + (x/AC)*(x/AC), 1.5);
+  let wirePhase = 0;
+  // 表示の目安：一番近いときの磁束，速さ 2 で動かしたときの最大の起電力
+  const PHIMAX = 1/Math.pow(1 + (XMAX/AC)*(XMAX/AC), 1.5);
+  let SLOPE = 0; for (let x = XMIN; x <= XMAX; x += 0.01){ SLOPE = Math.max(SLOPE, Math.abs(phi(x+0.005) - phi(x-0.005))/0.01); }
+  const EREF = 2*SLOPE;
+
+  const cv = $('cv'), cg = $('cg');
+  let ctx, gtx, w, h, gw, gh;
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    w = cv.clientWidth; h = Math.round(Math.max(300, w*0.56));
+    cv.style.height = h+'px'; cv.width = w*dpr; cv.height = h*dpr;
+    ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    gw = cg.clientWidth; gh = Math.round(Math.max(200, gw*0.55));
+    cg.style.height = gh+'px'; cg.width = gw*dpr; cg.height = gh*dpr;
+    gtx = cg.getContext('2d'); gtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  // 画面の座標：コイルの中心を右寄りに置く
+  const S = () => w/11;                          // 1 単位の画素
+  const PX = x => w*0.70 + x*S();
+  const XU = px => (px - w*0.70)/S();
+  const YC = () => h*0.40;
+
+  function arrow(c, x0, y0, x1, y1, col, lw=2, hd=8){
+    const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy); if (L<1) return;
+    const ux=dx/L, uy=dy/L, hl=Math.min(hd, L*0.7);
+    c.strokeStyle=col; c.fillStyle=col; c.lineWidth=lw;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1-ux*hl*0.8, y1-uy*hl*0.8); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x1-ux*hl-uy*hl*0.5, y1-uy*hl+ux*hl*0.5);
+    c.lineTo(x1-ux*hl+uy*hl*0.5, y1-uy*hl-ux*hl*0.5); c.closePath(); c.fill();
+  }
+
+  // 誘導電流 I(右向きの磁場をつくる向きを正) ∝ emf
+  const cur = () => emf/EREF;   // 速さ 2 の最大を 1 とした大きさ
+  const sgn = (v, e=0.03) => v > e ? 1 : (v < -e ? -1 : 0);
+
+  function draw(){
+    const c = ctx; c.clearRect(0,0,w,h);
+    const s = S(), yc = YC(), R = 1.05*s, cx = PX(0), LC = 1.7*s, NT = 8;
+    const I = cur(), si = sgn(I);
+    // コイルの後ろ半分
+    c.lineWidth = 2; c.strokeStyle = '#b8a27a';
+    for (let k = 0; k < NT; k++){ const x = cx - LC/2 + LC*k/(NT-1);
+      c.beginPath(); c.ellipse(x, yc, R*0.28, R, 0, -Math.PI/2, Math.PI/2); c.stroke(); }
+    // 磁石
+    const mx = PX(xm), mL = ML*s, mH = 0.75*s;
+    const leftCol = pole > 0 ? '#3b6fd8' : '#d84a3b', rightCol = pole > 0 ? '#d84a3b' : '#3b6fd8';
+    c.fillStyle = leftCol; c.fillRect(mx - mL/2, yc - mH/2, mL/2, mH);
+    c.fillStyle = rightCol; c.fillRect(mx, yc - mH/2, mL/2, mH);
+    c.strokeStyle = '#1f2328'; c.lineWidth = 1.5; c.strokeRect(mx - mL/2, yc - mH/2, mL, mH);
+    c.fillStyle = '#fff'; c.font = `bold ${Math.round(mH*0.55)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(pole > 0 ? 'S' : 'N', mx - mL/4, yc); c.fillText(pole > 0 ? 'N' : 'S', mx + mL/4, yc);
+    c.textBaseline = 'alphabetic';
+    // 磁石の速度
+    if (Math.abs(vm) > 0.05) { arrow(c, mx, yc - mH/2 - 14, mx + Math.sign(vm)*Math.min(70, 20+Math.abs(vm)*14), yc - mH/2 - 14, '#6a3fc4', 2.5, 9);
+      c.fillStyle = '#6a3fc4'; c.font = 'bold 12px sans-serif'; c.fillText(vm > 0 ? '近づける' : '遠ざける', mx, yc - mH/2 - 24); }
+    // コイルの前半分(電流の点つき)
+    for (let k = 0; k < NT; k++){ const x = cx - LC/2 + LC*k/(NT-1);
+      c.lineWidth = 3; c.strokeStyle = '#8a6d3b';
+      c.beginPath(); c.ellipse(x, yc, R*0.28, R, 0, Math.PI/2, Math.PI*1.5); c.stroke();
+      // 電流の点：前の線で I>0 は下向き
+      if (si){ for (let j = 0; j < 3; j++){
+        const f = ((wirePhase + j/3) % 1 + 1) % 1;     // 0→1 で上から下
+        const th = Math.PI*1.5 - f*Math.PI;              // 上(1.5π)→ 下(0.5π) は前を通る
+        const px = x + R*0.28*Math.cos(th), py = yc + R*Math.sin(th);
+        c.beginPath(); c.arc(px, py, 3, 0, 2*Math.PI); c.fillStyle = '#c0392b'; c.fill(); } }
+    }
+    // 磁石の磁場(コイルの中を通る)：青
+    const B = phi(xm)/PHIMAX, sc = LC*1.1;
+    if (Math.abs(B) > 0.04) arrow(c, cx - B*sc/2, yc - R*0.35, cx + B*sc/2, yc - R*0.35, '#1f5fbf', 4, 12);
+    if (si){ const len = Math.min(1, Math.abs(I)*1.3 + 0.25)*sc;
+      arrow(c, cx - si*len/2, yc + R*0.35, cx + si*len/2, yc + R*0.35, '#c0392b', 4, 12); }
+    // 電流の向きの矢印(手前の導線)
+    if (si){ const x = cx + LC/2 + R*0.28 + 16;
+      arrow(c, x, yc - si*R*0.55, x, yc + si*R*0.55, '#c0392b', 3, 10);
+      c.fillStyle = '#c0392b'; c.font = 'bold 12px sans-serif'; c.textAlign = 'left';
+      c.fillText('手前の導線の', x + 8, yc - 6); c.fillText('電流は' + (si > 0 ? '下向き' : '上向き'), x + 8, yc + 10); }
+    // コイルの極
+    if (si){ c.font = 'bold 18px sans-serif'; c.textAlign = 'center';
+      const lp = si > 0 ? 'S' : 'N', rp = si > 0 ? 'N' : 'S';
+      c.fillStyle = lp === 'N' ? '#d84a3b' : '#3b6fd8'; c.fillText(lp, cx - LC/2 - R*0.28 - 4, yc - R - 8);
+      c.fillStyle = rp === 'N' ? '#d84a3b' : '#3b6fd8'; c.fillText(rp, cx + LC/2 + R*0.28 + 4, yc - R - 8);
+      // 磁石との力
+      const facing = pole > 0 ? 'N' : 'S';
+      const rep = lp === facing;
+      c.font = 'bold 14px sans-serif'; c.fillStyle = rep ? '#c0392b' : '#0b7a5a';
+      c.fillText(rep ? '反発する(近づけるのをさまたげる)' : '引きあう(遠ざけるのをさまたげる)', Math.max(130, (mx + cx)/2 - 30), yc + R + 30);
+    }
+    c.textAlign = 'center'; c.fillStyle = '#5b6470'; c.font = '12px sans-serif';
+    c.fillText('コイル', cx, yc - R - 28);
+    // 検流計
+    const gx = cx, gy = h - 42, gr = 30;
+    c.strokeStyle = '#8a6d3b'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(cx - LC/2, yc + R); c.lineTo(cx - LC/2, gy); c.lineTo(gx - gr, gy); c.stroke();
+    c.beginPath(); c.moveTo(cx + LC/2, yc + R); c.lineTo(cx + LC/2, gy); c.lineTo(gx + gr, gy); c.stroke();
+    c.beginPath(); c.arc(gx, gy, gr, 0, 2*Math.PI); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#1f2328'; c.lineWidth = 1.5; c.stroke();
+    c.beginPath(); c.arc(gx, gy + 8, gr*0.72, Math.PI*1.2, Math.PI*1.8); c.strokeStyle = '#999'; c.stroke();
+    const ang = Math.max(-1.1, Math.min(1.1, I*1.0));
+    c.strokeStyle = '#c0392b'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(gx, gy + 8); c.lineTo(gx + Math.sin(ang)*gr*0.8, gy + 8 - Math.cos(ang)*gr*0.8); c.stroke();
+    c.fillStyle = '#1f2328'; c.font = '11px sans-serif'; c.fillText('検流計', gx, gy + gr - 4);
+    c.textAlign = 'left';
+  }
+
+  function drawGraph(){
+    const c = gtx; c.clearRect(0,0,gw,gh);
+    const ml = 36, mr = 10, span = 8, t1 = tNow, t0 = t1 - span;
+    const X = t => ml + (gw-ml-mr)*(t - t0)/span;
+    const panels = [{key:'phi', lab:'Φ', col:'#1f5fbf', y0: gh*0.27, a: gh*0.2, sc:1/(1.05*PHIMAX)},
+                    {key:'emf', lab:'V', col:'#c0392b', y0: gh*0.75, a: gh*0.2, sc:1/(1.0*EREF)}];
+    for (const p of panels){
+      arrow(c, ml-4, p.y0, gw-4, p.y0, '#1f2328', 1.1, 6);
+      arrow(c, ml, p.y0 + p.a + 6, ml, p.y0 - p.a - 10, '#1f2328', 1.1, 6);
+      c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText(p.lab, 8, p.y0 - p.a + 2);
+      c.font = 'italic 13px serif'; c.fillText('t', gw-12, p.y0 + 14);
+      c.strokeStyle = p.col; c.lineWidth = 2; c.beginPath(); let first = true;
+      for (const q of hist){ if (q.t < t0) continue; const y = p.y0 - Math.max(-1.15, Math.min(1.15, q[p.key]*p.sc))*p.a;
+        first ? c.moveTo(X(q.t), y) : c.lineTo(X(q.t), y); first = false; }
+      c.stroke();
+    }
+  }
+
+  function updState(){
+    const B = phi(xm), I = cur(), si = sgn(I), dB = sgn(-emf);
+    const dirB = B > 0 ? '右向き' : '左向き';
+    const rows = [
+      ['磁石の磁場', `コイルの中を<span class="b">${dirB}</span>(${pole > 0 ? 'N' : 'S'}極がコイル側)`],
+      ['磁束の変化', dB === 0 ? '変わらない' : `${dirB}の磁束が<b>${(dB > 0) === (B > 0) ? '増えている' : '減っている'}</b>`],
+      ['誘導電流の磁場', si === 0 ? 'なし(電流は流れない)' : `<span class="r">${si > 0 ? '右向き' : '左向き'}</span>(変化をさまたげる向き)`],
+      ['電流の向き', si === 0 ? '—' : `手前の導線で<span class="r">${si > 0 ? '下向き' : '上向き'}</span>`],
+      ['コイルの左端', si === 0 ? '—' : `<b>${si > 0 ? 'S' : 'N'}極</b> → 磁石と${(si > 0 ? 'S' : 'N') === (pole > 0 ? 'N' : 'S') ? '<span class="r">反発</span>' : '<span class="g">引きあう</span>'}`],
+    ];
+    $('state').innerHTML = rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+  }
+
+  // ---- 時間 ----
+  let last = performance.now(), lastState = 0;
+  function loop(now){
+    const dt = Math.min(0.05, (now - last)/1000); last = now; tNow += dt;
+    const xOld = xm;
+    if (!dragging){
+      if (mode === 'in'){ xm += speed*dt; if (xm >= XMAX){ xm = XMAX; mode = 'stop'; } }
+      else if (mode === 'out'){ xm -= speed*dt; if (xm <= XMIN+0.5){ xm = XMIN+0.5; mode = 'stop'; } }
+      else if (mode === 'osc'){ oscT += dt; const amp = (XMAX - (XMIN+0.5))/2, mid = (XMAX + XMIN+0.5)/2, om = speed/amp;
+        xm = mid + amp*Math.sin(om*oscT); }
+    }
+    vm = vm*0.7 + 0.3*((xm - xOld)/Math.max(dt,1e-3));
+    const p = phi(xm);
+    const raw = phiPrev === null ? 0 : -(p - phiPrev)/Math.max(dt,1e-3);
+    emf = emf*0.6 + 0.4*raw; phiPrev = p;
+    wirePhase += cur()*dt*1.5;
+    hist.push({t: tNow, phi: p, emf}); while (hist.length && hist[0].t < tNow - 9) hist.shift();
+    draw(); drawGraph();
+    if (now - lastState > 120){ updState(); lastState = now; }
+    requestAnimationFrame(loop);
+  }
+
+  // ---- 操作 ----
+  function setPole(p){ pole = p; phiPrev = phi(xm); document.querySelectorAll('#pole button').forEach(b => b.classList.toggle('on', +b.dataset.p === p)); }
+  document.querySelectorAll('#pole button').forEach(b => b.onclick = () => setPole(+b.dataset.p));
+  const jump = x => { xm = x; phiPrev = phi(x); emf = 0; vm = 0; };
+  $('bIn').onclick = () => { if (xm >= XMAX - 0.05) jump(XMIN + 0.5); mode = 'in'; };
+  $('bOut').onclick = () => { if (xm <= XMIN + 0.55) jump(XMAX); mode = 'out'; };
+  $('bOsc').onclick = () => { mode = 'osc'; const amp = (XMAX - (XMIN+0.5))/2, mid = (XMAX + XMIN+0.5)/2;
+    oscT = Math.asin(Math.max(-1, Math.min(1, (xm - mid)/amp)))/(speed/amp); };
+  $('bStop').onclick = () => { mode = 'stop'; };
+  const sV = $('sV'); const updV = () => { speed = +sV.value; $('vV').textContent = speed.toFixed(2); }; sV.oninput = updV; updV();
+
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    const mx = PX(xm), mL = ML*S(), mH = 0.75*S();
+    if (Math.abs(px - mx) < mL/2 + 10 && Math.abs(py - YC()) < mH/2 + 20){ dragging = true; dragOff = XU(px) - xm; mode = 'stop'; cv.setPointerCapture(e.pointerId); }
+  });
+  cv.addEventListener('pointermove', e => { if (!dragging) return;
+    const r = cv.getBoundingClientRect(); xm = Math.max(XMIN, Math.min(XMAX, XU(e.clientX - r.left) - dragOff)); });
+  const up = () => { dragging = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  // ---- 確認問題 ----
+  let quiz = null, nOK = 0, nAll = 0;
+  $('bQ').onclick = () => {
+    const p = Math.random() < 0.5 ? 1 : -1, inn = Math.random() < 0.5;
+    const ask = Math.random() < 0.5 ? 'cur' : 'pole';
+    // 正解：近づける＝磁石側の磁束(+p 向き)が増える → 誘導電流の磁場は -p 向き → I の符号 = -p
+    //       遠ざける → +p 向き
+    const si = inn ? -p : p;
+    const correct = ask === 'cur' ? (si > 0 ? 0 : 1) : ((si > 0 ? 'S' : 'N') === 'N' ? 0 : 1);
+    quiz = {p, inn, ask, si, correct, done:false};
+    setPole(p); mode = 'stop'; jump(inn ? XMIN + 1 : XMAX);
+    $('qText').innerHTML = `${p > 0 ? 'N' : 'S'}極をコイルに向けて，磁石をコイルに<b>${inn ? '近づける' : '遠ざける'}</b>。`
+      + (ask === 'cur' ? 'コイルの手前の導線を流れる電流の向きは？' : 'コイルの左端(磁石側)は何極になる？');
+    const box = $('ansBtns'); box.innerHTML = '';
+    (ask === 'cur' ? ['下向き','上向き'] : ['N極','S極']).forEach((L, j) => { const b = document.createElement('button'); b.textContent = L;
+      b.onclick = () => answer(j, b); box.appendChild(b); });
+    $('res').textContent = '';
+  };
+  function answer(j, b){
+    if (!quiz || quiz.done) return; quiz.done = true; nAll++;
+    const ok = j === quiz.correct; if (ok) nOK++;
+    $('ansBtns').children[quiz.correct].classList.add('ok'); if (!ok) b.classList.add('ng');
+    const q = quiz, dir = q.p > 0 ? '右向き' : '左向き';
+    $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>')
+      + `コイルを貫く${dir}の磁束が${q.inn ? '増える' : '減る'}ので，それを${q.inn ? '打ち消す' : 'おぎなう'}${q.si > 0 ? '右向き' : '左向き'}の磁場をつくる電流が流れる。`
+      + `手前の導線では${q.si > 0 ? '下向き' : '上向き'}，コイルの左端は${q.si > 0 ? 'S' : 'N'}極で，磁石と${q.inn ? '反発する' : '引きあう'}。<br><span class="hint">アニメーションで確かめよう。</span>`;
+    $('score').textContent = `${nOK} / ${nAll} 問 正解`;
+    mode = q.inn ? 'in' : 'out';
+  }
+
+  window.addEventListener('resize', resize);
+  resize(); updState(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

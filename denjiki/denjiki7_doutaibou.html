@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>磁場中を動く導体棒(電磁気 電磁誘導)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;touch-action:none}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .seg{display:flex;gap:6px;margin:6px 0}
+  .seg button{flex:1;font:inherit;font-size:.92rem;padding:7px 4px;border-radius:8px;border:2px solid #c9ced4;background:#fff;cursor:pointer;line-height:1.3}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee;font-weight:700}
+  .row{margin:10px 0 4px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:32px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  table{border-collapse:collapse;width:100%;font-size:.95rem;margin-top:6px}
+  td{padding:4px 6px;border-bottom:1px solid #eceee9}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  td.f{color:var(--sub);font-size:.88rem}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;gap:8px;margin:6px 0}
+  .ans button{flex:1;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .r{color:#c0392b;font-weight:700} .g{color:#0b7a5a;font-weight:700} .p{color:#6a3fc4;font-weight:700} .o{color:#d35400;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>磁場中を動く導体棒(運動による起電力)</h1>
+  <p>電磁気「電磁誘導」No.21 磁場刈り実験：棒の中の正の電荷が受けるローレンツ力 → 起電力 <i>vBℓ</i> → 電流 → アンペール力</p>
+</header>
+<main>
+  <section class="card">
+    <h2>上から見た図(棒はドラッグしても動かせる)</h2>
+    <canvas id="cv" aria-label="導体棒のアニメーション"></canvas>
+    <p class="hint"><span class="o">オレンジ</span>：棒の中の正の電荷が受けるローレンツ力 <i>qvB</i>　<span class="r">赤の点</span>：電流　<span class="g">緑</span>：アンペール力　<span class="p">紫</span>：速度・手の力</p>
+  </section>
+
+  <section class="card">
+    <h2>操作</h2>
+    <div class="seg" id="bdir">
+      <button data-b="-1" class="on">磁場は紙面の奥向き ⊗</button>
+      <button data-b="1">磁場は紙面の手前向き ⊙</button>
+    </div>
+    <div class="seg" id="mode">
+      <button data-m="const" class="on">一定の速さで<br>動かす</button>
+      <button data-m="free">速さを与えて<br>手をはなす</button>
+      <button data-m="force">一定の力で<br>引きつづける</button>
+    </div>
+    <div class="row" id="rowV">
+      <label for="sV"><span>棒の速さ <i>v</i>(左向きは負)</span><span class="val" id="vV"></span></label>
+      <input type="range" id="sV" min="-3" max="3" step="0.1" value="1.5" autocomplete="off">
+    </div>
+    <div class="row" id="rowF" style="display:none">
+      <label for="sF"><span>手が引く力 <i>F</i>(右向き)</span><span class="val" id="vF"></span></label>
+      <input type="range" id="sF" min="0" max="0.1" step="0.005" value="0.05" autocomplete="off">
+    </div>
+    <div class="btns"><button id="bGo" class="main">スタート</button><button id="bStop">止める</button></div>
+    <table id="tbl"></table>
+    <p class="hint"><i>B</i>＝0.50 T，<i>ℓ</i>＝0.40 m，<i>R</i>＝2.0 Ω，棒の質量 0.10 kg(摩擦なし)</p>
+    <h2 style="margin-top:10px"><i>v</i>–<i>t</i> グラフ</h2>
+    <canvas id="cg" aria-label="速さと時刻のグラフ"></canvas>
+  </section>
+
+  <section class="card">
+    <h2>確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button><span class="score" id="score"></span></div>
+    <div class="q" id="qText">「問題を出す」を押すと，磁場の向きと棒の動く向きが決まります。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+  </section>
+
+  <section class="card">
+    <h2>しくみ(正の電荷に注目する)</h2>
+    <div class="why">
+      <p>① 棒といっしょに，棒の中の正の電荷も速さ <i>v</i> で動く。</p>
+      <p>② 磁場から<b>ローレンツ力</b> <i>qvB</i> を棒にそった向きに受ける(フレミングの左手：中指＝電荷の動く向き)。</p>
+      <p>③ 電荷は棒の一方の端へ押しやられる → その端が<b>高電位</b>。棒は起電力 <i>V</i>＝<i>vBℓ</i> の電池と同じはたらきをする。</p>
+      <p>④ 回路がつながっていれば電流 <i>I</i>＝<i>vBℓ</i>/<i>R</i> が流れ，棒は磁場から<b>アンペール力</b> <i>IBℓ</i> を受ける。その向きは<b>いつも速度と逆</b>(運動をさまたげる＝レンツの法則)。</p>
+      <p>⑤ 一定の速さで動かしつづけるには，アンペール力とつりあう力で引く。手の仕事率 <i>Fv</i> がそのまま抵抗のジュール熱 <i>RI</i>² になる。</p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const B0 = 0.5, LL = 0.4, RR = 2.0, MM = 0.10;
+  const XMIN = 1.0, XMAX = 6.0, XR = 0.0;      // 棒の位置の範囲[m]，抵抗の位置
+  let bz = -1;                                   // -1：奥向き ⊗，+1：手前向き ⊙
+  let mode = 'const', running = false, x = 2.0, v = 0, Fh = 0.05, vset = 1.5;
+  let dragging = false, dragX = 0, t = 0, phase = 0;
+  const hist = [];
+
+  const cv = $('cv'), cg = $('cg');
+  let ctx, gtx, w, h, gw, gh;
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    w = cv.clientWidth; h = Math.round(Math.max(300, w*0.62));
+    cv.style.height = h+'px'; cv.width = w*dpr; cv.height = h*dpr;
+    ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    gw = cg.clientWidth; gh = Math.round(Math.max(150, gw*0.4));
+    cg.style.height = gh+'px'; cg.width = gw*dpr; cg.height = gh*dpr;
+    gtx = cg.getContext('2d'); gtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const PX = xx => w*0.10 + (xx - XR)*(w*0.86)/(XMAX + 0.4);
+  const XU = px => (px - w*0.10)/((w*0.86)/(XMAX + 0.4)) + XR;
+  const YT = () => h*0.18, YB = () => h*0.74;    // 上と下のレール
+
+  function arrow(c, x0, y0, x1, y1, col, lw=2, hd=8){
+    const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy); if (L<1.5) return;
+    const ux=dx/L, uy=dy/L, hl=Math.min(hd, L*0.7);
+    c.strokeStyle=col; c.fillStyle=col; c.lineWidth=lw;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1-ux*hl*0.8, y1-uy*hl*0.8); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x1-ux*hl-uy*hl*0.5, y1-uy*hl+ux*hl*0.5);
+    c.lineTo(x1-ux*hl+uy*hl*0.5, y1-uy*hl-ux*hl*0.5); c.closePath(); c.fill();
+  }
+  // 物理量
+  const emfV = () => v*B0*LL;                    // 大きさ(符号つき)
+  const curI = () => emfV()/RR;
+  // 棒の中の電流の向き(上向き＝+1)：正の電荷の力 q v x̂ × bz ẑ = -q v bz ŷ
+  const cdir = () => Math.sign(-v*bz);
+  const ampF = () => -B0*B0*LL*LL*v/RR;          // アンペール力(x 成分)。いつも v と逆
+
+  function draw(){
+    const c = ctx; c.clearRect(0,0,w,h);
+    const yt = YT(), yb = YB(), xr = PX(x), x0 = PX(XR);
+    // 磁場の記号
+    c.strokeStyle = '#9aa3ad'; c.fillStyle = '#9aa3ad'; c.lineWidth = 1.2;
+    const dx = (PX(1) - PX(0))*0.5;
+    for (let gx = PX(0.6); gx < w - 8; gx += dx){
+      for (let gy = yt - (yb-yt)*0.3; gy <= yb + (yb-yt)*0.32; gy += (yb-yt)/4){
+        if (gy < 10 || gy > h - 40) continue;
+        c.beginPath(); c.arc(gx, gy, 5, 0, 2*Math.PI); c.stroke();
+        if (bz < 0){ c.beginPath(); c.moveTo(gx-3.5,gy-3.5); c.lineTo(gx+3.5,gy+3.5); c.moveTo(gx-3.5,gy+3.5); c.lineTo(gx+3.5,gy-3.5); c.stroke(); }
+        else { c.beginPath(); c.arc(gx, gy, 1.6, 0, 2*Math.PI); c.fill(); }
+      }
+    }
+    { c.font = 'bold 13px sans-serif'; const lab = `磁束密度 B(${bz < 0 ? '奥向き' : '手前向き'})`, tw = c.measureText(lab).width;
+      c.fillStyle = 'rgba(255,255,255,0.92)'; c.fillRect(w - tw - 14, 2, tw + 12, 20);
+      c.fillStyle = '#5b6470'; c.textAlign = 'right'; c.fillText(lab, w - 8, 16); }
+    // レールと抵抗
+    c.strokeStyle = '#1f2328'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(x0, yt); c.lineTo(w - 6, yt); c.moveTo(x0, yb); c.lineTo(w - 6, yb); c.stroke();
+    c.lineWidth = 2.2; c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yt + (yb-yt)*0.28);
+    const zz = 6; for (let k = 0; k <= zz; k++){ const yy = yt + (yb-yt)*(0.28 + 0.44*k/zz); c.lineTo(x0 + (k === 0 || k === zz ? 0 : (k%2 ? 9 : -9)), yy); }
+    c.lineTo(x0, yb); c.stroke();
+    c.fillStyle = '#1f2328'; c.font = 'italic 15px serif'; c.textAlign = 'right'; c.fillText('R', x0 - 14, (yt+yb)/2 + 5);
+    // 電流の点(回路にそって)
+    const I = curI(), cd = cdir();
+    if (Math.abs(I) > 1e-4){
+      const path = [[xr, yb], [xr, yt], [x0, yt], [x0, yb], [xr, yb]];  // 棒を上向きに流れるときの順
+      const seg = []; let tot = 0;
+      for (let k = 0; k < 4; k++){ const L = Math.hypot(path[k+1][0]-path[k][0], path[k+1][1]-path[k][1]); seg.push(L); tot += L; }
+      const n = Math.max(8, Math.round(tot/26));
+      for (let j = 0; j < n; j++){
+        let d = (((j/n + phase*cd) % 1) + 1) % 1 * tot, k = 0;
+        while (k < 3 && d > seg[k]){ d -= seg[k]; k++; }
+        const f = seg[k] ? d/seg[k] : 0;
+        const px = path[k][0] + (path[k+1][0]-path[k][0])*f, py = path[k][1] + (path[k+1][1]-path[k][1])*f;
+        c.beginPath(); c.arc(px, py, 3.2, 0, 2*Math.PI); c.fillStyle = '#c0392b'; c.fill();
+      }
+      // 抵抗の電流の向き
+      arrow(c, x0 - 24, (yt+yb)/2 - cd*24, x0 - 24, (yt+yb)/2 + cd*24, '#c0392b', 2.4, 8);
+      c.fillStyle = '#c0392b'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+      c.fillText('I', x0 - 36, (yt+yb)/2 + 4);
+    }
+    // 棒
+    c.fillStyle = '#7a8796'; c.fillRect(xr - 5, yt - 12, 10, yb - yt + 24);
+    c.strokeStyle = '#1f2328'; c.lineWidth = 1; c.strokeRect(xr - 5, yt - 12, 10, yb - yt + 24);
+    // 正の電荷とローレンツ力
+    for (let k = 0; k < 3; k++){ const yy = yt + (yb-yt)*(0.16 + 0.34*k);
+      c.beginPath(); c.arc(xr, yy, 8, 0, 2*Math.PI); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#d35400'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#d35400'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.fillText('+', xr, yy + 4.5);
+      if (Math.abs(v) > 0.05) arrow(c, xr + 13, yy, xr + 13, yy - cd*Math.min(17, 7 + Math.abs(v)*4), '#d35400', 2.2, 7);
+    }
+    if (Math.abs(v) > 0.05){
+      c.fillStyle = '#d35400'; c.font = 'bold 12px sans-serif'; c.textAlign = 'left'; c.fillText('qvB', xr + 20, yt + (yb-yt)*0.16 + 4);
+      // 高電位の端
+      c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
+      c.fillStyle = '#c0392b'; c.fillText('＋', xr, cd > 0 ? yt - 18 : yb + 30);
+      c.fillStyle = '#1f5fbf'; c.fillText('−', xr, cd > 0 ? yb + 30 : yt - 18);
+      c.font = '11px sans-serif'; c.fillStyle = '#c0392b';
+      c.fillText('高電位', xr + (xr > w*0.7 ? -30 : 30), cd > 0 ? yt - 18 : yb + 30);
+    }
+    // 速度
+    const ym = yb + (h - yb)*0.55;
+    if (Math.abs(v) > 0.02){ arrow(c, xr, ym, xr + Math.sign(v)*Math.min(90, 14 + Math.abs(v)*26), ym, '#6a3fc4', 3, 10);
+      c.fillStyle = '#6a3fc4'; c.font = 'italic bold 14px serif'; c.textAlign = 'center'; c.fillText('v', xr + Math.sign(v)*Math.min(90, 14+Math.abs(v)*26)/2, ym - 7); }
+    // アンペール力(棒の中央)と手の力
+    const Fa = ampF(), fs = 2200;
+    const farrow = (F, yy, col, lab) => { if (Math.abs(F) < 1e-4) return;
+      const L = Math.max(-130, Math.min(130, F*fs)), sx = Math.sign(L);
+      arrow(c, xr + sx*6, yy, xr + sx*6 + L, yy, col, 3.5, 11);
+      c.fillStyle = col; c.font = 'bold 12px sans-serif';
+      const tw = c.measureText(lab).width, tip = xr + sx*12 + L;
+      if (tip + sx*tw > w - 4 || tip + sx*tw < PX(XR) + 16){ c.textAlign = 'center'; c.fillText(lab, xr + sx*6 + L/2, yy - 7); }
+      else { c.textAlign = sx > 0 ? 'left' : 'right'; c.fillText(lab, tip, yy + 4); } };
+    farrow(handF(), yt + (yb-yt)*0.33, '#6a3fc4', '手の力');
+    farrow(Fa, yt + (yb-yt)*0.67, '#0b7a5a', 'アンペール力 IBℓ');
+    c.textAlign = 'left';
+  }
+  // 手の力：一定の速さ → アンペール力とつりあう力，一定の力 → Fh，手をはなす → 0
+  function handF(){
+    if (dragging) return -ampF();
+    if (!running) return 0;
+    if (mode === 'const') return -ampF();
+    if (mode === 'force') return Fh;
+    return 0;
+  }
+
+  function table(){
+    const V = emfV(), I = curI(), Fa = ampF(), Fhd = handF();
+    const rows = [
+      ['速さ <i>v</i>', `${v.toFixed(2)} m/s`, ''],
+      ['起電力 <i>V</i>', `${Math.abs(V).toFixed(3)} V`, '<i>vBℓ</i>'],
+      ['電流 <i>I</i>', `${Math.abs(I).toFixed(3)} A`, '<i>V</i>/<i>R</i>'],
+      ['アンペール力', `${(Math.abs(Fa)*1000).toFixed(1)} mN ${Math.abs(Fa) > 1e-5 ? (Fa > 0 ? '右向き' : '左向き') : ''}`, '<i>IBℓ</i>(速度と逆)'],
+      ['手の仕事率', `${(Fhd*v*1000).toFixed(1)} mW`, '<i>Fv</i>'],
+      ['ジュール熱', `${(RR*I*I*1000).toFixed(1)} mW`, '<i>RI</i>²'],
+      ['運動エネルギーの増え方', `${(mode === 'free' || mode === 'force') && running && !dragging ? ((Fhd + Fa)*v*1000).toFixed(1) : '0.0'} mW`, '(手の仕事率)−(ジュール熱)'],
+    ];
+    $('tbl').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="f">${r[2]}</td></tr>`).join('');
+  }
+
+  function drawGraph(){
+    const c = gtx; c.clearRect(0,0,gw,gh);
+    const ml = 34, mr = 10, span = 12, t0 = Math.max(0, t - span), mid = gh*0.5, a = gh*0.4, vs = 3.2;
+    const X = tt => ml + (gw-ml-mr)*(tt - t0)/span;
+    arrow(c, ml-4, mid, gw-4, mid, '#1f2328', 1.1, 6); arrow(c, ml, gh-4, ml, 6, '#1f2328', 1.1, 6);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('v', 12, 16); c.fillText('t', gw-12, mid+15);
+    c.fillStyle = '#5b6470'; c.font = '10px sans-serif'; c.fillText('3', ml-14, mid - a*3/vs + 4); c.fillText('−3', ml-20, mid + a*3/vs + 4);
+    if (mode === 'force' && Fh > 0){ const vf = Fh*RR/(B0*B0*LL*LL); const yy = mid - a*vf/vs;
+      c.setLineDash([4,4]); c.strokeStyle = '#6a3fc4'; c.lineWidth = 1; c.beginPath(); c.moveTo(ml, yy); c.lineTo(gw-mr, yy); c.stroke(); c.setLineDash([]);
+      c.fillStyle = '#6a3fc4'; c.font = '11px sans-serif'; c.fillText(`終端速度 ${vf.toFixed(2)} m/s`, ml + 6, yy - 4); }
+    c.strokeStyle = '#6a3fc4'; c.lineWidth = 2; c.beginPath(); let first = true;
+    for (const q of hist){ if (q.t < t0) continue; const yy = mid - a*Math.max(-1.2, Math.min(1.2, q.v/vs));
+      first ? c.moveTo(X(q.t), yy) : c.lineTo(X(q.t), yy); first = false; }
+    c.stroke();
+  }
+
+  let last = performance.now(), lastT = 0;
+  function loop(now){
+    const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (dragging){
+      const nx = Math.max(XMIN, Math.min(XMAX, dragX));
+      v = v*0.6 + 0.4*(nx - x)/Math.max(dt, 1e-3); x = nx; t += dt;
+    } else if (running){
+      t += dt;
+      if (mode === 'const') v = vset;
+      else { const n = 8, h_ = dt/n; for (let k = 0; k < n; k++){ v += (ampF() + (mode === 'force' ? Fh : 0))/MM*h_; } }
+      x += v*dt;
+      if (x > XMAX) x = XMIN + (x - XMAX); if (x < XMIN) x = XMAX - (XMIN - x);   // レールは長いので，はしまで来たら反対側から
+    } else { v = 0; }
+    phase = (phase + Math.abs(curI())*dt*4) % 1;   // 電流の大きさで進め，向きは cdir で決める
+    if (running || dragging){ hist.push({t, v}); while (hist.length && hist[0].t < t - 13) hist.shift(); }
+    draw(); drawGraph();
+    if (now - lastT > 150){ table(); lastT = now; }
+    requestAnimationFrame(loop);
+  }
+
+  // ---- 操作 ----
+  document.querySelectorAll('#bdir button').forEach(b => b.onclick = () => { bz = +b.dataset.b;
+    document.querySelectorAll('#bdir button').forEach(q => q.classList.toggle('on', q === b)); });
+  document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { mode = b.dataset.m;
+    document.querySelectorAll('#mode button').forEach(q => q.classList.toggle('on', q === b));
+    $('rowF').style.display = mode === 'force' ? '' : 'none';
+    $('vV').parentElement.firstElementChild.innerHTML = mode === 'free' ? '手をはなすときの速さ <i>v</i><sub>0</sub>' : '棒の速さ <i>v</i>(左向きは負)';
+    $('rowV').style.display = mode === 'force' ? 'none' : '';
+    running = false; });
+  const sV = $('sV'), sF = $('sF');
+  const upd = () => { vset = +sV.value; Fh = +sF.value; $('vV').textContent = `${vset.toFixed(1)} m/s`; $('vF').textContent = `${(Fh*1000).toFixed(0)} mN`; };
+  sV.oninput = upd; sF.oninput = upd; upd();
+  $('bGo').onclick = () => { running = true; hist.length = 0; t = 0;
+    v = mode === 'force' ? 0 : vset; };
+  $('bStop').onclick = () => { running = false; };
+
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left;
+    if (Math.abs(px - PX(x)) < 22){ dragging = true; running = false; dragX = x; hist.length = 0; t = 0; cv.setPointerCapture(e.pointerId); }
+  });
+  cv.addEventListener('pointermove', e => { if (!dragging) return; const r = cv.getBoundingClientRect(); dragX = XU(e.clientX - r.left); });
+  const up = () => { dragging = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  // ---- 確認問題 ----
+  let quiz = null, nOK = 0, nAll = 0;
+  $('bQ').onclick = () => {
+    const b = Math.random() < 0.5 ? -1 : 1, sv = Math.random() < 0.5 ? 1 : -1;
+    const ask = ['R', 'pot', 'F'][Math.floor(Math.random()*3)];
+    const cd = Math.sign(-sv*b);        // 棒の中の電流(上向き＝+1)
+    const opts = ask === 'R' ? ['上から下','下から上'] : ask === 'pot' ? ['上の端','下の端'] : ['右向き','左向き'];
+    const correct = ask === 'R' ? (cd > 0 ? 0 : 1) : ask === 'pot' ? (cd > 0 ? 0 : 1) : (sv > 0 ? 1 : 0);
+    quiz = {b, sv, ask, cd, correct, done:false};
+    bz = b; document.querySelectorAll('#bdir button').forEach(q => q.classList.toggle('on', +q.dataset.b === b));
+    running = false; v = 0; x = 3.5;
+    const qs = {R:'抵抗 R を流れる電流の向きは？', pot:'棒の両端のうち，電位が高いのは？', F:'棒が受けるアンペール力の向きは？'};
+    $('qText').innerHTML = `磁場は紙面の${b < 0 ? '奥向き ⊗' : '手前向き ⊙'}。棒を<b>${sv > 0 ? '右' : '左'}向き</b>に動かす。${qs[ask]}`;
+    const box = $('ansBtns'); box.innerHTML = '';
+    opts.forEach((L, j) => { const bt = document.createElement('button'); bt.textContent = L; bt.onclick = () => answer(j, bt); box.appendChild(bt); });
+    $('res').textContent = '';
+  };
+  function answer(j, bt){
+    if (!quiz || quiz.done) return; quiz.done = true; nAll++;
+    const ok = j === quiz.correct; if (ok) nOK++;
+    $('ansBtns').children[quiz.correct].classList.add('ok'); if (!ok) bt.classList.add('ng');
+    const q = quiz;
+    $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>')
+      + `棒の中の正の電荷は棒といっしょに${q.sv > 0 ? '右' : '左'}へ動くので，ローレンツ力を<b>${q.cd > 0 ? '上' : '下'}向き</b>に受ける。`
+      + `${q.cd > 0 ? '上' : '下'}の端が高電位になり，棒の中を${q.cd > 0 ? '上' : '下'}向き，抵抗を${q.cd > 0 ? '上から下' : '下から上'}へ電流が流れる。`
+      + `アンペール力は速度と逆の${q.sv > 0 ? '左' : '右'}向き。<br><span class="hint">一定の速さで動かして確かめよう。</span>`;
+    $('score').textContent = `${nOK} / ${nAll} 問 正解`;
+    mode = 'const'; document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'const'));
+    $('rowF').style.display = 'none'; $('rowV').style.display = '';
+    sV.value = q.sv*1.5; upd(); running = true; hist.length = 0; t = 0;
+  }
+
+  window.addEventListener('resize', resize);
+  resize(); table(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
