@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホイヘンスの原理と屈折の法則(波動 幾何光学)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>ホイヘンスの原理で屈折の法則を導く</h1>
+  <p>波動「光の屈折・反射」：波面の各点から出る<b>素元波</b>(小さな円形の波)の共通の接線が，次の瞬間の波面になる。媒質2で波が遅くなると素元波が小さくなり，波面の向きが変わる(屈折)</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segM"><button data-m="h" class="on">ホイヘンスの作図(1つの波面)</button><button data-m="c">続けてくる波(波長の変化)</button></div>
+    <canvas id="cv"></canvas>
+    <div class="btns" style="margin-top:8px">
+      <button id="bPlay" class="main">一時停止</button><button id="bReset">はじめから</button>
+      <span id="hOnly" style="display:contents"><button id="bT">B が D に着いた瞬間(作図)</button></span>
+      <label><input type="checkbox" id="chR"> 反射波も描く</label>
+    </div>
+    <p class="hint" id="hint"></p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button data-p="1,1.33">空気 → 水</button><button data-p="1,1.5">空気 → ガラス</button><button data-p="1.33,1">水 → 空気</button><button data-p="1.5,1">ガラス → 空気</button></div>
+    <div class="row"><label><span>入射角 $\theta_1$</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="0" max="80" step="1" value="40"></div>
+    <div class="row"><label><span>媒質1の屈折率 $n_1$</span><span class="val" id="vN1"></span></label><input type="range" id="sN1" min="1" max="2" step="0.01" value="1"></div>
+    <div class="row"><label><span>媒質2の屈折率 $n_2$</span><span class="val" id="vN2"></span></label><input type="range" id="sN2" min="1" max="2" step="0.01" value="1.5"></div>
+    <table id="tbl"></table>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), x = cv.getContext('2d');
+  let mode = 'h', th1 = 40, n1 = 1, n2 = 1.5, refl = false, play = true, t = 0, w = 0, H = 0, nOK = 0, nAll = 0, quiz = null;
+  const NS = 7;                                   // 素元波を描く点の数(A から B まで)
+  const rad = d => d*Math.PI/180;
+  const s2 = () => n1*Math.sin(rad(th1))/n2;      // sin θ2
+  const total = () => s2() > 1;                   // 全反射
+
+  // ---- 形を決める(画面の大きさと角度から) ----
+  let G = {};
+  function geom(){
+    const a = rad(th1), sa = Math.sin(a), ca = Math.cos(a), ta = Math.tan(a), yB = H*(mode === 'h' ? 0.54 : 0.5);
+    const V = Math.max(60, w*0.16);               // 真空中の速さ(px/s)
+    const v1 = V/n1, v2 = V/n2;
+    const room2 = H - yB - 16, room1 = yB - 40;
+    let W = Math.min(w*0.34, w*0.62*ca);
+    if (ta > 1e-6){ W = Math.min(W, room2/((v2/v1)*ta + 1e-9)); if (refl || total()) W = Math.min(W, (room1 + 12)/ta); }
+    const L0 = Math.min(40, room1*0.25);           // 時刻 0 の前に A が進んでくる道のり
+    if (sa > 1e-6) W = Math.min(W, (yB - 24 - (L0 + 20)*ca)/sa);   // 入射波2の光線の始まりが画面に入るように
+    W = Math.max(W, Math.min(w*0.2, 70));
+    const AD = W/ca, Ax = Math.max(40, Math.min(w*0.3, (w - AD)/2));
+    const T = W*ta/v1;                            // B が D に着く時刻
+    G = {a, sa, ca, ta, yB, V, v1, v2, W, AD, A:[Ax, yB], T, t0: -L0/v1, u1:[sa, ca], e:[ca, -sa]};
+    const s = s2(); G.sb = s; if (s <= 1){ G.cb = Math.sqrt(1 - s*s); G.u2 = [s, G.cb]; }
+    G.tEnd = T + Math.max(1.6, 0.9*T);
+  }
+  function resize(){
+    const dpr = window.devicePixelRatio || 1; w = cv.clientWidth; H = Math.round(Math.min(480, Math.max(330, w*0.62)));
+    cv.width = w*dpr; cv.height = H*dpr; cv.style.height = H + 'px'; x.setTransform(dpr, 0, 0, dpr, 0, 0); geom(); draw();
+  }
+
+  // ---- 描く部品 ----
+  function line(p, q, col, lw, dash){ x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); x.setLineDash([]); }
+  function head(px, py, ux, uy, col, s){ s = s || 9; x.fillStyle = col; x.beginPath(); x.moveTo(px, py); x.lineTo(px - ux*s - uy*s*0.5, py - uy*s + ux*s*0.5); x.lineTo(px - ux*s + uy*s*0.5, py - uy*s - ux*s*0.5); x.closePath(); x.fill(); }
+  function arrow(p, q, col, lw){ line(p, q, col, lw); const L = Math.hypot(q[0]-p[0], q[1]-p[1]); if (L < 4) return; head(q[0], q[1], (q[0]-p[0])/L, (q[1]-p[1])/L, col); }
+  function label(s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '15px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function tag(px, py, wd, col){ x.fillStyle = col || 'rgba(255,255,255,0.9)'; x.fillRect(px, py, wd, 20); }
+  function name(s, px, py, al){ label(s, px, py, '#1f2328', al || 'center', '15px KaTeX_Main, serif'); }
+  const add = (p, u, k) => [p[0] + u[0]*k, p[1] + u[1]*k];
+  function clip1(){ x.save(); x.beginPath(); x.rect(0, 0, w, G.yB); x.clip(); }
+  function clip2(){ x.save(); x.beginPath(); x.rect(0, G.yB, w, H - G.yB); x.clip(); }
+  function media(){
+    x.clearRect(0, 0, w, H);
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, G.yB);
+    x.fillStyle = '#dcdcdc'; x.fillRect(0, G.yB, w, H - G.yB);
+    line([0, G.yB], [w, G.yB], '#555', 1.5);
+  }
+  function mlabels(){
+    tag(4, G.yB - 25, 108); tag(4, G.yB + 5, 108, 'rgba(236,236,236,0.92)');
+    label('媒質1', 8, G.yB - 10, '#5b6470', 'left', '13px sans-serif'); label(`n₁ = ${n1.toFixed(2)}`, 56, G.yB - 10, '#5b6470', 'left', '13px sans-serif');
+    label('媒質2', 8, G.yB + 20, '#5b6470', 'left', '13px sans-serif'); label(`n₂ = ${n2.toFixed(2)}`, 56, G.yB + 20, '#5b6470', 'left', '13px sans-serif');
+  }
+  // 点 s(0≦s≦W)が境界に着く時刻と場所
+  const tHit = s => s*G.ta/G.v1, xHit = s => [G.A[0] + s/G.ca, G.yB];
+  const sNow = tt => G.ta < 1e-6 ? (tt >= 0 ? G.W : -1) : Math.min(G.W, tt*G.v1/G.ta);   // tt までに着いた点
+
+  function drawH(){
+    media();
+    const tt = t, A = G.A, B = add(A, G.e, G.W), D = [A[0] + G.AD, G.yB], sc = sNow(tt), blue = '#1f5fbf', red = '#c0392b', grn = '#0b7a5a';
+    // 光線(入射波1・2)と法線
+    line([A[0], G.yB - 60], [A[0], G.yB + 70], '#888', 1, [4, 4]); line([D[0], G.yB - 60], [D[0], G.yB + 70], '#888', 1, [4, 4]);
+    const R1 = add(A, G.u1, G.t0*G.v1 - 20), R2 = add(B, G.u1, G.t0*G.v1 - 20);
+    line(R1, A, '#9aa4ae', 1.2, [6, 4]); line(R2, D, '#9aa4ae', 1.2, [6, 4]);
+    head(...add(R1, G.u1, 14), ...G.u1, '#9aa4ae', 8); head(...add(R2, G.u1, 14), ...G.u1, '#9aa4ae', 8);
+    const atT = Math.abs(tt - G.T) < 1e-3 && !play;
+    if (!atT) label('入射波1', R1[0] - 6, R1[1] + 4, '#5b6470', 'right', '12px sans-serif'); if (!atT) label('入射波2', R2[0] - 6, R2[1] + 4, '#5b6470', 'right', '12px sans-serif');
+    if (!total() && tt > 0){ const k = Math.min(tt, G.tEnd)*G.v2 + 40; line(A, add(A, G.u2, k), '#9aa4ae', 1.2, [6, 4]); if (tt > G.T) line(D, add(D, G.u2, (tt - G.T)*G.v2 + 40), '#9aa4ae', 1.2, [6, 4]); }
+    // 素元波(着いた点から，媒質2へ v2，反射は媒質1へ v1)
+    for (let i = 0; i < NS; i++){
+      const s = G.W*i/(NS - 1), th = tHit(s); if (tt < th) continue;
+      const P = xHit(s), r2 = G.v2*(tt - th), r1 = G.v1*(tt - th);
+      clip2(); x.strokeStyle = 'rgba(192,57,43,0.75)'; x.lineWidth = 1.3; x.beginPath(); x.arc(P[0], P[1], r2, 0, Math.PI); x.stroke(); x.restore();
+      if (refl || total()){ clip1(); x.strokeStyle = 'rgba(11,122,90,0.6)'; x.lineWidth = 1.2; x.setLineDash([5, 3]); x.beginPath(); x.arc(P[0], P[1], r1, Math.PI, 2*Math.PI); x.stroke(); x.setLineDash([]); x.restore(); }
+      x.fillStyle = red; x.beginPath(); x.arc(P[0], P[1], 3, 0, 2*Math.PI); x.fill();
+    }
+    // 入射波の波面(まだ着いていない部分)
+    if (sc < G.W){ const s0 = Math.max(0, sc), p = add(add(A, G.e, s0), G.u1, tt*G.v1), q = add(add(A, G.e, G.W), G.u1, tt*G.v1); line(p, q, blue, 3.2); }
+    // 屈折波の波面(包絡線)と反射波の波面
+    if (sc >= 0){
+      const s1 = Math.max(0, sc);
+      if (!total()){ const p = add(A, G.u2, tt*G.v2), q = add(xHit(s1), G.u2, (tt - tHit(s1))*G.v2); clip2(); line(p, q, red, 3.2); x.restore(); }
+      if (refl || total()){ const ur = [G.sa, -G.ca], p = add(A, ur, tt*G.v1), q = add(xHit(s1), ur, (tt - tHit(s1))*G.v1); clip1(); line(p, q, grn, 2.6); x.restore(); }
+    }
+    // 作図(B が D に着いた瞬間)
+    if (atT){
+      line(A, B, blue, 1.6, [5, 4]);
+      arrow(B, D, blue, 1.8); const mBD = [(B[0] + D[0])/2, (B[1] + D[1])/2];
+      label('v₁t', mBD[0] + 10*G.ca + 4, mBD[1] - 10*G.sa, blue, 'left');
+      name('A', A[0] - 2, G.yB + 18, 'right'); name('B', B[0] - 6, B[1] - 6, 'right'); name('D', D[0] + 6, G.yB - 6, 'left');
+      // 直角の印(B と C)
+      const sq = (P, u, v) => { const k = 9; x.strokeStyle = '#333'; x.lineWidth = 1; x.beginPath(); x.moveTo(...add(P, u, k)); x.lineTo(...add(add(P, u, k), v, k)); x.lineTo(...add(P, v, k)); x.stroke(); };
+      sq(B, [-G.e[0], -G.e[1]], G.u1);
+      // θ1(A の角)
+      x.strokeStyle = blue; x.lineWidth = 1.3; x.beginPath(); x.arc(A[0], A[1], 26, -G.a, 0); x.stroke();
+      label('θ₁', A[0] + 30, A[1] - 8, blue, 'left');
+      if (!total()){
+        const C = add(A, G.u2, G.T*G.v2); arrow(A, C, red, 1.8);
+        const mAC = [(A[0] + C[0])/2, (A[1] + C[1])/2]; label('v₂t', mAC[0] - 12*G.u2[1] - 4, mAC[1] + 12*G.u2[0] + 4, red, 'right');
+        name('C', C[0] - 4, C[1] + 16, 'right');
+        sq(C, [-G.u2[0], -G.u2[1]], [D[0] - C[0], D[1] - C[1]].map(v => v/Math.hypot(D[0] - C[0], D[1] - C[1])));
+        const b = Math.asin(G.sb); x.strokeStyle = red; x.lineWidth = 1.3; x.beginPath(); x.arc(D[0], D[1], 26, Math.PI - b, Math.PI); x.stroke();
+        label('θ₂', D[0] - 32, D[1] + 22, red, 'right');
+        label('波面 CD', (C[0] + D[0])/2 + 10, (C[1] + D[1])/2 + 22, red, 'left', '13px KaTeX_Main, sans-serif');
+      }
+      label('時刻 0 の波面 AB', (A[0] + B[0])/2 - 10, (A[1] + B[1])/2 - 8, blue, 'right', '13px KaTeX_Main, sans-serif');
+    }
+    if (total() && sc >= G.W*0.3){
+      x.fillStyle = 'rgba(255,255,255,0.88)'; x.fillRect(w - 268, H - 58, 260, 50);
+      label('素元波の共通の接線が引けない', w - 14, H - 38, red, 'right', 'bold 13px sans-serif');
+      label('→ 屈折波ができず，全反射', w - 14, H - 18, red, 'right', 'bold 13px sans-serif');
+    }
+  }
+
+  // ---- 続けてくる波(山の位置の線) ----
+  function drawC(){
+    media();
+    const O = [w*0.5, G.yB], lam0 = Math.max(34, w*0.07), l1 = lam0/n1, f = 0.7, ph = t*f;
+    const blue = '#1f5fbf', red = '#c0392b', grn = '#0b7a5a', R = Math.hypot(w, H);
+    function crests(u, lam, col, lw, clip){
+      clip(); x.strokeStyle = col; x.lineWidth = lw;
+      const pv = [-u[1], u[0]], k0 = Math.floor(-R/lam) - 1, k1 = Math.ceil(R/lam) + 1, sh = (ph % 1);
+      for (let k = k0; k <= k1; k++){ const d = (k + sh)*lam, c = add(O, u, d); x.beginPath(); x.moveTo(...add(c, pv, -R)); x.lineTo(...add(c, pv, R)); x.stroke(); }
+      x.restore();
+    }
+    crests(G.u1, l1, blue, 2.2, clip1);
+    if (!total()){ crests(G.u2, lam0/n2, red, 2.2, clip2); }
+    if (refl || total()){ crests([G.sa, -G.ca], l1, total() ? grn : 'rgba(11,122,90,0.45)', total() ? 2.2 : 1.5, clip1); }
+    // 法線と光線
+    line([O[0], 8], [O[0], H - 8], '#666', 1, [4, 4]);
+    const Lr = Math.min(G.yB - 20, 170);
+    arrow(add(O, G.u1, -Lr), add(O, G.u1, -6), '#111', 2);
+    if (!total()) arrow(O, add(O, G.u2, Math.min(H - G.yB - 16, 170)), '#111', 2);
+    if (refl || total()) arrow(O, add(O, [G.sa, -G.ca], Lr), total() ? '#111' : '#777', total() ? 2 : 1.4);
+    x.strokeStyle = '#111'; x.lineWidth = 1.2; x.beginPath(); x.arc(O[0], O[1], 30, -Math.PI/2 - G.a, -Math.PI/2); x.stroke();
+    label('θ₁', O[0] - 34*Math.sin(G.a/2) - 4, O[1] - 36*Math.cos(G.a/2), '#111', 'right');
+    if (!total()){ const b = Math.asin(G.sb); x.beginPath(); x.arc(O[0], O[1], 30, Math.PI/2 - b, Math.PI/2); x.stroke(); label('θ₂', O[0] + 34*Math.sin(b/2) + 4, O[1] + 40*Math.cos(b/2), '#111', 'left'); }
+    tag(6, 25, 118); if (!total()) tag(6, H - 29, 30, 'rgba(236,236,236,0.92)');
+    label('λ₁', 12, 40, blue, 'left', 'bold 15px sans-serif'); label('山の線(波面)', 34, 40, blue, 'left', '12px sans-serif');
+    if (!total()) label('λ₂', 12, H - 14, red, 'left', 'bold 15px sans-serif');
+    if (total()){ x.fillStyle = 'rgba(255,255,255,0.88)'; x.fillRect(w - 240, H - 40, 232, 30); label('屈折波ができず，全反射', w - 14, H - 19, red, 'right', 'bold 13px sans-serif'); }
+  }
+  function draw(){ if (!w) return; if (mode === 'h') drawH(); else drawC(); mlabels(); }
+
+  // ---- 表と説明 ----
+  function table(){
+    const s = s2(), tot = s > 1, b = tot ? null : Math.asin(s)*180/Math.PI, crit = n1 > n2 ? Math.asin(n2/n1)*180/Math.PI : null;
+    $('tbl').innerHTML = `<tr><td>媒質1での速さ $v_1=\\dfrac{c}{n_1}$</td><td class="n">${(1/n1).toFixed(3)} $c$</td></tr>
+      <tr><td>媒質2での速さ $v_2=\\dfrac{c}{n_2}$</td><td class="n">${(1/n2).toFixed(3)} $c$</td></tr>
+      <tr><td>屈折角 $\\theta_2$</td><td class="n">${tot ? '<span class="r">なし(全反射)</span>' : b.toFixed(1) + '°'}</td></tr>
+      <tr><td>$\\dfrac{\\sin\\theta_1}{\\sin\\theta_2}$</td><td class="n">${tot || th1 === 0 ? '—' : (Math.sin(rad(th1))/s).toFixed(3)}</td></tr>
+      <tr><td>$\\dfrac{v_1}{v_2}=\\dfrac{n_2}{n_1}=\\dfrac{\\lambda_1}{\\lambda_2}$</td><td class="n">${(n2/n1).toFixed(3)}</td></tr>
+      <tr><td>臨界角($\\sin\\theta_{\\mathrm c}=\\dfrac{n_2}{n_1}$)</td><td class="n">${crit === null ? '— ($n_1\\le n_2$ では全反射しない)' : crit.toFixed(1) + '°'}</td></tr>`;
+    $('why').innerHTML = mode === 'h'
+      ? `<p>時刻0に波面ABの端Aが境界に着く。Bが $v_1t$ 進んでDに着くまでに，Aから出た素元波は媒質2の中を $v_2t$ だけ広がる。Dから引いた接線CDが時刻 $t$ の波面。</p>
+         <p>直角三角形ABDとACDで，$\\mathrm{AD}\\sin\\theta_1=v_1t$，$\\mathrm{AD}\\sin\\theta_2=v_2t$。わり算すると
+         $$\\frac{\\sin\\theta_1}{\\sin\\theta_2}=\\frac{v_1}{v_2}=\\frac{n_2}{n_1}$$</p>
+         <p>${n1 > n2 ? '速い媒質へ出ると素元波が大きくなり，波面は法線から<b>離れる</b>向きに曲がる。入射角が臨界角をこえると，Dが素元波の円の中に入ってしまい，接線が引けない(全反射)。' : n1 < n2 ? '遅い媒質に入ると素元波が小さくなり，波面は法線に<b>近づく</b>向きに曲がる。' : '屈折率が同じなら素元波は同じ大きさで，波はまっすぐ進む。'}</p>`
+      : `<p>境界の上でも下でも，波は1回振動する間に山が1つ通る。<b>振動数 $f$ は変わらない</b>ので，遅い媒質では波長が短くなる：$v=f\\lambda$ より $\\dfrac{\\lambda_1}{\\lambda_2}=\\dfrac{v_1}{v_2}$。</p>
+         <p>境界の上で，山の線は上と下でつながっている。境界にそった山の間かくが同じなので $\\dfrac{\\lambda_1}{\\sin\\theta_1}=\\dfrac{\\lambda_2}{\\sin\\theta_2}$ となり，これも屈折の法則になる。</p>`;
+  }
+
+  // ---- 時間を進める ----
+  function reset(){ t = mode === 'h' ? G.t0 : 0; play = true; $('bPlay').textContent = '一時停止'; draw(); }
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (play){
+      const tn = t + dt*(mode === 'h' ? Math.max(0.6, Math.min(1, (G.T + 1)/3)) : 1);
+      if (mode === 'h' && t < G.T && tn >= G.T && G.T > 0.05){ t = G.T; play = false; $('bPlay').textContent = '続きを見る'; }   // B が D に着いたら止めて作図を見せる
+      else t = tn;
+      if (mode === 'h' && t > G.tEnd + 0.8) t = G.t0;
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  const sA = $('sA'), sN1 = $('sN1'), sN2 = $('sN2');
+  function sync(keep){
+    $('vA').textContent = th1 + '°'; $('vN1').textContent = n1.toFixed(2); $('vN2').textContent = n2.toFixed(2);
+    sA.value = th1; sN1.value = n1; sN2.value = n2;
+    document.querySelectorAll('#segM button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+    $('hOnly').style.display = mode === 'h' ? 'contents' : 'none';
+    $('hint').innerHTML = mode === 'h'
+      ? '青い線：入射波の波面，赤い円：境界に着いた点から出る素元波，赤い太線：素元波の共通の接線(屈折波の波面)。BがDに着いた瞬間で止まるので，プリントの図と同じ作図を確かめよう。'
+      : '青い線：媒質1の波の山，赤い線：媒質2の波の山。山の線は境界でつながったまま，媒質2では間かく(波長)がせまくなる。';
+    geom(); table(); if (!keep) reset(); else draw();
+  }
+  sA.oninput = () => { th1 = +sA.value; sync(); };
+  sN1.oninput = () => { n1 = +sN1.value; sync(); }; sN2.oninput = () => { n2 = +sN2.value; sync(); };
+  $('chR').onchange = () => { refl = $('chR').checked; sync(true); };
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = b.dataset.p.split(','); n1 = +p[0]; n2 = +p[1]; sync(); });
+  document.querySelectorAll('#segM button').forEach(b => b.onclick = () => { mode = b.dataset.m; sync(); });
+  $('bPlay').onclick = () => { play = !play; $('bPlay').textContent = play ? '一時停止' : '続きを見る'; if (play && mode === 'h' && Math.abs(t - G.T) < 1e-3) t += 1e-3; };
+  $('bReset').onclick = reset;
+  $('bT').onclick = () => { t = G.T; play = false; $('bPlay').textContent = '続きを見る'; draw(); };
+  window.addEventListener('resize', () => { if (cv.clientWidth !== w && cv.clientWidth > 0) resize(); });
+  resize(); sync(); requestAnimationFrame(loop);
+  if (document.fonts) document.fonts.ready.then(() => setTimeout(draw, 50));
+
+  // ---- 確認問題 ----
+  const rnd = k => Math.floor(Math.random()*k);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'空気からガラスに光が進む(ガラスのほうが遅い)。屈折した光は法線に対してどう曲がる？', opts:['法線に近づく','法線から離れる','曲がらない'], a:'法線に近づく',
+      ex:'媒質2の素元波が小さいので，波面CDは境界に対して寝る向き(屈折角が小さい)になる。「空気 → ガラス」で確かめよう。'};
+    if (ty === 1) return {q:'光が屈折するとき，変わらないものは？', opts:['速さ','波長','振動数','進む向き'], a:'振動数',
+      ex:'境界の上と下で，同じ時間に通る山の数は同じ。だから振動数 $f$ は変わらず，$v=f\\lambda$ より速さに比例して波長が変わる。「続けてくる波」で確かめよう。'};
+    if (ty === 2) return {q:'図の直角三角形ABDで，$\\mathrm{AD}\\sin\\theta_1$ に等しいのは？', opts:['$v_1t$','$v_2t$','$\\mathrm{AB}$','$\\mathrm{CD}$'], a:'$v_1t$',
+      ex:'BD はBが時間 $t$ に進んだ道のり $v_1t$。角BADが $\\theta_1$ なので $\\mathrm{BD}=\\mathrm{AD}\\sin\\theta_1$。'};
+    if (ty === 3) return {q:'屈折率 $n_1=1.0$ の空気から $n_2=1.5$ のガラスへ，$\\sin\\theta_1=0.60$ で入射した。$\\sin\\theta_2$ は？', opts:['$0.40$','$0.60$','$0.90$','$0.67$'], a:'$0.40$',
+      ex:'$n_1\\sin\\theta_1=n_2\\sin\\theta_2$ より $\\sin\\theta_2=\\dfrac{1.0\\times0.60}{1.5}=0.40$。'};
+    if (ty === 4) return {q:'全反射が起こることがあるのはどちら？', opts:['空気 → 水','水 → 空気'], a:'水 → 空気',
+      ex:'速い媒質へ出るとき($n_1>n_2$)は素元波が大きく，入射角が大きいとDが素元波の円の中に入って接線が引けなくなる。「水 → 空気」で入射角を大きくしてみよう。'};
+    return {q:'水(屈折率 $1.33$)から空気へ出る光の臨界角 $\\theta_{\\mathrm c}$ について，$\\sin\\theta_{\\mathrm c}$ は？', opts:['$\\dfrac{1}{1.33}$','$1.33$','$\\dfrac{1.33}{2}$','$1$'], a:'$\\dfrac{1}{1.33}$',
+      ex:'屈折角が $90^\\circ$ になる入射角が臨界角。$1.33\\sin\\theta_{\\mathrm c}=1\\times\\sin90^\\circ$ より $\\sin\\theta_{\\mathrm c}=\\dfrac{1}{1.33}\\fallingdotseq0.75$($\\theta_{\\mathrm c}\\fallingdotseq49^\\circ$)。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
