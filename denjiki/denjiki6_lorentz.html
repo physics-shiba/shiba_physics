@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ローレンツ力と荷電粒子の円運動(電磁気 電流と磁場)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;background:#fbfcfd;border:1px solid #e3e6e9;border-radius:8px}
+  .seg{display:flex;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .chk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;margin:4px 0}
+  .chk input{width:18px;height:18px;vertical-align:-3px}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>ローレンツ力と荷電粒子の円運動</h1>
+  <p>電磁気「ローレンツ力」2．ローレンツ力の実験(比電荷測定器)：一様な磁場の中に垂直に飛びこんだ荷電粒子は，ローレンツ力 $qvB$ を向心力として等速円運動をする</p>
+</header>
+<main>
+  <section class="card">
+    <h2>磁場の中の荷電粒子(紙面に垂直な一様な磁場)</h2>
+    <canvas id="cv"></canvas>
+    <p class="hint"><span class="g">緑</span>：速度 $\vec{v}$，<span class="r">赤</span>：ローレンツ力 $\vec{f}$(いつも速度に垂直で円の中心を向く)。点線はこれから通る円。</p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="seg" id="segQ"><button data-q="1" class="on">正電荷(陽子など)</button><button data-q="-1">負電荷(電子など)</button></div>
+    <div class="seg" id="segB"><button data-b="-1" class="on">磁場：紙面の表から裏 ⊗</button><button data-b="1">磁場：紙面の裏から表 ⊙</button></div>
+    <div class="seg" id="segM"><button data-m="1" class="on">粒子1つ</button><button data-m="3">速さのちがう3つ</button></div>
+    <div class="btns"><button id="bShot" class="main">発射</button><button id="bPlay">一時停止</button></div>
+    <div class="chk"><label><input type="checkbox" id="kF" checked> 力の矢印</label><label><input type="checkbox" id="kV" checked> 速度の矢印</label></div>
+    <div class="row"><label><span>磁束密度 $B$</span><span class="val" id="vB"></span></label><input type="range" id="sB" min="1" max="3" step="0.1" value="1.5"></div>
+    <div class="row"><label><span>速さ $v$</span><span class="val" id="vV"></span></label><input type="range" id="sV" min="0.6" max="2.2" step="0.1" value="1.5"></div>
+    <p class="hint">表示上の単位(質量 $m=1$，電気量の大きさ $q=1$)。</p>
+    <table id="tbl"></table>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), c = cv.getContext('2d');
+  const HV = 2.7, SL = 0.55;                      // 表示の縦の半分，アニメーションの速さ
+  let q = 1, bz = -1, nP = 1, B = 1.5, v = 1.5, t = 0, playing = true, w = 0, h = 0, s = 1;
+  let shot = false, nOK = 0, nAll = 0, quiz = null;
+
+  function resize(){ const dpr = window.devicePixelRatio || 1; w = cv.clientWidth; h = Math.round(Math.min(w*0.72, 520));
+    cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; c.setTransform(dpr,0,0,dpr,0,0); s = h/(2*HV + 0.3); }
+  const X = x => w/2 + x*s, Y = y => h/2 - y*s;
+  const turn = () => -q*bz;                        // +1：左回り(反時計回り)，-1：右回り
+  const speeds = () => nP === 1 ? [v] : [v, v*0.7, v*0.4];
+  const om = () => q === 0 ? 0 : B;                // ω = qB/m(大きさ)
+  const emit = () => [-0.6, turn() > 0 ? -HV + 0.35 : HV - 0.35];
+  function pos(vi, tt){ const r = vi/B, a = om()*tt, e = emit(), k = turn();   // 右向きに発射
+    return {p:[e[0] + r*Math.sin(a), e[1] + k*r*(1 - Math.cos(a))], u:[Math.cos(a), k*Math.sin(a)], cen:[e[0], e[1] + k*r], r}; }
+
+  function arrow(x1, y1, x2, y2, col, lw, lab){
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L;
+    c.strokeStyle = c.fillStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - ux*6, y2 - uy*6); c.stroke();
+    c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - ux*11 - uy*5, y2 - uy*11 + ux*5); c.lineTo(x2 - ux*11 + uy*5, y2 - uy*11 - ux*5); c.closePath(); c.fill();
+    if (lab){ c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lab, x2 + ux*14, y2 + uy*14); c.textBaseline = 'alphabetic'; }
+  }
+  function draw(){
+    c.clearRect(0, 0, w, h);
+    // 磁場の記号
+    const gs = 0.6; c.strokeStyle = c.fillStyle = 'rgba(90,96,104,0.35)'; c.lineWidth = 1.2;
+    for (let gx = -Math.floor(w/2/s/gs)*gs; gx < w/2/s; gx += gs) for (let gy = -Math.floor(HV/gs)*gs; gy <= HV; gy += gs){
+      const x = X(gx), y = Y(gy);
+      if (bz < 0){ c.beginPath(); c.arc(x, y, 5, 0, 2*Math.PI); c.stroke(); c.beginPath(); c.moveTo(x - 3.5, y - 3.5); c.lineTo(x + 3.5, y + 3.5); c.moveTo(x + 3.5, y - 3.5); c.lineTo(x - 3.5, y + 3.5); c.stroke(); }
+      else { c.beginPath(); c.arc(x, y, 5, 0, 2*Math.PI); c.stroke(); c.beginPath(); c.arc(x, y, 1.6, 0, 2*Math.PI); c.fill(); } }
+    c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(6, 6, 176, 22); c.fillStyle = '#3a3f45'; c.font = '13px sans-serif'; c.textAlign = 'left';
+    c.fillText(bz < 0 ? '磁場 B：紙面の表から裏 ⊗' : '磁場 B：紙面の裏から表 ⊙', 10, 22);
+    // 発射装置
+    const e = emit(); c.fillStyle = '#5b6470'; c.fillRect(X(e[0]) - 46, Y(e[1]) - 9, 40, 18); c.fillStyle = '#fff'; c.font = '11px sans-serif'; c.textAlign = 'center'; c.fillText('発射', X(e[0]) - 26, Y(e[1]) + 4);
+    const cols = ['#d9534f', '#e08a2a', '#8e5bd0'];
+    speeds().forEach((vi, j) => {
+      const P0 = pos(vi, 0); c.strokeStyle = 'rgba(60,60,60,0.35)'; c.setLineDash([4, 4]); c.lineWidth = 1.2;
+      c.beginPath(); c.arc(X(P0.cen[0]), Y(P0.cen[1]), P0.r*s, 0, 2*Math.PI); c.stroke(); c.setLineDash([]);
+      if (!shot) return;
+      const P = pos(vi, t), a = om()*t, n = Math.max(2, Math.round(Math.min(a, 2*Math.PI)*30));
+      c.strokeStyle = cols[j]; c.lineWidth = 2.4; c.beginPath();
+      for (let i = 0; i <= n; i++){ const Q = pos(vi, Math.min(t, 2*Math.PI/om())*i/n); if (i) c.lineTo(X(Q.p[0]), Y(Q.p[1])); else c.moveTo(X(Q.p[0]), Y(Q.p[1])); } c.stroke();
+      const px = X(P.p[0]), py = Y(P.p[1]);
+      if ($('kV').checked) arrow(px, py, px + P.u[0]*vi*40, py - P.u[1]*vi*40, '#0b7a5a', 2.2, nP === 1 ? 'v' : '');
+      if ($('kF').checked){ const d = [P.cen[0] - P.p[0], P.cen[1] - P.p[1]], L = Math.hypot(d[0], d[1]), f = q*q*vi*B;
+        arrow(px, py, px + d[0]/L*f*20, py - d[1]/L*f*20, '#c0392b', 2.4, nP === 1 ? 'f = qvB' : ''); }
+      c.fillStyle = cols[j]; c.strokeStyle = '#3a1010'; c.lineWidth = 1; c.beginPath(); c.arc(px, py, 9, 0, 2*Math.PI); c.fill(); c.stroke();
+      c.fillStyle = '#fff'; c.font = 'bold 13px KaTeX_Main, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q > 0 ? '+' : '−', px, py + 1); c.textBaseline = 'alphabetic';
+    });
+    if (shot){ c.fillStyle = '#3a3f45'; c.font = '13px sans-serif'; c.textAlign = 'right';
+      c.fillText(`t/T = ${(t/(2*Math.PI/om())).toFixed(2)}`, w - 10, h - 10); }
+    if (shot && nP === 3){ c.fillStyle = '#3a3f45'; c.font = '12px sans-serif'; c.textAlign = 'left'; c.fillText('3つの粒子はいつも一直線に並び，同時に1周する', 10, h - 10); }
+  }
+  function table(){
+    const r = v/B, T = 2*Math.PI/B;
+    $('tbl').innerHTML = `<tr><td>半径 $r=\\dfrac{mv}{qB}$</td><td class="n">${r.toFixed(2)}</td></tr>
+      <tr><td>周期 $T=\\dfrac{2\\pi r}{v}=\\dfrac{2\\pi m}{qB}$</td><td class="n">${T.toFixed(2)}</td></tr>
+      <tr><td>ローレンツ力の大きさ $qvB$</td><td class="n">${(v*B).toFixed(2)}</td></tr>
+      <tr><td>回る向き(紙面を見て)</td><td class="n">${turn() > 0 ? '反時計回り' : '時計回り'}</td></tr>
+      <tr><td>速さ・運動エネルギー</td><td class="n">一定(力が仕事をしない)</td></tr>`;
+  }
+  $('why').innerHTML = '<p><b>向き</b>：ローレンツ力 $\\vec{f}=q\\vec{v}\\times\\vec{B}$ はいつも速度に垂直。負電荷は正電荷と逆向き。</p>'
+    + '<p><b>大きさが変わらず，いつも速度に垂直な力</b>なので，速さは変わらず等速円運動になる(仕事をしない)。</p>'
+    + '<p><b>運動方程式</b>(中心方向)：$m\\dfrac{v^2}{r}=qvB$ より $r=\\dfrac{mv}{qB}$。周期 $T=\\dfrac{2\\pi r}{v}=\\dfrac{2\\pi m}{qB}$ は<b>速さ $v$ によらない</b>(「速さのちがう3つ」で確かめよう。サイクロトロンはこれを使う)。</p>'
+    + '<p><b>比電荷測定器</b>：電圧 $V$ で加速した電子は $eV=\\dfrac12mv^2$。円の半径 $r$ をはかれば $r=\\dfrac{mv}{eB}$ とあわせて $\\dfrac{e}{m}=\\dfrac{2V}{B^2r^2}$ が求まる。</p>';
+
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (playing && shot){ t += dt*SL; if (om()*t > 4*Math.PI) t -= 2*Math.PI/om(); }
+    draw(); requestAnimationFrame(loop); }
+  const restart = () => { t = 0; shot = false; table(); };
+  $('bShot').onclick = () => { t = 0; shot = true; };
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  const seg = (id, key, fn) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+    document.querySelectorAll(`#${id} button`).forEach(bb => bb.classList.toggle('on', bb === b)); fn(+b.dataset[key]); restart(); });
+  seg('segQ', 'q', x => q = x); seg('segB', 'b', x => bz = x); seg('segM', 'm', x => nP = x);
+  const sB = $('sB'), sV = $('sV');
+  const lab = () => { $('vB').textContent = B.toFixed(1); $('vV').textContent = v.toFixed(1); };
+  sB.oninput = () => { B = +sB.value; lab(); restart(); }; sV.oninput = () => { v = +sV.value; lab(); restart(); };
+  window.addEventListener('resize', () => { if (cv.clientWidth !== w && cv.clientWidth > 0) resize(); });
+  lab(); resize(); table(); requestAnimationFrame(loop);
+
+  // 確認問題
+  const rnd = n => Math.floor(Math.random()*n);
+  const BAI = ['$\\dfrac12$ 倍', '1 倍(変わらない)', '2 倍', '4 倍'];
+  const DIR = [['右向き', [1, 0]], ['左向き', [-1, 0]], ['上向き', [0, 1]], ['下向き', [0, -1]]];
+  function makeQ(){
+    const ty = rnd(5);
+    if (ty === 0){ const k = rnd(2);
+      return k ? {q:'磁束密度 $B$ だけを2倍にすると，円の半径 $r$ は何倍？', opts:BAI, a:BAI[0], ex:'$r=\\dfrac{mv}{qB}$ は $B$ に反比例するので $\\dfrac12$ 倍。'}
+               : {q:'速さ $v$ だけを2倍にすると，円の半径 $r$ は何倍？', opts:BAI, a:BAI[2], ex:'$r=\\dfrac{mv}{qB}$ は $v$ に比例するので2倍。'}; }
+    if (ty === 1) return {q:'速さ $v$ だけを2倍にすると，周期 $T$ は何倍？', opts:BAI, a:BAI[1], ex:'半径も2倍になるので，1周の長さ $2\\pi r$ も2倍。$T=\\dfrac{2\\pi m}{qB}$ は $v$ によらない。「速さのちがう3つ」で確かめよう。'};
+    if (ty === 2) return {q:'磁場の中で円運動している荷電粒子の速さは，時間がたつとどうなる？', opts:['速くなる','遅くなる','変わらない'], a:'変わらない', ex:'ローレンツ力はいつも速度に垂直なので<b>仕事をしない</b>。運動エネルギーも速さも変わらない。'};
+    if (ty === 3) return {q:'電子を加速した電圧 $V$，磁束密度 $B$，円の半径 $r$ から比電荷 $\\dfrac{e}{m}$ を求めると？', opts:['$\\dfrac{2V}{B^2r^2}$','$\\dfrac{V}{Br}$','$\\dfrac{2V}{Br^2}$','$\\dfrac{V}{2B^2r^2}$'], a:'$\\dfrac{2V}{B^2r^2}$',
+      ex:'$eV=\\dfrac12mv^2$ と $r=\\dfrac{mv}{eB}$ から $v$ を消すと $\\dfrac{e}{m}=\\dfrac{2V}{B^2r^2}$。'};
+    // 力の向き
+    const sg = rnd(2) ? 1 : -1, b = rnd(2) ? 1 : -1, d = DIR[rnd(4)], f = [sg*d[1][1]*b, -sg*d[1][0]*b];   // q v×B，B=(0,0,b)
+    const fa = DIR.find(e => e[1][0] === f[0] && e[1][1] === f[1])[0];
+    return {q:`${sg > 0 ? '正電荷' : '負電荷'}が${d[0]}に動いている。磁場は${b < 0 ? '紙面の表から裏(⊗)' : '紙面の裏から表(⊙)'}の向き。ローレンツ力の向きは？(紙面を見て)`, opts:DIR.map(e => e[0]), a:fa,
+      ex:`$\\vec{f}=q\\vec{v}\\times\\vec{B}$。フレミングの左手の法則で，電流の向きを${sg > 0 ? '粒子の進む向き' : '粒子の進む向きと<b>逆</b>(負電荷なので)'}にとると<b>${fa}</b>。上の図の向きの切りかえで確かめよう。`};
+  }
+  $('bQ').onclick = () => {
+    const qq = makeQ(); quiz = {q:qq, done:false};
+    $('qText').innerHTML = qq.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    qq.opts.forEach(Lb => { const bt = document.createElement('button'); bt.dataset.k = Lb; bt.innerHTML = Lb;
+      bt.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === qq.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === qq.a) bb.classList.add('ok'); }); if (!ok) bt.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + qq.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(bt); });
+  };
+})();
+</script>
+</body>
+</html>
