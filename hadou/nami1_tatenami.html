@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>縦波の横波表示(波動1 波の要素)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a;
+         --mitsu:#c0392b; --so:#1f5fbf; --sel:#d35400; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} .wide{grid-column:1 / span 2} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;touch-action:manipulation}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;
+               background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .row{margin:10px 0 4px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:32px;accent-color:#1f5fbf}
+  .seg{display:flex;gap:6px;margin:6px 0}
+  .seg button{flex:1;font:inherit;font-size:.95rem;padding:7px 4px;border-radius:8px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee;font-weight:700}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:6px 0;font-size:.95rem}
+  .chk label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .chk input{width:18px;height:18px}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .why ol{margin:4px 0;padding-left:1.6em}
+  .m{color:var(--mitsu);font-weight:700} .s{color:var(--so);font-weight:700}
+  .q{font-size:1.05rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;gap:8px;margin:6px 0}
+  .ans button{flex:1;font:inherit;font-size:1.15rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)}
+  .ans button.ng{background:#fbeaea;border-color:var(--mitsu)}
+  .res{min-height:3em;font-size:.95rem}
+  .score{color:var(--sub);font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>縦波の横波表示</h1>
+  <p>波動1「波の要素」2．縦波の表現方法：縦波の変位を 90° 回してかくと，どこが密・疎になり，媒質はどちらへ動くか</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>上：実際の縦波　下：横波表示(右向きの変位 → 上向きにかく)</h2>
+    <canvas id="cv" aria-label="縦波と横波表示のアニメーション"></canvas>
+    <p class="hint">粒子をタップすると，その粒子を選べます(オレンジ)。下の図の点線の位置が，その粒子のつりあいの位置です。</p>
+  </section>
+
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns">
+      <button id="bPlay" class="main">一時停止</button>
+      <button id="bStep">コマ送り(<i>T</i>/8)</button>
+      <button id="bConv">変換を見る</button>
+    </div>
+    <div class="seg" id="dir">
+      <button data-d="1" class="on">右へ進む波</button>
+      <button data-d="-1">左へ進む波</button>
+    </div>
+    <div class="chk">
+      <label><input type="checkbox" id="cArrow">変位の矢印</label>
+      <label><input type="checkbox" id="cCurve" checked>横波表示の曲線</label>
+      <label><input type="checkbox" id="cMS" checked>密・疎の位置</label>
+      <label><input type="checkbox" id="cVel">媒質の速度</label>
+      <label><input type="checkbox" id="cNext">少し後の波形</label>
+      <label><input type="checkbox" id="cShade" checked>密度の濃淡</label>
+    </div>
+    <div class="row">
+      <label for="sSp"><span>再生の速さ</span><span class="val" id="vSp"></span></label>
+      <input type="range" id="sSp" min="0.1" max="1" step="0.05" value="0.4" autocomplete="off">
+    </div>
+    <div class="row">
+      <label for="sA"><span>振幅 <i>A</i></span><span class="val" id="vA"></span></label>
+      <input type="range" id="sA" min="0.04" max="0.14" step="0.01" value="0.10" autocomplete="off">
+    </div>
+
+    <h2 style="margin-top:12px">選んだ粒子の <i>u</i>–<i>t</i> グラフ</h2>
+    <canvas id="cg" aria-label="選んだ粒子の変位と時刻のグラフ"></canvas>
+    <p class="hint">縦軸は変位 <i>u</i>(右向きを正)。横波表示の「上」と同じ向きです。</p>
+  </section>
+
+  <section class="card">
+    <h2>確認問題(横波表示だけを見て答える)</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button><span class="score" id="score"></span></div>
+    <div class="q" id="qText">「問題を出す」を押すと，波が止まり，上の縦波がかくれます。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div class="res" id="res"></div>
+  </section>
+
+  <section class="card">
+    <h2>読みとり方のまとめ</h2>
+    <div class="why">
+      <p><b>横波表示のきまり</b>：右(+<i>x</i>)向きの変位を上(+<i>y</i>)向きに，左向きの変位を下向きにかく(反時計回りに 90° 回す)。</p>
+      <p><span class="m">密</span>：曲線が<b>右下がり</b>に <i>x</i> 軸を横切る点。左どなりは右へ，右どなりは左へずれているので，そこに粒子が集まる。</p>
+      <p><span class="s">疎</span>：曲線が<b>右上がり</b>に <i>x</i> 軸を横切る点。まわりの粒子が離れていく。</p>
+      <p>密・疎の位置は<b>波の進む向きによらない</b>(変位の形だけで決まる)。</p>
+      <p><b>媒質の速度</b>：波を進む向きに少しずらした「少し後の波形」をかく。その点の変位が増えれば右向き，減れば左向きに動いている。こちらは<b>波の進む向きで変わる</b>。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // ---- モデル ----
+  // u(x,t) = A sin(2π t/T - s·2π x/λ + φ0)　s=+1：右へ進む，s=-1：左へ進む
+  // 長さの単位は λ，時間の単位は T
+  const XMAX = 1.5;            // 表示する範囲 [0, 1.5λ]
+  const DX = 1/20;             // 粒子のつりあいの間隔
+  const N = Math.round(XMAX/DX);
+  let A = 0.10, s = 1, t = 0, phi0 = 0;
+  let playing = true, speed = 0.4;
+  let sel = 12;                // 選んだ粒子
+  let theta = Math.PI/2;       // 変位の矢印の回転角(変換アニメーション用)
+  let conv = null;             // 変換アニメーションの状態
+  let quiz = null;
+  let nOK = 0, nAll = 0;
+
+  const K = 2*Math.PI, W = 2*Math.PI;
+  const ph = (x, tt) => W*tt - s*K*x + phi0;
+  const u  = (x, tt=t) => A*Math.sin(ph(x, tt));
+  const v  = (x, tt=t) => A*W*Math.cos(ph(x, tt));        // ∂u/∂t
+  const ux = (x, tt=t) => -s*A*K*Math.cos(ph(x, tt));     // ∂u/∂x
+
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), cg = $('cg');
+  let ctx, gtx, w = 600, h = 380, gw = 400, gh = 180;
+
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    w = cv.clientWidth; h = Math.round(Math.max(330, w*0.62));
+    cv.style.height = h + 'px'; cv.width = w*dpr; cv.height = h*dpr;
+    ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    gw = cg.clientWidth; gh = Math.round(Math.max(160, gw*0.42));
+    cg.style.height = gh + 'px'; cg.width = gw*dpr; cg.height = gh*dpr;
+    gtx = cg.getContext('2d'); gtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  // 座標の変換
+  const ML = 30, MR = 18;
+  const LP = () => (w-ML-MR)/XMAX;            // λ あたりの画素
+  const X = x => ML + x*LP();
+  const y1 = () => h*0.20;                    // 縦波の粒子の列
+  const y2 = () => h*0.70;                    // 横波表示の x 軸
+
+  function arrow(c, x0, y0, x1, y1_, col, lw=2, head=7){
+    const dx = x1-x0, dy = y1_-y0, L = Math.hypot(dx,dy);
+    if (L < 1) return;
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw;
+    const hl = Math.min(head, L*0.6), ux_ = dx/L, uy_ = dy/L;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1-ux_*hl*0.8, y1_-uy_*hl*0.8); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1_);
+    c.lineTo(x1-ux_*hl-uy_*hl*0.45, y1_-uy_*hl+ux_*hl*0.45);
+    c.lineTo(x1-ux_*hl+uy_*hl*0.45, y1_-uy_*hl-ux_*hl*0.45); c.closePath(); c.fill();
+  }
+
+  // 密・疎の位置(つりあいの位置 x で，∂u/∂x が最小＝密，最大＝疎)
+  function mitsuSo(){
+    const out = [], a = W*t + phi0, n0 = Math.floor(a/Math.PI);
+    // ph = a - s K x = nπ の x(cos ph = ±1 のところ)
+    for (let n = n0-5; n <= n0+5; n++){
+      const x = (a - n*Math.PI)/(s*K);
+      if (x < -0.001 || x > XMAX+0.001) continue;
+      out.push({x, kind: ux(x) < 0 ? 'm' : 's'});
+    }
+    return out;
+  }
+
+  function draw(){
+    const c = ctx; c.clearRect(0,0,w,h);
+    const lp = LP(), Y1 = y1(), Y2 = y2();
+    const top1 = h*0.06, bot1 = h*0.36;
+    const hide1 = quiz && !quiz.done;
+
+    // ---- 上：縦波 ----
+    c.font = '13px sans-serif'; c.fillStyle = '#5b6470'; c.textAlign = 'left';
+    c.fillText('実際の縦波(粒子は左右にだけ動く)', ML, top1-4 > 12 ? top1-4 : 12);
+    c.save(); c.beginPath(); c.rect(ML-6, top1, w-ML-MR+12, bot1-top1); c.clip();
+    c.fillStyle = '#fbfbf9'; c.fillRect(ML-6, top1, w-ML-MR+12, bot1-top1);
+    const pos = [];
+    for (let i = -3; i <= N+3; i++){ const x = i*DX; pos.push({i, x, p: x + u(x)}); }
+    if ($('cShade').checked){
+      for (let j = 0; j < pos.length-1; j++){
+        const a = X(pos[j].p), b = X(pos[j+1].p);
+        const r = DX/(pos[j+1].p - pos[j].p);           // 密度の比
+        const al = Math.max(0, Math.min(0.55, (r-0.55)*0.42));
+        c.fillStyle = `rgba(60,70,90,${al})`; c.fillRect(a, top1, b-a+0.5, bot1-top1);
+      }
+    }
+    // つりあいの位置の目盛り
+    c.strokeStyle = '#c9ced4'; c.lineWidth = 1;
+    for (const q of pos){ const xx = X(q.x); c.beginPath(); c.moveTo(xx, Y1+12); c.lineTo(xx, Y1+18); c.stroke(); }
+    // 変位の矢印(縦波)
+    if ($('cArrow').checked || conv){
+      for (const q of pos){ if (q.i<0||q.i>N) continue; arrow(c, X(q.x), Y1+15, X(q.p), Y1+15, '#7d8794', 1.2, 5); }
+    }
+    // 粒子
+    for (const q of pos){
+      c.beginPath(); c.arc(X(q.p), Y1, 4.2, 0, 2*Math.PI);
+      c.fillStyle = q.i === sel && !hide1 ? '#d35400' : '#2c3e50'; c.fill();
+    }
+    // 媒質の速度(縦波)
+    if ($('cVel').checked){
+      const sc = lp*0.10/(A*W);
+      for (const q of pos){ if (q.i<0||q.i>N||q.i%2) continue;
+        arrow(c, X(q.p), Y1-12, X(q.p)+v(q.x)*sc, Y1-12, '#0b7a5a', 1.6, 6); }
+    }
+    // 選んだ粒子
+    if (sel >= 0 && sel <= N && !hide1){
+      const x = sel*DX; c.setLineDash([3,3]); c.strokeStyle = '#d35400'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(X(x), top1); c.lineTo(X(x), bot1); c.stroke(); c.setLineDash([]);
+      arrow(c, X(x), Y1+26, X(x+u(x)), Y1+26, '#d35400', 2.2, 7);
+    }
+    c.restore();
+    c.strokeStyle = '#c9ced4'; c.lineWidth = 1; c.strokeRect(ML-6, top1, w-ML-MR+12, bot1-top1);
+
+    if (hide1){
+      c.fillStyle = 'rgba(247,247,244,0.97)'; c.fillRect(ML-6, top1, w-ML-MR+12, bot1-top1);
+      c.fillStyle = '#5b6470'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center';
+      c.fillText('？ 横波表示だけを見て答えよう ？', w/2, (top1+bot1)/2+6); c.textAlign = 'left';
+    }
+
+    // ---- 密・疎の線 ----
+    const ms = mitsuSo();
+    if ($('cMS').checked && !hide1){
+      for (const q of ms){
+        const xx = X(q.x), col = q.kind === 'm' ? '#c0392b' : '#1f5fbf';
+        c.setLineDash([5,4]); c.strokeStyle = col; c.lineWidth = 1.3;
+        c.beginPath(); c.moveTo(xx, top1+16); c.lineTo(xx, Y2+A*lp+14); c.stroke(); c.setLineDash([]);
+        c.fillStyle = col; c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
+        c.fillText(q.kind === 'm' ? '密' : '疎', xx, top1+14);
+        c.beginPath(); c.arc(xx, Y2, 4.5, 0, 2*Math.PI); c.fill();
+        c.textAlign = 'left';
+      }
+    }
+
+    // ---- 下：横波表示 ----
+    c.fillStyle = '#5b6470'; c.font = '13px sans-serif';
+    c.fillText('横波表示(変位 u を 90° 回してかく)', ML, h*0.44);
+    // 軸
+    c.strokeStyle = '#1f2328'; c.lineWidth = 1.2;
+    arrow(c, ML-8, Y2, w-4, Y2, '#1f2328', 1.2, 7);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('x', w-14, Y2+16);
+    arrow(c, ML-2, Y2+A*lp+22, ML-2, Y2-A*lp-26, '#1f2328', 1.2, 7);
+    c.font = 'italic 14px serif'; c.fillText('u', ML+4, Y2-A*lp-18);
+    c.font = '11px sans-serif'; c.fillStyle = '#5b6470';
+    c.fillText('(右向きの変位)', ML+14, Y2-A*lp-18);
+    // λ の目盛り
+    c.strokeStyle = '#8a8f96';
+    for (let k = 0.5; k <= XMAX+1e-6; k += 0.5){ const xx = X(k); c.beginPath(); c.moveTo(xx,Y2-3); c.lineTo(xx,Y2+3); c.stroke();
+      c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center';
+      c.fillText(k === 1 ? 'λ' : (k === 0.5 ? 'λ/2' : (k*2)+'λ/2'), xx, Y2+A*lp+30); }
+    c.textAlign = 'left';
+
+    // 波の進む向き
+    const ax = w-MR-64, ay = Y2 - 0.14*lp - 20;
+    arrow(c, ax + (s>0?0:60), ay, ax + (s>0?60:0), ay, '#6a3fc4', 2.4, 9);
+    c.fillStyle = '#6a3fc4'; c.font = 'bold 12px sans-serif'; c.textAlign = 'right';
+    c.fillText('波の進む向き', ax-6, ay+4); c.textAlign = 'left';
+
+    // 少し後の波形
+    if ($('cNext').checked){
+      c.setLineDash([6,5]); c.strokeStyle = '#8e44ad'; c.lineWidth = 1.6; c.beginPath();
+      for (let k = 0; k <= 300; k++){ const x = XMAX*k/300; const yy = Y2 - u(x, t+0.06)*lp; k ? c.lineTo(X(x),yy) : c.moveTo(X(x),yy); }
+      c.stroke(); c.setLineDash([]);
+    }
+    // 曲線
+    const showCurve = $('cCurve').checked && !(conv && conv.stage < 2);
+    if (showCurve){
+      c.strokeStyle = '#1f2328'; c.lineWidth = 2.2; c.beginPath();
+      for (let k = 0; k <= 300; k++){ const x = XMAX*k/300; const yy = Y2 - u(x)*lp; k ? c.lineTo(X(x),yy) : c.moveTo(X(x),yy); }
+      c.stroke();
+    }
+    // 変位の矢印(回転)
+    const showArr = $('cArrow').checked || conv;
+    if (showArr){
+      for (let i = 0; i <= N; i++){ const x = i*DX, d = u(x)*lp;
+        const ex = X(x) + d*Math.cos(theta), ey = Y2 - d*Math.sin(theta);
+        arrow(c, X(x), Y2, ex, ey, i === sel && !hide1 ? '#d35400' : '#7d8794', i === sel ? 2.2 : 1.3, 5);
+        if (theta > 1.5) { c.beginPath(); c.arc(ex, ey, 2.4, 0, 2*Math.PI); c.fillStyle = '#2c3e50'; c.fill(); }
+      }
+    }
+    // 媒質の速度(横波表示では上下の矢印)
+    if ($('cVel').checked){
+      const sc = lp*0.10/(A*W);
+      for (let i = 0; i <= N; i += 2){ const x = i*DX;
+        arrow(c, X(x), Y2 - u(x)*lp, X(x), Y2 - u(x)*lp - v(x)*sc, '#0b7a5a', 1.6, 6); }
+    }
+    // 選んだ粒子
+    if (sel >= 0 && sel <= N && !hide1){
+      const x = sel*DX, xx = X(x);
+      c.setLineDash([3,3]); c.strokeStyle = '#d35400'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(xx, h*0.48); c.lineTo(xx, Y2+A*lp+12); c.stroke(); c.setLineDash([]);
+      if (!showArr) arrow(c, xx, Y2, xx, Y2-u(x)*lp, '#d35400', 2.2, 7);
+      c.beginPath(); c.arc(xx, Y2-u(x)*lp, 4.5, 0, 2*Math.PI); c.fillStyle = '#d35400'; c.fill();
+    }
+    // 変換の説明
+    if (conv){
+      c.fillStyle = '#d35400'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center';
+      const msg = conv.stage === 0 ? '① つりあいの位置から，右向き・左向きの変位を矢印でかく'
+                : conv.stage === 1 ? '② 矢印を反時計回りに 90° 回す(右向き → 上向き)'
+                : '③ 矢印の先をなめらかにつなぐ ＝ 横波表示';
+      c.fillText(msg, w/2, h*0.97); c.textAlign = 'left';
+    }
+    // 問題の点
+    if (quiz){
+      for (let j = 0; j < quiz.pts.length; j++){ const x = quiz.pts[j]*DX, xx = X(x), yy = Y2 - u(x)*lp;
+        c.beginPath(); c.arc(xx, yy, 5.5, 0, 2*Math.PI); c.fillStyle = '#fff'; c.fill();
+        c.strokeStyle = '#1f2328'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#1f2328'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center';
+        const up = u(x) >= 0; c.fillText('ABCD'[j], xx, up ? yy-12 : yy+24); c.textAlign = 'left'; }
+    }
+  }
+
+  function drawGraph(){
+    const c = gtx; c.clearRect(0,0,gw,gh);
+    const ml = 30, mr = 24, mid = gh/2, amp = gh*0.36, tmax = 2;
+    const T = tt => ml + (gw-ml-mr)*tt/tmax;
+    arrow(c, ml-4, mid, gw-4, mid, '#1f2328', 1.2, 7);
+    arrow(c, ml, gh-6, ml, 8, '#1f2328', 1.2, 7);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('t', gw-14, mid+16); c.fillText('u', ml+6, 18);
+    c.font = '11px sans-serif'; c.fillStyle = '#5b6470'; c.textAlign = 'center';
+    for (let k = 1; k <= tmax; k++){ c.beginPath(); c.moveTo(T(k), mid-3); c.lineTo(T(k), mid+3); c.strokeStyle = '#8a8f96'; c.stroke();
+      c.fillText(k === 1 ? 'T' : k+'T', T(k), mid+16); }
+    c.textAlign = 'left';
+    if (sel < 0 || (quiz && !quiz.done)) return;
+    const x = sel*DX, t0 = Math.floor(t/tmax)*tmax;
+    c.strokeStyle = '#d35400'; c.lineWidth = 2; c.beginPath();
+    for (let k = 0; k <= 240; k++){ const tt = tmax*k/240; const yy = mid - u(x, t0+tt)/A*amp; k ? c.lineTo(T(tt),yy) : c.moveTo(T(tt),yy); }
+    c.stroke();
+    const tn = t - t0; c.beginPath(); c.arc(T(tn), mid - u(x)/A*amp, 5, 0, 2*Math.PI); c.fillStyle = '#d35400'; c.fill();
+    c.setLineDash([3,3]); c.strokeStyle = '#d35400'; c.lineWidth = 1; c.beginPath(); c.moveTo(T(tn), 8); c.lineTo(T(tn), gh-6); c.stroke(); c.setLineDash([]);
+  }
+
+  // ---- 時間を進める ----
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.05, (now-last)/1000); last = now;
+    if (playing) t += dt*speed;
+    if (conv){
+      conv.time += dt;
+      if (conv.stage === 0 && conv.time > 1.6){ conv.stage = 1; conv.time = 0; }
+      else if (conv.stage === 1){ theta = Math.min(Math.PI/2, conv.time/1.6*Math.PI/2); if (conv.time > 2.0){ conv.stage = 2; conv.time = 0; } }
+      else if (conv.stage === 2 && conv.time > 2.6){ conv = null; theta = Math.PI/2; }
+    }
+    draw(); drawGraph();
+    requestAnimationFrame(loop);
+  }
+
+  // ---- 操作 ----
+  function setPlay(p){ playing = p; $('bPlay').textContent = p ? '一時停止' : '再生'; }
+  $('bPlay').onclick = () => { if (quiz && !quiz.done) return; setPlay(!playing); };
+  $('bStep').onclick = () => { if (quiz && !quiz.done) return; setPlay(false); t = Math.round(t*8)/8 + 1/8; };
+  $('bConv').onclick = () => { if (quiz && !quiz.done) return; setPlay(false); conv = {stage:0, time:0}; theta = 0; };
+  document.querySelectorAll('#dir button').forEach(b => b.onclick = () => {
+    if (quiz && !quiz.done) return;
+    // 今の波形を変えずに向きだけ変える
+    const ns = +b.dataset.d; if (ns === s) return;
+    // sin(a - Kx) = sin((π - a) + Kx) なので，a = W t + phi0 を π - a にかえると波形は同じまま
+    phi0 = Math.PI - 2*W*t - phi0; s = ns;
+    document.querySelectorAll('#dir button').forEach(q => q.classList.toggle('on', q === b));
+  });
+  const sSp = $('sSp'), sA = $('sA');
+  function upd(){ speed = +sSp.value; A = +sA.value;
+    $('vSp').textContent = `周期 ${(1/speed).toFixed(1)} 秒`; $('vA').textContent = `${A.toFixed(2)} λ`; }
+  sSp.oninput = upd; sA.oninput = upd; upd();
+
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = -1, bd = 1e9;
+    for (let i = 0; i <= N; i++){ const x = i*DX;
+      const d = py < h*0.40 ? Math.abs(X(x+u(x)) - px) : Math.abs(X(x) - px);
+      if (d < bd){ bd = d; best = i; } }
+    if (bd < 18) sel = best;
+  });
+
+  // ---- 確認問題 ----
+  const QS = [
+    {key:'m',  text:'最も<span class="m">密</span>になっている点はどれか。'},
+    {key:'s',  text:'最も<span class="s">疎</span>になっている点はどれか。'},
+    {key:'vr', text:'右向きの速さが最大の点はどれか。'},
+    {key:'vl', text:'左向きの速さが最大の点はどれか。'},
+    {key:'ur', text:'右へ最も大きくずれている点はどれか。'},
+  ];
+  const EXP = {
+    m:  '曲線が右下がりに x 軸を横切る点。左どなりは右へ，右どなりは左へずれているので粒子が集まる(波の向きによらない)。',
+    s:  '曲線が右上がりに x 軸を横切る点。左どなりは左へ，右どなりは右へずれているので粒子が離れる(波の向きによらない)。',
+    vr: '波を進む向きに少しずらした「少し後の波形」をかくと，その点の変位がいちばん速く増える(横波表示で上向き＝右向き)。変位 0 の点で速さが最大。',
+    vl: '「少し後の波形」をかくと，その点の変位がいちばん速く減る(横波表示で下向き＝左向き)。変位 0 の点で速さが最大。',
+    ur: '横波表示の山(上がいちばん高い点)が右へ最も大きくずれている点。ここでは速度は 0。',
+  };
+  function buildAns(){
+    const box = $('ansBtns'); box.innerHTML = '';
+    'ABCD'.split('').forEach((L, j) => { const b = document.createElement('button'); b.textContent = L;
+      b.onclick = () => answer(j, b); box.appendChild(b); });
+  }
+  function value(key, x){
+    if (key === 'm') return -ux(x); if (key === 's') return ux(x);
+    if (key === 'vr') return v(x); if (key === 'vl') return -v(x); return u(x);
+  }
+  $('bQ').onclick = () => {
+    conv = null; theta = Math.PI/2; setPlay(false);
+    // 向きと時刻を決める
+    const ns = Math.random() < 0.5 ? 1 : -1; s = ns;
+    document.querySelectorAll('#dir button').forEach(q => q.classList.toggle('on', +q.dataset.d === s));
+    phi0 = 0;
+    // 位相が π/2 ずつずれた4点(粒子5個ごと)をとる
+    const st = 1 + Math.floor(Math.random()*5);
+    const m = Math.floor(Math.random()*4);
+    // x = st*DX で ph = m π/2 となる t
+    t = (m*Math.PI/2 + s*K*st*DX - phi0)/W + 8;
+    const pts = [st, st+5, st+10, st+15];
+    const q = QS[Math.floor(Math.random()*QS.length)];
+    let bi = 0, bv = -1e9; pts.forEach((p, j) => { const val = value(q.key, p*DX); if (val > bv){ bv = val; bi = j; } });
+    quiz = {pts, q, correct: bi, done:false};
+    $('qText').innerHTML = (s > 0 ? '右' : '左') + 'へ進む縦波を横波表示でかいた。' + q.text;
+    $('res').textContent = '';
+    ['cMS','cVel','cNext','cArrow'].forEach(id => $(id).checked = false); $('cCurve').checked = true;
+    buildAns();
+  };
+  function answer(j, b){
+    if (!quiz || quiz.done) return;
+    quiz.done = true; nAll++;
+    const ok = j === quiz.correct; if (ok) nOK++;
+    const btns = $('ansBtns').children;
+    btns[quiz.correct].classList.add('ok'); if (!ok) b.classList.add('ng');
+    $('res').innerHTML = (ok ? '<b style="color:#0b7a5a">正解！</b> ' : `<b style="color:#c0392b">ざんねん。</b>正解は ${'ABCD'[quiz.correct]}。`) + EXP[quiz.q.key]
+      + '<br><span class="hint">上の縦波を見て確かめよう(再生も使える)。</span>';
+    $('score').textContent = `${nOK} / ${nAll} 問 正解`;
+    // 答え合わせに使う表示をつける
+    if (quiz.q.key === 'm' || quiz.q.key === 's') $('cMS').checked = true;
+    if (quiz.q.key === 'vr' || quiz.q.key === 'vl'){ $('cVel').checked = true; $('cNext').checked = true; }
+    if (quiz.q.key === 'ur') $('cArrow').checked = true;
+    sel = quiz.pts[quiz.correct];
+  }
+
+  window.addEventListener('resize', resize);
+  resize(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
