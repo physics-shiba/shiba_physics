@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ヤングの実験：経路差と位相差(波動 干渉)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; --s1:#1f5fbf; --s2:#c0392b; --dl:#0b8a4a; --sum:#6a3fc4; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;touch-action:none}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .chk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;margin:4px 0}
+  .chk input{width:18px;height:18px;vertical-align:-3px}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  table{border-collapse:collapse;width:100%;font-size:.95rem;margin-top:6px}
+  td{padding:4px 6px;border-bottom:1px solid #eceee9}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  .judge{font-size:1.1rem;font-weight:800;text-align:center;padding:6px;border-radius:8px;margin-top:8px}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 20%;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .c1{color:var(--s1);font-weight:700} .c2{color:var(--s2);font-weight:700} .cd{color:var(--dl);font-weight:700} .cs{color:var(--sum);font-weight:700}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>ヤングの実験：経路差と位相差</h1>
+  <p>波動「干渉」No.15 2．ヤングの実験・3．干渉の理論：2つのスリット $\mathrm{S_1}$，$\mathrm{S_2}$ から出た波がスクリーン上の点 $\mathrm{P}$ で強め合うか弱め合うか</p>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>上から見た図(スクリーン上をタップ・ドラッグすると点 P が動く)</h2>
+      <canvas id="cv"></canvas>
+      <p class="hint"><span class="c1">青</span>：$\mathrm{S_1}$ からの波の山，<span class="c2">赤</span>：$\mathrm{S_2}$ からの波の山。青と赤の山が交わる点を結ぶと<span class="cd">緑の点線</span>(強め合う線)になる。<span class="cd">緑の太線</span>が経路差 $|\mathrm{S_2P}-\mathrm{S_1P}|$。縮尺は実際とちがう(実際は $\ell$ が $d$ の1000倍以上)。</p>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>点 P での2つの波の振動(時間 $t$ を横軸に)</h2>
+      <canvas id="cg"></canvas>
+      <p class="hint">上：<span class="c1">$\mathrm{S_1}$ からの波</span>と<span class="c2">$\mathrm{S_2}$ からの波</span>。下：<span class="cs">重ね合わせ</span>(合成波)。位相差が $2\pi$ の整数倍なら山と山が重なり，振幅が2倍になる。</p>
+    </div>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button id="bPlay" class="main">一時停止</button><button id="b0">P を中央へ</button></div>
+    <div class="chk">
+      <label><input type="checkbox" id="kA" checked> 強め合う線(腹線)</label>
+      <label><input type="checkbox" id="kN"> 弱め合う線(節線)</label>
+      <label><input type="checkbox" id="kW" checked> 波面</label>
+    </div>
+    <div class="row"><label><span>波長 $\lambda$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="1.5" max="4" step="0.1" value="2"></div>
+    <div class="row"><label><span>スリット間隔 $d$</span><span class="val" id="vD"></span></label><input type="range" id="sD" min="4" max="12" step="0.5" value="9"></div>
+    <p class="hint">長さは表示上の目盛り。スリットからスクリーンまでの距離 $\ell=50$。</p>
+    <table id="tbl"></table>
+    <div class="judge" id="judge"></div>
+    <div class="why">
+      <p><b>経路差で考える</b>：$\mathrm{S_1}$，$\mathrm{S_2}$ は同じ位相で振動するので，P での位相のずれは道のりの差だけで決まる。</p>
+      <p>$|\mathrm{S_2P}-\mathrm{S_1P}|=m\lambda$ なら<b>強め合う(明線)</b>，$=\left(m+\dfrac12\right)\lambda$ なら<b>弱め合う(暗線)</b>　$(m=0,1,2,\dots)$</p>
+      <p><b>位相差で考える</b>：経路差に $\dfrac{2\pi}{\lambda}$ をかけたものが位相差 $\varDelta\phi=\dfrac{2\pi}{\lambda}|\mathrm{S_2P}-\mathrm{S_1P}|$。$\varDelta\phi=2m\pi$ なら強め合い，$(2m+1)\pi$ なら弱め合う。</p>
+      <p><b>近似</b>：$d,\ |x|\ll\ell$ なら $|\mathrm{S_2P}-\mathrm{S_1P}|\fallingdotseq\dfrac{d|x|}{\ell}$。明線の位置は $x=m\dfrac{\ell\lambda}{d}$，間隔は $\varDelta x=\dfrac{\ell\lambda}{d}$。$\lambda$ を大きく・$d$ を小さくすると間隔が広がるのを確かめよう。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), cg = $('cg'), c = cv.getContext('2d'), g = cg.getContext('2d');
+  const ELL = 50, YR = 21, XIN = 7, XOUT = 15;
+  let lam = 2, d = 9, Py = 0, t = 0, playing = true, w = 0, h = 0, s = 1, ox = 0, oy = 0, gw = 0, gh = 0;
+  let quiz = null, nOK = 0, nAll = 0;
+  const T = 1.6;   // 表示上の周期(秒)
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1;
+    w = cv.clientWidth; s = w/(XIN + ELL + XOUT); h = Math.round(2*YR*s + 10);
+    cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; c.setTransform(dpr,0,0,dpr,0,0);
+    ox = XIN*s; oy = h/2;
+    gw = cg.clientWidth; gh = 236; cg.width = gw*dpr; cg.height = gh*dpr; cg.style.height = gh + 'px'; g.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const PX = X => ox + X*s, PY = Y => oy - Y*s;
+  const r1 = (X,Y) => Math.hypot(X, Y - d/2), r2 = (X,Y) => Math.hypot(X, Y + d/2);
+  const dl = Y => r2(ELL,Y) - r1(ELL,Y);               // S2P − S1P(P が上なら正)
+  const inten = Y => Math.cos(Math.PI*dl(Y)/lam)**2;
+
+  // 経路差 = k λ/2 になる Y(スクリーン上)を二分法で
+  function yOnLine(X, D){
+    let a = -YR*3, b = YR*3; const f = Y => r2(X,Y) - r1(X,Y) - D;
+    if (f(a) > 0 || f(b) < 0) return null;
+    for (let i = 0; i < 50; i++){ const m = (a+b)/2; if (f(m) > 0) b = m; else a = m; }
+    return (a+b)/2;
+  }
+  function arrow(x0,y0,x1,y1,col,lw){ const a = Math.atan2(y1-y0,x1-x0), hd = 7; c.strokeStyle = c.fillStyle = col; c.lineWidth = lw;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1 - hd*0.8*Math.cos(a), y1 - hd*0.8*Math.sin(a)); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x1 - hd*Math.cos(a-0.4), y1 - hd*Math.sin(a-0.4)); c.lineTo(x1 - hd*Math.cos(a+0.4), y1 - hd*Math.sin(a+0.4)); c.closePath(); c.fill(); }
+
+  function draw(){
+    c.clearRect(0,0,w,h);
+    const ph = (t/T) % 1;                                 // 波面が進んだ量(波長を単位に)
+    // 入射する平面波(左から)
+    c.save(); c.beginPath(); c.rect(0, 0, ox, h); c.clip();
+    c.strokeStyle = '#8a929c'; c.lineWidth = 1.2;
+    for (let k = 0; k < 12; k++){ const X = -(k - ph)*lam; if (X < -XIN) break; if (X > 0) continue;
+      c.beginPath(); c.moveTo(PX(X), PY(YR)); c.lineTo(PX(X), PY(-YR)); c.stroke(); }
+    c.restore();
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center'; c.fillText('入射波', ox/2, PY(YR) + 12);
+    // 2つのスリットからの球面波
+    c.save(); c.beginPath(); c.rect(ox, 0, ELL*s, h); c.clip();
+    if ($('kW').checked){
+      for (const [sy, col] of [[d/2, 'rgba(31,95,191,'], [-d/2, 'rgba(192,57,43,']]){
+        for (let k = 0; ; k++){ const R = (k + ph)*lam; if (R > ELL*1.15) break;
+          c.strokeStyle = col + '0.7)'; c.lineWidth = 1.1; c.beginPath(); c.arc(PX(0), PY(sy), R*s, -Math.PI/2, Math.PI/2); c.stroke(); }
+      }
+    }
+    // 腹線・節線
+    for (const [on, half, col] of [[$('kA').checked, 0, 'rgba(11,138,74,0.9)'], [$('kN').checked, 0.5, 'rgba(120,120,120,0.9)']]){
+      if (!on) continue;
+      c.strokeStyle = col; c.lineWidth = 1.6; c.setLineDash(half ? [2,4] : [7,4]);
+      for (let m = -10; m <= 10; m++){ const D = (m + half)*lam; if (Math.abs(D) >= d) continue;
+        c.beginPath(); let st = false;
+        for (let X = 0.3; X <= ELL; X += 0.5){ const Y = yOnLine(X, D); if (Y === null || Math.abs(Y) > YR) { st = false; continue; }
+          if (!st){ c.moveTo(PX(X), PY(Y)); st = true; } else c.lineTo(PX(X), PY(Y)); }
+        c.stroke(); }
+      c.setLineDash([]);
+    }
+    c.restore();
+    // スリットの壁
+    c.fillStyle = '#3a3f45'; const gap = 0.7;
+    c.fillRect(PX(0) - 3, PY(YR), 6, PY(d/2 + gap) - PY(YR));
+    c.fillRect(PX(0) - 3, PY(d/2 - gap), 6, PY(-d/2 + gap) - PY(d/2 - gap));
+    c.fillRect(PX(0) - 3, PY(-d/2 - gap), 6, PY(-YR) - PY(-d/2 - gap));
+    const nm = (t1, sb, x, y, col) => { c.fillStyle = col; c.textAlign = 'left'; c.font = 'bold 15px KaTeX_Main, serif'; const ww = c.measureText(t1).width;
+      c.font = 'bold 10px KaTeX_Main, serif'; const ws = c.measureText(sb).width; const x0 = x - ww - ws;
+      c.font = 'bold 15px KaTeX_Main, serif'; c.fillText(t1, x0, y); c.font = 'bold 10px KaTeX_Main, serif'; c.fillText(sb, x0 + ww, y + 4); };
+    nm('S', '1', PX(0) - 7, PY(d/2) - 4, '#1f5fbf'); nm('S', '2', PX(0) - 7, PY(-d/2) + 16, '#c0392b');
+    // スクリーンと明暗
+    for (let py = PY(YR); py < PY(-YR); py++){ const Y = (oy - py)/s; c.fillStyle = `rgba(230,120,20,${inten(Y).toFixed(3)})`; c.fillRect(PX(ELL) - 4, py, 8, 1); }
+    c.strokeStyle = '#3a3f45'; c.lineWidth = 1; c.strokeRect(PX(ELL) - 4, PY(YR), 8, 2*YR*s);
+    // 強さのグラフ
+    const gx0 = PX(ELL) + 8, gA = (XOUT - 6)*s;
+    c.strokeStyle = '#c9ced4'; c.beginPath(); c.moveTo(gx0, PY(YR)); c.lineTo(gx0, PY(-YR)); c.stroke();
+    c.strokeStyle = '#d0661a'; c.lineWidth = 1.6; c.beginPath();
+    for (let py = PY(YR); py <= PY(-YR); py += 1){ const x = gx0 + gA*inten((oy - py)/s); if (py === PY(YR)) c.moveTo(x, py); else c.lineTo(x, py); } c.stroke();
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center'; c.fillText('光の強さ', gx0 + gA/2, PY(YR) + 12);
+    c.textAlign = 'left'; c.font = '11px sans-serif';
+    for (let m = -6; m <= 6; m++){ const Y = yOnLine(ELL, m*lam); if (Y === null || Math.abs(Y) > YR - 1) continue;
+      c.fillStyle = '#0b8a4a'; c.fillText(`m＝${Math.abs(m)}`, gx0 + gA + 3, PY(Y) + 4); }
+    // 点 P と経路
+    const P = [ELL, Py], R1 = r1(ELL,Py), R2 = r2(ELL,Py);
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#1f5fbf'; c.beginPath(); c.moveTo(PX(0), PY(d/2)); c.lineTo(PX(ELL), PY(Py)); c.stroke();
+    c.strokeStyle = '#c0392b'; c.beginPath(); c.moveTo(PX(0), PY(-d/2)); c.lineTo(PX(ELL), PY(Py)); c.stroke();
+    // 経路差：P を中心に半径 (短い方) の弧をかき，長い方の残り
+    const far = R2 >= R1 ? [0, -d/2] : [0, d/2], near = R2 >= R1 ? [0, d/2] : [0, -d/2], Rn = Math.min(R1,R2), Rf = Math.max(R1,R2);
+    const Q = [P[0] + (far[0]-P[0])*Rn/Rf, P[1] + (far[1]-P[1])*Rn/Rf];
+    const aN = Math.atan2(-(near[1]-P[1]), near[0]-P[0]), aQ = Math.atan2(-(Q[1]-P[1]), Q[0]-P[0]);
+    c.strokeStyle = '#8a929c'; c.lineWidth = 1; c.setLineDash([3,3]); c.beginPath();
+    let da = aQ - aN; while (da > Math.PI) da -= 2*Math.PI; while (da < -Math.PI) da += 2*Math.PI;
+    if (Math.abs(da) > 1e-4) c.arc(PX(P[0]), PY(P[1]), Rn*s, aN, aN + da, da < 0); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = '#0b8a4a'; c.lineWidth = 5; c.beginPath(); c.moveTo(PX(Q[0]), PY(Q[1])); c.lineTo(PX(far[0]), PY(far[1])); c.stroke();
+    c.fillStyle = '#0b8a4a'; c.font = 'bold 12px sans-serif'; c.textAlign = 'left';
+    if (Rf - Rn > 0.05) c.fillText('経路差', PX(Q[0]) + 6, PY((Q[1] + far[1])/2) + (far[1] < 0 ? 14 : -8));
+    c.fillStyle = '#6a3fc4'; c.beginPath(); c.arc(PX(ELL), PY(Py), 5.5, 0, 2*Math.PI); c.fill();
+    c.font = 'bold 15px KaTeX_Main, serif'; c.textAlign = 'right'; c.fillText('P', PX(ELL) - 8, PY(Py) - 6);
+    // x 軸の目印(中央 O と x)
+    c.strokeStyle = '#9aa3ad'; c.lineWidth = 1; c.setLineDash([2,3]); c.beginPath(); c.moveTo(PX(0), oy); c.lineTo(PX(ELL), oy); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#5b6470'; c.font = 'bold 13px KaTeX_Main, serif'; c.textAlign = 'right'; c.fillText('O', PX(ELL) - 7, oy + 14);
+    if (Math.abs(Py) > 2){ c.strokeStyle = '#6a3fc4'; c.lineWidth = 1; arrow(PX(ELL) + 14, oy, PX(ELL) + 14, PY(Py), '#6a3fc4', 1.2);
+      c.fillStyle = '#6a3fc4'; c.font = '13px sans-serif'; c.textAlign = 'left'; c.fillText('x', PX(ELL) + 17, PY(Py/2) + 4); }
+    // ℓ の寸法
+    c.fillStyle = '#5b6470'; c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText('ℓ', PX(ELL/2), PY(-YR) - 4);
+    c.strokeStyle = '#9aa3ad'; c.lineWidth = 1; c.beginPath(); c.moveTo(PX(0), PY(-YR) - 8); c.lineTo(PX(ELL/2) - 10, PY(-YR) - 8); c.moveTo(PX(ELL/2) + 10, PY(-YR) - 8); c.lineTo(PX(ELL), PY(-YR) - 8); c.stroke();
+  }
+
+  function drawG(){
+    g.clearRect(0,0,gw,gh);
+    const ml = 34, mr = 12, x0 = ml, x1 = gw - mr, yA = 42, yB = 152, A = 26;
+    const R1 = r1(ELL,Py), R2 = r2(ELL,Py), TT = 2;    // 横軸は 0〜2T
+    const X = tt => x0 + (x1 - x0)*tt/TT;
+    for (const [yc, lab] of [[yA, ''], [yB, '']]){ g.strokeStyle = '#1f2328'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, yc); g.lineTo(x1, yc); g.stroke(); }
+    g.strokeStyle = '#1f2328'; g.beginPath(); g.moveTo(x0, 6); g.lineTo(x0, gh - 18); g.stroke();
+    g.fillStyle = '#5b6470'; g.font = '12px sans-serif'; g.textAlign = 'center';
+    for (let k = 1; k <= 4; k++){ const xx = X(k/2); g.strokeStyle = '#e3e6e0'; g.beginPath(); g.moveTo(xx, 6); g.lineTo(xx, gh - 18); g.stroke();
+      g.fillText(['T/2','T','3T/2','2T'][k-1], xx - (k === 4 ? 10 : 0), gh - 4); }
+    g.textAlign = 'left'; g.fillText('t', x1 - 2, yB + 14);
+    const y1 = tt => Math.cos(2*Math.PI*(tt - R1/lam)), y2 = tt => Math.cos(2*Math.PI*(tt - R2/lam));
+    const curve = (f, yc, amp, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+      for (let i = 0; i <= 300; i++){ const tt = TT*i/300, xx = X(tt), yy = yc - amp*f(tt); if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy); } g.stroke(); };
+    curve(y2, yA, A, 'rgba(192,57,43,0.85)', 4); curve(y1, yA, A, '#1f5fbf', 1.8);
+    curve(tt => y1(tt) + y2(tt), yB, A*0.85, '#6a3fc4', 2.2);
+    g.strokeStyle = 'rgba(106,63,196,0.25)'; g.setLineDash([3,3]); g.lineWidth = 1;
+    for (const sg of [1,-1]){ g.beginPath(); g.moveTo(x0, yB - sg*2*A*0.85); g.lineTo(x1, yB - sg*2*A*0.85); g.stroke(); } g.setLineDash([]);
+    g.fillStyle = '#6a3fc4'; g.font = '11px sans-serif'; g.textAlign = 'right'; g.fillText('2倍', x0 - 3, yB - 2*A*0.85 + 4);
+    const tn = ((t/T) % TT); g.strokeStyle = '#6a3fc4'; g.lineWidth = 1; g.setLineDash([2,3]); g.beginPath(); g.moveTo(X(tn), 6); g.lineTo(X(tn), gh - 18); g.stroke(); g.setLineDash([]);
+  }
+
+  function table(){
+    const R1 = r1(ELL,Py), R2 = r2(ELL,Py), D = Math.abs(R2 - R1), k = D/lam, phi = 2*k;
+    const rows = [
+      ['$\\mathrm{S_1P}$', R1.toFixed(2)], ['$\\mathrm{S_2P}$', R2.toFixed(2)],
+      ['経路差 $|\\mathrm{S_2P}-\\mathrm{S_1P}|$', D.toFixed(2)],
+      ['近似 $\\dfrac{d|x|}{\\ell}$', (d*Math.abs(Py)/ELL).toFixed(2)],
+      ['経路差 ÷ $\\lambda$', k.toFixed(2) + ' 倍'],
+      ['位相差 $\\dfrac{2\\pi}{\\lambda}\\times$(経路差)', phi.toFixed(2) + 'π'],
+      ['点 P の位置 $x$', Py.toFixed(2)],
+      ['明線の間隔 $\\dfrac{\\ell\\lambda}{d}$', (ELL*lam/d).toFixed(2)],
+    ];
+    $('tbl').innerHTML = rows.map(rw => `<tr><td>${rw[0]}</td><td class="n">${rw[1]}</td></tr>`).join('');
+    const fr = k - Math.floor(k), J = $('judge');
+    if (Math.min(fr, 1 - fr) < 0.06){ J.innerHTML = `強め合う(明線)：経路差 $\\fallingdotseq ${Math.round(k) === 0 ? 0 : Math.round(k) === 1 ? '' : Math.round(k)}${Math.round(k) === 0 ? '' : '\\lambda'}$`; J.style.background = '#fdf0e2'; J.style.color = '#b0550f'; }
+    else if (Math.abs(fr - 0.5) < 0.06){ J.innerHTML = Math.floor(k) === 0 ? '弱め合う(暗線)：経路差 $\\fallingdotseq\\dfrac{\\lambda}{2}$' : `弱め合う(暗線)：経路差 $\\fallingdotseq\\left(${Math.floor(k)}+\\dfrac12\\right)\\lambda$`; J.style.background = '#e9ebee'; J.style.color = '#3a3f45'; }
+    else { J.innerHTML = 'その中間(少し明るい)'; J.style.background = '#f4f5f2'; J.style.color = '#5b6470'; }
+  }
+
+  // P を動かす
+  let drag = false;
+  const setP = e => { const r = cv.getBoundingClientRect(); const y = e.clientY - r.top; Py = Math.max(-YR + 0.5, Math.min(YR - 0.5, (oy - y)/s)); table(); };
+  cv.addEventListener('pointerdown', e => { drag = true; cv.setPointerCapture(e.pointerId); setP(e); });
+  cv.addEventListener('pointermove', e => { if (drag) setP(e); });
+  cv.addEventListener('pointerup', () => drag = false);
+
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (playing) t += dt; draw(); drawG(); requestAnimationFrame(loop); }
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  $('b0').onclick = () => { Py = 0; table(); };
+  const sL = $('sL'), sD = $('sD');
+  const upd = () => { lam = +sL.value; d = +sD.value; $('vL').textContent = lam.toFixed(1); $('vD').textContent = d.toFixed(1); table(); };
+  sL.oninput = upd; sD.oninput = upd;
+  window.addEventListener('resize', resize);
+  resize(); upd(); requestAnimationFrame(loop);
+
+  // 確認問題
+  const rnd = n => Math.floor(Math.random()*n);
+  function makeQ(){
+    const ty = rnd(3);
+    if (ty === 0){ const a = 10 + rnd(20)/2, k = rnd(7), b = a + k/2;
+      return {q:`$\\mathrm{S_1P}=${a}\\lambda$，$\\mathrm{S_2P}=${b}\\lambda$ の点 P は？`, opts:['明線','暗線'], a: k % 2 ? '暗線' : '明線',
+        ex:`経路差は $${b}\\lambda-${a}\\lambda=${k % 2 ? (k === 1 ? '\\dfrac{1}{2}' : '\\dfrac{' + k + '}{2}') : k/2}\\lambda$。${k % 2 ? '半波長の奇数倍なので<b>弱め合う(暗線)</b>' : '波長の整数倍なので<b>強め合う(明線)</b>'}。`}; }
+    if (ty === 1){ const k = rnd(7);
+      return {q:`P での2つの波の位相差が $${k === 0 ? 0 : k === 1 ? '\\pi' : k + '\\pi'}$ のとき，P は？`, opts:['明線','暗線'], a: k % 2 ? '暗線' : '明線',
+        ex:`位相差が $2\\pi$ の整数倍なら強め合い，$\\pi$ の奇数倍なら弱め合う。$${k}\\pi$ は${k % 2 ? '奇数倍なので<b>暗線</b>' : '$2\\pi$ の整数倍なので<b>明線</b>'}。(経路差は $\\dfrac{${k}}{2}\\lambda$)`}; }
+    const m = 1 + rnd(3);
+    return {q:`中央の明線(0番目)から数えて ${m} 番目の明線では，経路差は？`, opts:[`$${m === 1 ? '' : m}\\lambda$`, `$\\left(${m}-\\dfrac12\\right)\\lambda$`, `$\\left(${m}+\\dfrac12\\right)\\lambda$`, `$${2*m}\\lambda$`].sort(() => Math.random() - 0.5),
+      a:`$${m === 1 ? '' : m}\\lambda$`, ex:`中央は経路差 0，となりの明線ごとに経路差が $\\lambda$ ずつ増える。${m} 番目は $${m === 1 ? '' : m}\\lambda$(位相差 $${2*m}\\pi$)。図の緑の線の $m$ で確かめよう。`};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(L => { const b = document.createElement('button'); b.dataset.k = L; b.innerHTML = L;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = L === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
