@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1次元の衝突と運動量保存(力学 力積と運動量)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>1次元の衝突 ― 運動量は保存，運動エネルギーは？</h1>
+  <p>力学「力積と運動量」：衝突の前後で運動量の和は変わらない(外力なし)。はねかえり係数 $e$ が $1$ より小さいと運動エネルギーの一部が熱などに変わる。重心は衝突しても同じ速度で動き続ける</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cT"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">衝突させる</button><button id="bStep">衝突の直後まで進める</button><label><input type="checkbox" id="chG"> 重心といっしょに動いて見る</label></div>
+    <h2>速度と時刻のグラフ($v$-$t$ グラフ)</h2>
+    <canvas id="cV"></canvas>
+    <h2 style="margin-top:8px">衝突の前と後</h2>
+    <canvas id="cB"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="seg" id="segP"><button data-k="ex">同じ質量・弾性衝突</button><button data-k="st">くっつく($e=0$)</button><button data-k="hv">重い物体に当てる</button></div>
+    <div class="grid2">
+      <div class="row"><label><span>A の質量 $m_{\mathrm A}$</span><span class="val" id="vmA"></span></label><input type="range" id="smA" min="0.5" max="5" step="0.5" value="1"></div>
+      <div class="row"><label><span>B の質量 $m_{\mathrm B}$</span><span class="val" id="vmB"></span></label><input type="range" id="smB" min="0.5" max="5" step="0.5" value="2"></div>
+      <div class="row"><label><span>A の速度 $v_{\mathrm A}$</span><span class="val" id="vvA"></span></label><input type="range" id="svA" min="-3" max="4" step="0.5" value="3"></div>
+      <div class="row"><label><span>B の速度 $v_{\mathrm B}$</span><span class="val" id="vvB"></span></label><input type="range" id="svB" min="-4" max="3" step="0.5" value="0"></div>
+    </div>
+    <div class="row"><label><span>はねかえり係数 $e$</span><span class="val" id="ve"></span></label><input type="range" id="se" min="0" max="1" step="0.05" value="0.6"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・<b>運動量保存</b>：$m_{\mathrm A}v_{\mathrm A}+m_{\mathrm B}v_{\mathrm B}=m_{\mathrm A}u_{\mathrm A}+m_{\mathrm B}u_{\mathrm B}$。衝突中に A と B がおよぼし合う力は作用・反作用で，力積が打ち消し合う。</p>
+      <p>・<b>はねかえり係数</b>：$u_{\mathrm A}-u_{\mathrm B}=-e\,(v_{\mathrm A}-v_{\mathrm B})$(衝突後の相対速度＝$-e$×衝突前の相対速度)。</p>
+      <p>・$e=1$(弾性衝突)だけ運動エネルギーが保存する。$e=0$ ならくっついて動く。</p>
+      <p>・重心の速度 $v_{\mathrm G}=\dfrac{m_{\mathrm A}v_{\mathrm A}+m_{\mathrm B}v_{\mathrm B}}{m_{\mathrm A}+m_{\mathrm B}}$ は衝突の前後で変わらない。重心から見ると，2つは近づき，$e$ 倍の速さで離れていく。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cT = $('cT'), cV = $('cV'), cB = $('cB'), xT = cT.getContext('2d'), xV = cV.getContext('2d'), xB = cB.getContext('2d');
+  let mA = 1, mB = 2, vA = 3, vB = 0, e = 0.6, t = 0, run = false, gFrame = false, nOK = 0, nAll = 0, quiz = null;
+  const TC = 1.6, TT = 3.6, XC = 5;          // 衝突の時刻，全体の時間，衝突の位置
+  const rad = m => 0.32*Math.cbrt(m);
+  function calc(){
+    const M = mA + mB, P = mA*vA + mB*vB, vG = P/M, hit = vA > vB;
+    const uA = hit ? (P - mB*e*(vA - vB))/M : vA, uB = hit ? (P + mA*e*(vA - vB))/M : vB;
+    const K0 = 0.5*mA*vA*vA + 0.5*mB*vB*vB, K1 = 0.5*mA*uA*uA + 0.5*mB*uB*uB;
+    return {M, P, vG, hit, uA, uB, K0, K1};
+  }
+  function pos(c, tt){
+    const rA = rad(mA), rB = rad(mB), a0 = XC - rA, b0 = XC + rB;   // 衝突の瞬間の中心
+    let xa, xb;
+    if (!c.hit){ xa = a0 - 1.2 + vA*(tt - TC); xb = b0 + 1.2 + vB*(tt - TC); }
+    else if (tt <= TC){ xa = a0 + vA*(tt - TC); xb = b0 + vB*(tt - TC); }
+    else { xa = a0 + c.uA*(tt - TC); xb = b0 + c.uB*(tt - TC); }
+    const xg = (mA*xa + mB*xb)/(mA + mB);
+    return {xa, xb, xg, rA, rB};
+  }
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  let wT, hT = 184, wV, hV = 200, wB, hB = 190;
+  function resize(){ wT = setup(cT, hT); wV = setup(cV, hV); wB = setup(cB, hB); draw(); }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; line(x, x1, y1, x2, y2);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = 9; x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+
+  function drawT(c){
+    const x = xT, w = wT, H = hT; x.clearRect(0, 0, w, H);
+    const p = pos(c, t), shift = gFrame ? p.xg - XC : 0, X0 = -1, X1 = 11, S = w/(X1 - X0), X = v => (v - shift - X0)*S, yF = H - 44;
+    x.fillStyle = '#eef0f2'; x.fillRect(0, yF, w, 6); x.strokeStyle = '#555'; x.lineWidth = 1.5; line(x, 0, yF, w, yF);
+    const ball = (xc, r, col, name, m, v) => { const px = X(xc), pr = r*S, cy = yF - pr;
+      x.fillStyle = col; x.strokeStyle = '#333'; x.lineWidth = 1.5; x.beginPath(); x.arc(px, cy, pr, 0, 2*Math.PI); x.fill(); x.stroke();
+      label(x, name, px, cy + 5, '#fff', 'center', 'bold 15px KaTeX_Main, serif');
+      label(x, `${m} kg`, px, yF + 34, '#5b6470', 'center', '12px sans-serif');
+      const vv = v - (gFrame ? c.vG : 0);
+      if (Math.abs(vv) > 0.01){ const L = vv*S*0.35; arrow(x, px, cy - pr - 14, px + L, cy - pr - 14, col === '#c0392b' ? '#c0392b' : '#1f5fbf');
+        label(x, `${vv > 0 ? '' : '−'}${Math.abs(vv).toFixed(2)} m/s`, px + L/2, cy - pr - 22, '#333', 'center', '12px sans-serif'); } };
+    const after = c.hit && t > TC;
+    ball(p.xa, p.rA, '#c0392b', 'A', mA, after ? c.uA : vA);
+    ball(p.xb, p.rB, '#1f5fbf', 'B', mB, after ? c.uB : vB);
+    // 重心
+    const gx = X(p.xg); x.strokeStyle = '#0b7a5a'; x.lineWidth = 2; line(x, gx - 6, yF + 4, gx + 6, yF + 16); line(x, gx + 6, yF + 4, gx - 6, yF + 16);
+    label(x, 'G', gx + 9, yF + 15, '#0b7a5a', 'left', 'bold 12px KaTeX_Main, serif');
+    if (gFrame) label(x, '重心 G から見た運動', 8, 18, '#5b6470', 'left', '13px KaTeX_Main, sans-serif'); else label(x, `t = ${t.toFixed(2)} s`, 8, 18, '#5b6470', 'left', '13px sans-serif');
+    if (!c.hit) label(x, 'A が B に追いつかないので衝突しない', w/2, 40, '#c0392b', 'center', 'bold 13px sans-serif');
+    else if (Math.abs(t - TC) < 0.06) label(x, '衝突！', X(XC + shift), 40, '#e8590c', 'center', 'bold 15px sans-serif');
+  }
+  function drawV(c){
+    const x = xV, w = wV, H = hV; x.clearRect(0, 0, w, H);
+    const vals = [vA, vB, c.uA, c.uB, 0], mx = Math.max(1, ...vals.map(Math.abs))*1.15;
+    const x0 = 46, x1 = w - 12, y1 = 12, y0 = H - 24, X = tt => x0 + tt/TT*(x1 - x0), Y = v => (y0 + y1)/2 - v/mx*(y0 - y1)/2;
+    x.strokeStyle = '#eef0f2'; x.lineWidth = 1; for (let v = -Math.floor(mx); v <= mx; v++) line(x, x0, Y(v), x1, Y(v));
+    x.strokeStyle = '#555'; line(x, x0, y1, x0, y0); line(x, x0, Y(0), x1, Y(0));
+    for (let v = -Math.floor(mx); v <= mx; v += (mx > 6 ? 2 : 1)) label(x, String(v), x0 - 6, Y(v) + 4, '#5b6470', 'right', '11px sans-serif');
+    label(x, 'v〔m/s〕', x0 + 4, y1 + 8, '#5b6470', 'left', '12px sans-serif'); label(x, 't〔s〕', x1, Y(0) + 16, '#5b6470', 'right', '12px sans-serif');
+    if (c.hit){ x.setLineDash([3, 3]); x.strokeStyle = '#aaa'; line(x, X(TC), y1, X(TC), y0); x.setLineDash([]); label(x, '衝突', X(TC), y0 + 16, '#888', 'center', '11px sans-serif'); }
+    const T = Math.min(t, TT), seg = (v0, v1, col, lw, dash) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.beginPath(); x.moveTo(X(0), Y(v0));
+      if (!c.hit || T <= TC) x.lineTo(X(T), Y(v0)); else { x.lineTo(X(TC), Y(v0)); x.lineTo(X(TC), Y(v1)); x.lineTo(X(T), Y(v1)); } x.stroke(); x.setLineDash([]); };
+    seg(c.vG, c.vG, '#0b7a5a', 2, [6, 4]); seg(vA, c.uA, '#c0392b', 3); seg(vB, c.uB, '#1f5fbf', 3);
+    label(x, 'A', X(T) + 4, Y(c.hit && T > TC ? c.uA : vA) - 4, '#c0392b', 'left', 'bold 12px KaTeX_Main, serif');
+    label(x, 'B', X(T) + 4, Y(c.hit && T > TC ? c.uB : vB) + 12, '#1f5fbf', 'left', 'bold 12px KaTeX_Main, serif');
+    label(x, '重心の速度', X(0.05), Y(c.vG) - 5, '#0b7a5a', 'left', '11px sans-serif');
+  }
+  function drawB(c){
+    const x = xB, w = wB, H = hB; x.clearRect(0, 0, w, H);
+    const half = w/2, pad = 10;
+    // 運動量
+    const pv = [[mA*vA, mB*vB], [mA*c.uA, mB*c.uB]], pm = Math.max(1, ...pv.flat().map(Math.abs), Math.abs(c.P))*1.1;
+    const panel = (ox, title, rows, mxv, unit, signed) => {
+      label(x, title, ox + pad, 16, '#1f2328', 'left', 'bold 13px sans-serif');
+      const bx0 = ox + 40, bw = half - 110, cx = signed ? bx0 + bw/2 : bx0, sc = (signed ? bw/2 : bw)/mxv;
+      x.strokeStyle = '#999'; x.lineWidth = 1; line(x, cx, 26, cx, H - 28);
+      rows.forEach((r, i) => { const y = 30 + i*25 + (i >= 2 ? 10 : 0);
+        if (r[0] === '') return;
+        label(x, r[0], ox + pad, y + 13, '#5b6470', 'left', '12px sans-serif');
+        let acc = 0; r[1].forEach(([v, col]) => { x.fillStyle = col; const a = cx + acc*sc, b = cx + (acc + v)*sc; x.fillRect(Math.min(a, b), y, Math.abs(b - a), 16); acc += v; });
+        label(x, `${acc.toFixed(2)} ${unit}`, ox + half - 8, y + 13, '#1f2328', 'right', 'bold 12px sans-serif'); }); };
+    panel(0, '運動量の和〔kg·m/s〕', [['前', [[mA*vA, '#c0392b'], [mB*vB, '#1f5fbf']]], ['後', [[mA*c.uA, '#c0392b'], [mB*c.uB, '#1f5fbf']]]], pm, '', true);
+    const km = Math.max(c.K0, 0.1)*1.1;
+    panel(half, '運動エネルギーの和〔J〕', [['前', [[0.5*mA*vA*vA, '#c0392b'], [0.5*mB*vB*vB, '#1f5fbf']]], ['後', [[0.5*mA*c.uA*c.uA, '#c0392b'], [0.5*mB*c.uB*c.uB, '#1f5fbf']]]], km, '', false);
+    // 失われた分
+    const loss = c.K0 - c.K1, sc = (half - 110)/km, bx = half + 40 + c.K1*sc;
+    if (c.hit && loss > 1e-3){ x.strokeStyle = '#e8590c'; x.setLineDash([4, 3]); x.lineWidth = 1.5; x.strokeRect(bx, 55, loss*sc, 16); x.setLineDash([]);
+      label(x, `失われた ${loss.toFixed(2)} J(熱・音など)`, half + pad, 112, '#e8590c', 'left', 'bold 12px sans-serif'); }
+    label(x, '■ A　', pad, H - 12, '#c0392b', 'left', 'bold 12px sans-serif'); label(x, '■ B', pad + 34, H - 12, '#1f5fbf', 'left', 'bold 12px sans-serif');
+    label(x, '左向きは負(運動量はベクトル)', pad + 70, H - 12, '#5b6470', 'left', '11px sans-serif');
+  }
+  function draw(){ if (!wT) return; const c = calc(); drawT(c); drawV(c); drawB(c); }
+  const f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function sync(){
+    mA = +$('smA').value; mB = +$('smB').value; vA = +$('svA').value; vB = +$('svB').value; e = +$('se').value;
+    $('vmA').textContent = mA + ' kg'; $('vmB').textContent = mB + ' kg'; $('vvA').textContent = f2(vA) + ' m/s'; $('vvB').textContent = f2(vB) + ' m/s'; $('ve').textContent = e.toFixed(2);
+    const c = calc();
+    $('eq').innerHTML = c.hit
+      ? `<p>衝突後：$u_{\\mathrm A}=${f2(c.uA)}$ m/s，$u_{\\mathrm B}=${f2(c.uB)}$ m/s</p>
+         <p>運動量：前 $${f2(c.P)}$ → 後 $${f2(mA*c.uA + mB*c.uB)}$ kg·m/s(保存)</p>
+         <p>運動エネルギー：前 $${c.K0.toFixed(2)}$ → 後 $${c.K1.toFixed(2)}$ J${e < 1 ? '(減る)' : '(保存)'}</p>
+         <p>重心の速度：$v_{\\mathrm G}=${f2(c.vG)}$ m/s(衝突の前後で同じ)</p>`
+      : '<p>B の速度が A 以上なので，A は B に追いつかない(衝突しない)。</p>';
+    draw();
+  }
+  ['smA','smB','svA','svB','se'].forEach(id => $(id).oninput = () => { t = 0; run = false; sync(); });
+  const PRE = {ex:{mA:1, mB:1, vA:3, vB:0, e:1}, st:{mA:1, mB:2, vA:3, vB:0, e:0}, hv:{mA:1, mB:5, vA:3, vB:0, e:0.8}};
+  document.querySelectorAll('#segP button').forEach(b => b.onclick = () => { const p = PRE[b.dataset.k];
+    $('smA').value = p.mA; $('smB').value = p.mB; $('svA').value = p.vA; $('svB').value = p.vB; $('se').value = p.e;
+    document.querySelectorAll('#segP button').forEach(bb => bb.classList.toggle('on', bb === b)); t = 0; run = true; sync(); });
+  $('bGo').onclick = () => { t = 0; run = true; };
+  $('bStep').onclick = () => { run = false; t = TC + 0.45; draw(); };
+  $('chG').onchange = () => { gFrame = $('chG').checked; draw(); };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (run){ t += dt; if (t >= TT){ t = TT; run = false; } draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cT.clientWidth !== wT && cT.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+
+  // ---- 確認問題 ----
+  const rnd = k => Math.floor(Math.random()*k);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'同じ質量の2球が弾性衝突($e=1$)。静止した B に A が速さ $v$ で当たると？', opts:['A が止まり B が $v$ で動く','2球とも $\\dfrac v2$ で動く','A がはね返る'], a:'A が止まり B が $v$ で動く', ex:'同じ質量の弾性衝突では速度が入れかわる。「同じ質量・弾性衝突」で確かめよう。'};
+    if (ty === 1) return {q:'衝突の前後で必ず保存されるのは？(外力なし)', opts:['運動量の和','運動エネルギーの和','両方'], a:'運動量の和', ex:'運動エネルギーが保存するのは $e=1$ のときだけ。'};
+    if (ty === 2) return {q:'$e=0$ の衝突のあと，2つの物体はどうなる？', opts:['くっついて同じ速度で動く','両方止まる','速度が入れかわる'], a:'くっついて同じ速度で動く', ex:'衝突後の相対速度が $0$。その速度は重心の速度 $v_{\\mathrm G}$。'};
+    if (ty === 3) return {q:'衝突の前後で重心の速度は？', opts:['変わらない','衝突後に小さくなる','衝突後に大きくなる'], a:'変わらない', ex:'$v_{\\mathrm G}=\\dfrac{(\\text{運動量の和})}{(\\text{質量の和})}$ で，運動量の和が保存するから。'};
+    if (ty === 4) return {q:'質量 $1$ kg の A が $4$ m/s で，静止した $3$ kg の B に当たってくっついた。衝突後の速さは？', opts:['$1$ m/s','$\\dfrac43$ m/s','$2$ m/s'], a:'$1$ m/s', ex:'$1\\times4=(1+3)u$ より $u=1$ m/s。'};
+    return {q:'A と B が衝突するとき，A が B から受ける力積と B が A から受ける力積は？', opts:['大きさが同じで逆向き','A の方が大きい','重い方が大きい'], a:'大きさが同じで逆向き', ex:'作用・反作用の法則。だから運動量の和が保存する。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
