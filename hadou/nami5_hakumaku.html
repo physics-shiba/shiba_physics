@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>薄膜の干渉(波動 光の干渉)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  #cF{border-radius:8px}
+  .seg{display:flex;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .sw{display:inline-block;width:46px;height:18px;border-radius:4px;border:1px solid #999;vertical-align:-4px}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>薄膜の干渉：シャボン玉が色づいて見えるわけ</h1>
+  <p>波動「光の干渉」2．薄膜の干渉：膜の<b>上の面</b>で反射した光と<b>下の面</b>で反射した光が重なる。光路差 $2nd\cos r$ と反射での位相のずれで，強め合うか弱め合うかが決まる</p>
+</header>
+<main>
+  <section class="card">
+    <h2>膜の断面(膜の厚さは拡大して描いている)</h2>
+    <canvas id="cF"></canvas>
+    <h2 style="margin-top:10px">反射光①と②の重なり</h2>
+    <canvas id="cW"></canvas>
+    <h2 style="margin-top:10px">膜の厚さ $d$ を変えると</h2>
+    <canvas id="cD"></canvas>
+    <p class="hint">上の帯：白色光(いろいろな色をふくむ光)を当てたときの反射光の色。下のグラフ：いまの波長 $\lambda$ の光の反射光の明るさ。▼がいまの厚さ。シャボン膜は上が薄く下が厚いので，この帯のような色の縞が見える。</p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="seg" id="segS"><button data-s="1" class="on">膜の下は空気(シャボン膜)</button><button data-s="1.5">膜の下はガラス($n=1.50$)</button></div>
+    <div class="btns"><button data-p="soap">シャボン膜の例</button><button data-p="ar">反射防止膜の例(レンズ)</button></div>
+    <div class="row"><label><span>膜の厚さ $d$</span><span class="val" id="vD"></span></label><input type="range" id="sD" min="0" max="1200" step="5" value="300"></div>
+    <div class="row"><label><span>膜の屈折率 $n$</span><span class="val" id="vN"></span></label><input type="range" id="sN" min="1.2" max="2" step="0.01" value="1.33"></div>
+    <div class="row"><label><span>光の波長 $\lambda$(真空中)</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="380" max="750" step="5" value="550"></div>
+    <div class="row"><label><span>入射角 $i$</span><span class="val" id="vI"></span></label><input type="range" id="sI" min="0" max="70" step="1" value="0"></div>
+    <table id="tbl"></table>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cF = $('cF'), cW = $('cW'), cD = $('cD'), xF = cF.getContext('2d'), xW = cW.getContext('2d'), xD = cD.getContext('2d');
+  let d = 300, n = 1.33, n2 = 1, lam = 550, inc = 0, w = 0, nOK = 0, nAll = 0, quiz = null;
+  const DMAX = 1200;
+
+  // ---- 色の計算(CIE 1931 の近似式 → sRGB) ----
+  const g = (x, m, s1, s2) => { const t = (x - m)/(x < m ? s1 : s2); return Math.exp(-0.5*t*t); };
+  const xyz = L => [1.056*g(L,599.8,37.9,31.0) + 0.362*g(L,442.0,16.0,26.7) - 0.065*g(L,501.1,20.4,26.2),
+                    0.821*g(L,568.8,46.9,40.5) + 0.286*g(L,530.9,16.3,31.1),
+                    1.217*g(L,437.0,11.8,36.0) + 0.681*g(L,459.0,26.0,13.8)];
+  const LS = []; for (let L = 380; L <= 780; L += 5) LS.push([L, xyz(L)]);
+  const YW = LS.reduce((a, e) => a + e[1][1], 0);
+  const gam = u => { u = Math.max(0, Math.min(1, u)); return Math.round(255*(u <= 0.0031308 ? 12.92*u : 1.055*Math.pow(u, 1/2.4) - 0.055)); };
+  function rgb(X, Y, Z){ return [gam(3.2406*X - 1.5372*Y - 0.4986*Z), gam(-0.9689*X + 1.8758*Y + 0.0415*Z), gam(0.0557*X - 0.2040*Y + 1.0570*Z)]; }
+  function lamColor(L){ const c = xyz(L), m = Math.max(...[3.2406*c[0]-1.5372*c[1]-0.4986*c[2], -0.9689*c[0]+1.8758*c[1]+0.0415*c[2], 0.0557*c[0]-0.2040*c[1]+1.0570*c[2]], 0.05);
+    const r = rgb(c[0]/m, c[1]/m, c[2]/m); return `rgb(${r[0]},${r[1]},${r[2]})`; }
+
+  // ---- 干渉の計算 ----
+  const cosr = () => Math.sqrt(1 - Math.pow(Math.sin(inc*Math.PI/180)/n, 2));
+  const shifts = () => [n > 1 ? 1 : 0, n2 > n ? 1 : 0];        // 上の面・下の面で π ずれるか
+  const opd = dd => 2*n*dd*cosr();                               // 光路差 2nd cos r
+  const delta = (dd, L) => { const s = shifts(); return 2*Math.PI*opd(dd)/L + Math.PI*(s[1] - s[0]); };   // ②の①に対する位相の遅れ
+  const bright = (dd, L) => (1 + Math.cos(delta(dd, L)))/2;
+  function whiteColor(dd){ let X = 0, Y = 0, Z = 0; for (const [L, c] of LS){ const b = bright(dd, L); X += b*c[0]; Y += b*c[1]; Z += b*c[2]; }
+    const k = 1.25/YW; return rgb(X*k, Y*k, Z*k); }
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1; w = cF.clientWidth;
+    [[cF, Math.round(Math.min(330, Math.max(250, w*0.46)))], [cW, 140], [cD, 150]].forEach(([cv, h]) => {
+      cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0); cv._h = h; });
+    redraw();
+  }
+  function arrowHead(c, x, y, ux, uy, col){ c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x - ux*10 - uy*5, y - uy*10 + ux*5); c.lineTo(x - ux*10 + uy*5, y - uy*10 - ux*5); c.closePath(); c.fill(); }
+  function ray(c, a, b, col, lw, head){ c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    if (head){ const L = Math.hypot(b[0]-a[0], b[1]-a[1]), ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L, mx = a[0] + (b[0]-a[0])*0.6, my = a[1] + (b[1]-a[1])*0.6; arrowHead(c, mx + ux*5, my + uy*5, ux, uy, col); } }
+
+  function drawFig(){
+    const c = xF, H = cF._h; c.clearRect(0, 0, w, H);
+    const yT = H*0.46, ft = H*0.25, yB = yT + ft, col = lamColor(lam);
+    c.fillStyle = '#1b2230'; c.fillRect(0, 0, w, yT);
+    c.fillStyle = 'rgba(150,200,255,0.28)'; c.fillRect(0, yT, w, ft); c.fillStyle = '#1b2230'; c.fillRect(0, yT, w, ft); c.fillStyle = 'rgba(120,180,255,0.22)'; c.fillRect(0, yT, w, ft);
+    c.fillStyle = n2 > 1 ? '#2c3a48' : '#1b2230'; c.fillRect(0, yB, w, H - yB);
+    c.strokeStyle = '#9fb3c8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, yT); c.lineTo(w, yT); c.moveTo(0, yB); c.lineTo(w, yB); c.stroke();
+    c.fillStyle = '#cfd8e3'; c.font = '13px sans-serif'; c.textAlign = 'left';
+    c.fillText('空気 (n = 1)', 8, 18); c.fillText(`膜 (n = ${n.toFixed(2)})`, 8, yT + ft/2 + 5);
+    c.fillText(n2 > 1 ? 'ガラス (n = 1.50)' : '空気 (n = 1)', 8, H - 10);
+    // 光線(i が小さいときは見やすいように少し斜めに描く)
+    const iv = Math.max(inc, 28)*Math.PI/180, rv = Math.asin(Math.sin(iv)/n), xA = w*0.36;
+    const A = [xA, yT], Bp = [xA + ft*Math.tan(rv), yB], C = [xA + 2*ft*Math.tan(rv), yT];
+    const Lr = Math.min(yT - 26, 150)/Math.cos(iv), u = [Math.sin(iv), -Math.cos(iv)];
+    const S = [A[0] - u[0]*Lr, A[1] + u[1]*Lr];
+    ray(c, S, A, col, 2.6, true);
+    ray(c, A, [A[0] + u[0]*Lr, A[1] + u[1]*Lr], col, 2.6, true);
+    c.save(); c.globalAlpha = 0.9; ray(c, A, Bp, col, 2.2, true); ray(c, Bp, C, col, 2.2, true); c.restore();
+    ray(c, C, [C[0] + u[0]*Lr, C[1] + u[1]*Lr], col, 2.6, true);
+    // 光路差の部分(膜の中 A→B→C)を強調
+    c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,230,120,0.9)'; c.lineWidth = 6; c.globalAlpha = 0.35; c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(Bp[0], Bp[1]); c.lineTo(C[0], C[1]); c.stroke(); c.globalAlpha = 1;
+    // C から ① へ下ろした垂線(波面)
+    const t = (C[0] - A[0])*u[0] + (C[1] - A[1])*u[1], D = [A[0] + u[0]*t, A[1] + u[1]*t];
+    c.strokeStyle = '#e8edf3'; c.setLineDash([4, 3]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(C[0], C[1]); c.lineTo(D[0], D[1]); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#e8edf3'; c.font = '12px sans-serif'; c.textAlign = 'left';
+    c.fillText('ここから先は同じ道のり', Math.max(D[0], C[0]) + 10, (C[1] + D[1])/2 - 4);
+    // 番号
+    c.font = 'bold 14px sans-serif'; c.fillStyle = col; c.textAlign = 'center';
+    const e1 = [A[0] + u[0]*Lr, A[1] + u[1]*Lr], e2 = [C[0] + u[0]*Lr, C[1] + u[1]*Lr];
+    c.fillText('①', e1[0] - 12, e1[1] + 14); c.fillText('②', e2[0] + 14, e2[1] + 14);
+    // 角度の表示
+    c.strokeStyle = '#cfd8e3'; c.setLineDash([2, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(A[0], yT - 60); c.lineTo(A[0], yB + 8); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#cfd8e3'; c.font = '12px sans-serif'; c.textAlign = 'right'; c.fillText('i', A[0] - 6, yT - 30);
+    c.textAlign = 'left'; c.fillText('r', A[0] + 4, yT + ft*0.75);
+    // 厚さ d
+    const xd = w - 26; c.strokeStyle = '#ffe48a'; c.fillStyle = '#ffe48a'; c.lineWidth = 1.3;
+    c.beginPath(); c.moveTo(xd, yT - 16); c.lineTo(xd, yT); c.moveTo(xd, yB + 16); c.lineTo(xd, yB); c.stroke();
+    arrowHead(c, xd, yT, 0, 1, '#ffe48a'); arrowHead(c, xd, yB, 0, -1, '#ffe48a');
+    c.font = '14px sans-serif'; c.textAlign = 'right'; c.fillText('d', xd - 6, yT + ft/2 + 5);
+    // 反射での位相のずれ
+    const s = shifts();
+    c.font = 'bold 12px sans-serif'; c.textAlign = 'left';
+    c.textAlign = 'right'; c.fillStyle = s[0] ? '#ff9b8a' : '#9be3b8'; c.fillText(s[0] ? '上の面：π ずれる(屈折率 小→大)' : '上の面：ずれない', A[0] - 14, yT - 8); c.textAlign = 'left';
+    c.fillStyle = s[1] ? '#ff9b8a' : '#9be3b8'; c.fillText(s[1] ? '下の面：π ずれる(屈折率 小→大)' : '下の面：ずれない(屈折率 大→小)', Bp[0] + 12, yB + 16);
+    if (inc < 28){ c.fillStyle = '#9fb3c8'; c.font = '11px sans-serif'; c.textAlign = 'left'; c.textAlign = 'right'; c.fillText(inc === 0 ? '(垂直に入射。見やすいように斜めに描いている)' : '(見やすいように斜めに描いている)', w - 8, 18); }
+  }
+
+  let ph = 0;
+  function drawWave(){
+    const c = xW, H = cW._h; c.clearRect(0, 0, w, H);
+    const rows = [H*0.16, H*0.42, H*0.73], A = H*0.09, x0 = 64, k = 2*Math.PI/ Math.max(60, (w - x0)/3), dl = delta(d, lam);
+    const names = [['反射光①', '#1f5fbf'], ['反射光②', '#c0392b'], ['合成', '#6a3fc4']];
+    names.forEach(([nm, cl], j) => { c.fillStyle = cl; c.font = 'bold 12px sans-serif'; c.textAlign = 'left'; c.fillText(nm, 4, rows[j] + 4);
+      c.strokeStyle = '#e1e4e8'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, rows[j]); c.lineTo(w - 4, rows[j]); c.stroke(); });
+    const f = [x => Math.sin(k*x - ph), x => Math.sin(k*x - ph - dl), x => Math.sin(k*x - ph) + Math.sin(k*x - ph - dl)];
+    f.forEach((fn, j) => { c.strokeStyle = names[j][1]; c.lineWidth = 2.2; c.beginPath();
+      for (let X = x0; X <= w - 4; X += 2){ const Y = rows[j] - A*(j === 2 ? 0.8 : 1)*fn(X - x0); if (X === x0) c.moveTo(X, Y); else c.lineTo(X, Y); } c.stroke(); });
+  }
+  let strip = null;
+  function drawD(){
+    const c = xD, H = cD._h, x0 = 30, x1 = w - 12, sh = 34, gy0 = sh + 18, gy1 = H - 20;
+    c.clearRect(0, 0, w, H);
+    const X = dd => x0 + (x1 - x0)*dd/DMAX;
+    for (let px = x0; px < x1; px++){ const dd = (px - x0)/(x1 - x0)*DMAX, col = whiteColor(dd); c.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; c.fillRect(px, 0, 1.5, sh); }
+    c.strokeStyle = '#888'; c.lineWidth = 1; c.strokeRect(x0, 0, x1 - x0, sh);
+    c.strokeStyle = '#c9ced4'; c.beginPath(); c.moveTo(x0, gy1); c.lineTo(x1, gy1); c.moveTo(x0, gy0); c.lineTo(x0, gy1); c.stroke();
+    c.strokeStyle = lamColor(lam); c.lineWidth = 2; c.beginPath();
+    for (let px = x0; px <= x1; px++){ const dd = (px - x0)/(x1 - x0)*DMAX, Y = gy1 - (gy1 - gy0 - 4)*bright(dd, lam); if (px === x0) c.moveTo(px, Y); else c.lineTo(px, Y); }
+    c.stroke(); c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center';
+    for (let dd = 0; dd <= DMAX; dd += 200) c.fillText(String(dd), X(dd), H - 6);
+    c.textAlign = 'right'; c.font = '11px KaTeX_Main, sans-serif'; c.fillText('膜の厚さ d〔nm〕', x1, gy0 - 4); c.font = '11px sans-serif';
+    c.save(); c.translate(12, (gy0 + gy1)/2); c.rotate(-Math.PI/2); c.textAlign = 'center'; c.fillText('明るさ', 0, 0); c.restore();
+    const xm = X(d); c.fillStyle = '#1f2328'; c.beginPath(); c.moveTo(xm, sh + 2); c.lineTo(xm - 6, sh + 12); c.lineTo(xm + 6, sh + 12); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(31,35,40,0.5)'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(xm, sh + 12); c.lineTo(xm, gy1); c.stroke(); c.setLineDash([]);
+  }
+  function table(){
+    const s = shifts(), o = opd(d), b = bright(d, lam), cw = whiteColor(d), r = Math.asin(Math.sin(inc*Math.PI/180)/n)*180/Math.PI;
+    const ns = s[0] + s[1], judge = b > 0.9 ? '<span class="g">強め合う(明るい)</span>' : (b < 0.1 ? '<span class="r">弱め合う(暗い)</span>' : '中間');
+    $('tbl').innerHTML = `<tr><td>膜の中の波長 $\\dfrac{\\lambda}{n}$</td><td class="n">${(lam/n).toFixed(0)} nm</td></tr>
+      <tr><td>屈折角 $r$</td><td class="n">${r.toFixed(1)}°</td></tr>
+      <tr><td>光路差 $2nd\\cos r$</td><td class="n">${o.toFixed(0)} nm</td></tr>
+      <tr><td>光路差 ÷ $\\lambda$</td><td class="n">${(o/lam).toFixed(2)}</td></tr>
+      <tr><td>反射で $\\pi$ ずれる回数(①と②の合計)</td><td class="n">${ns} 回${ns === 1 ? '(条件が逆になる)' : ''}</td></tr>
+      <tr><td>波長 $\\lambda$ の光の反射光</td><td class="n">${judge}</td></tr>
+      <tr><td>白色光を当てたときの反射光の色</td><td class="n"><span class="sw" style="background:rgb(${cw[0]},${cw[1]},${cw[2]})"></span></td></tr>`;
+    const one = ns === 1;
+    $('why').innerHTML = `<p>①は上の面で反射，②は膜の中を往復してから出てくる。②は①より <b>光路差 $2nd\\cos r$</b> だけ長い道のりを進む(垂直なら $2nd$)。</p>
+      <p>反射での位相のずれ：屈折率の<b>小さい側から大きい側</b>へ当たって反射すると $\\pi$ ずれる(固定端反射)。いまは①と②で ${ns} 回 → ${one ? 'ずれの差が $\\pi$ なので<b>条件が逆</b>になる' : 'ずれの差がないので<b>そのままの条件</b>'}。</p>
+      <p>強め合う条件：$2nd\\cos r=${one ? '\\left(m+\\dfrac12\\right)\\lambda' : 'm\\lambda'}$，弱め合う条件：$2nd\\cos r=${one ? 'm\\lambda' : '\\left(m+\\dfrac12\\right)\\lambda'}$ $(m=0,1,2,\\dots)$</p>`;
+  }
+  function redraw(){ drawFig(); drawD(); table(); }
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; ph += dt*3; drawWave(); requestAnimationFrame(loop); }
+
+  const sD = $('sD'), sN = $('sN'), sL = $('sL'), sI = $('sI');
+  function sync(){ $('vD').textContent = d + ' nm'; $('vN').textContent = n.toFixed(2); $('vL').textContent = lam + ' nm'; $('vI').textContent = inc + '°';
+    sD.value = d; sN.value = n; sL.value = lam; sI.value = inc;
+    document.querySelectorAll('#segS button').forEach(b => b.classList.toggle('on', +b.dataset.s === n2)); redraw(); }
+  sD.oninput = () => { d = +sD.value; sync(); }; sN.oninput = () => { n = +sN.value; sync(); };
+  sL.oninput = () => { lam = +sL.value; sync(); }; sI.oninput = () => { inc = +sI.value; sync(); };
+  document.querySelectorAll('#segS button').forEach(b => b.onclick = () => { n2 = +b.dataset.s; sync(); });
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    if (b.dataset.p === 'soap'){ n = 1.33; n2 = 1; d = 300; lam = 550; inc = 0; } else { n = 1.38; n2 = 1.5; d = 100; lam = 550; inc = 0; } sync(); });
+  window.addEventListener('resize', () => { if (cF.clientWidth !== w && cF.clientWidth > 0) resize(); });
+  resize(); sync(); requestAnimationFrame(loop);
+  if (document.fonts) document.fonts.ready.then(() => setTimeout(redraw, 50));   // TeX の字体が読みこまれたら描き直す
+
+  // 確認問題
+  const rnd = n => Math.floor(Math.random()*n);
+  const C2 = ['$2nd=m\\lambda$', '$2nd=\\left(m+\\dfrac12\\right)\\lambda$', '$nd=m\\lambda$', '$nd=\\left(m+\\dfrac12\\right)\\lambda$'];
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'空気中のシャボン膜(屈折率 $n$，厚さ $d$)に垂直に光を当てる。反射光が<b>強め合う</b>条件は？', opts:C2, a:C2[1],
+      ex:'上の面(空気→膜)の反射だけ $\\pi$ ずれる。ずれの差が $\\pi$ なので条件が逆になり，強め合うのは $2nd=\\left(m+\\dfrac12\\right)\\lambda$。「シャボン膜の例」で確かめよう。'};
+    if (ty === 1) return {q:'ガラス($n=1.50$)の上の膜(屈折率 $n=1.38$，厚さ $d$)に垂直に光を当てる。反射光が<b>強め合う</b>条件は？', opts:C2, a:C2[0],
+      ex:'上の面も下の面も「小→大」の反射で，どちらも $\\pi$ ずれる。ずれの差がないので，強め合うのは $2nd=m\\lambda$。'};
+    if (ty === 2) return {q:'屈折率 $n$ の膜の中では，光の波長は真空中の波長 $\\lambda$ の何倍？', opts:['$n$ 倍','$\\dfrac1n$ 倍','$n^2$ 倍','変わらない'], a:'$\\dfrac1n$ 倍',
+      ex:'振動数は変わらず，速さが $\\dfrac1n$ 倍になるので，波長も $\\dfrac{\\lambda}{n}$。だから膜の中の距離 $d$ は光路 $nd$ として数える。'};
+    if (ty === 3) return {q:'シャボン膜がとても薄くなる($d\\to0$)と，反射光はどう見える？', opts:['明るい','暗い(黒く見える)'], a:'暗い(黒く見える)',
+      ex:'光路差は0でも，反射での位相のずれの差が $\\pi$ なので①と②は打ち消し合い，黒く見える。割れる直前のシャボン玉の上の部分が黒いのはこのため。グラフの $d=0$ で確かめよう。'};
+    if (ty === 4) return {q:'入射角 $i$ を大きくする(ななめから見る)と，光路差 $2nd\\cos r$ は？', opts:['大きくなる','小さくなる','変わらない'], a:'小さくなる',
+      ex:'$i$ が大きいと屈折角 $r$ も大きく，$\\cos r$ が小さくなるので光路差は小さくなる。見る角度で色が変わる理由。'};
+    return {q:'ガラス($n=1.50$)のレンズに屈折率 $1.38$ の膜をつけて，波長 $\\lambda$ の反射光を弱め合わせたい(反射防止膜)。いちばん薄い膜の厚さは？', opts:['$\\dfrac{\\lambda}{4\\times1.38}$','$\\dfrac{\\lambda}{2\\times1.38}$','$\\dfrac{\\lambda}{4}$','$\\dfrac{\\lambda}{2}$'], a:'$\\dfrac{\\lambda}{4\\times1.38}$',
+      ex:'どちらの面でも $\\pi$ ずれるので，弱め合う条件は $2nd=\\left(m+\\dfrac12\\right)\\lambda$。$m=0$ で $d=\\dfrac{\\lambda}{4n}$($\\lambda=550$ nm なら約 100 nm)。「反射防止膜の例」で確かめよう。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
