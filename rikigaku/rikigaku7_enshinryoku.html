@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>遠心力とコリオリの力(力学 円運動と慣性力)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  .views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:560px){ .views{grid-template-columns:1fr} }
+  .views h3{font-size:.92rem;margin:0 0 2px;text-align:center}
+  canvas{display:block;width:100%;background:#fbfcfd;border:1px solid #e3e6e9;border-radius:8px}
+  .seg{display:flex;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns button.act{background:#c0392b;color:#fff;border-color:#c0392b}
+  .btns button:disabled{opacity:.45;cursor:default}
+  .chk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;margin:4px 0}
+  .chk input{width:18px;height:18px;vertical-align:-3px}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700} .b{color:#1f5fbf;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>遠心力とコリオリの力：回る観測者から見ると</h1>
+  <p>力学「円運動と慣性力」2．遠心力：同じ運動を，<b>外で止まっている人</b>と<b>円盤といっしょに回る人</b>が見ると，見え方も考える力もちがう</p>
+</header>
+<main>
+  <section class="card">
+    <h2>回る円盤の上の小球(上から見た図。円盤は反時計回り)</h2>
+    <div class="views">
+      <div><h3>外で止まっている人から見た図</h3><canvas id="cA"></canvas></div>
+      <div><h3>円盤といっしょに回る人から見た図</h3><canvas id="cB"></canvas></div>
+    </div>
+    <p class="hint"><span class="b">青い矢印</span>：糸が引く力(張力)，<span class="r">赤い矢印</span>：遠心力(回る人だけが考える見かけの力)，<span class="g">緑の矢印</span>：速度。点線は小球の通った道すじ。</p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="seg" id="segM"><button data-m="str" class="on">糸でつないで回す</button><button data-m="thr">中心から投げる</button></div>
+    <div class="btns"><button id="bAct" class="act">糸を切る</button><button id="bReset">最初から</button><button id="bPlay" class="main">一時停止</button></div>
+    <div class="chk">
+      <label><input type="checkbox" id="kF" checked> 力の矢印</label>
+      <label><input type="checkbox" id="kV" checked> 速度の矢印</label>
+      <label><input type="checkbox" id="kSlow"> スローモーション</label>
+    </div>
+    <div class="row"><label><span>角速度 $\omega$</span><span class="val" id="vW"></span></label><input type="range" id="sW" min="0.4" max="2.5" step="0.1" value="1.2"></div>
+    <div class="row" id="rowR"><label><span>糸の長さ(半径) $r$</span><span class="val" id="vR"></span></label><input type="range" id="sR" min="0.3" max="0.9" step="0.05" value="0.6"></div>
+    <p class="hint">円盤の半径は 1.0 m，小球の質量 $m$ は 0.20 kg。円盤の面はなめらか(摩擦なし)。</p>
+    <table id="tbl"></table>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cA = $('cA'), cB = $('cB'), xA = cA.getContext('2d'), xB = cB.getContext('2d');
+  const RD = 1.0, M = 0.20, U = 0.5, VIEW = 1.32, PB = 2.2;   // PB：糸の小球の円盤上の向き       // 円盤の半径，質量，投げる速さ(m/s)，表示の範囲
+  let mode = 'str', om = 1.2, r = 0.6, t = 0, th = 0, playing = true, w = 0, s = 1;
+  let free = false, done = false, p = [0, 0], v = [0, 0], trA = [], trB = [];
+  let nOK = 0, nAll = 0, quiz = null;
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1; w = cA.clientWidth; s = (w/2 - 6)/VIEW;
+    for (const cv of [cA, cB]){ cv.width = w*dpr; cv.height = w*dpr; cv.style.height = w + 'px'; cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0); }
+  }
+  const rot = (q, a) => [q[0]*Math.cos(a) - q[1]*Math.sin(a), q[0]*Math.sin(a) + q[1]*Math.cos(a)];
+  const X = q => w/2 + q[0]*s, Y = q => w/2 - q[1]*s;
+
+  function reset(){
+    t = 0; th = 0; free = false; done = false; trA = []; trB = [];
+    if (mode === 'str'){ p = rot([r, 0], PB); v = [-p[1]*om, p[0]*om]; } else { p = [0, 0]; v = [0, 0]; }
+    $('bAct').disabled = false; $('bAct').textContent = mode === 'str' ? '糸を切る' : '投げる';
+    table(); why();
+  }
+  function act(){
+    if (free) return; free = true; $('bAct').disabled = true;
+    if (mode === 'str'){ v = [-p[1]*om, p[0]*om]; }        // 切った瞬間の速度(接線方向)
+    else { const d = [Math.cos(th), Math.sin(th)]; v = [U*d[0], U*d[1]]; p = [0, 0]; }  // 印 A に向けて投げる
+    trA = [p.slice()]; trB = [rot(p, -th)];
+    why();
+  }
+  function step(dt){
+    if (done) return;
+    t += dt; th += om*dt;
+    if (!free){
+      if (mode === 'str'){ p = rot([r, 0], th + PB); v = [-p[1]*om, p[0]*om]; }
+      return;
+    }
+    p = [p[0] + v[0]*dt, p[1] + v[1]*dt];
+    trA.push(p.slice()); trB.push(rot(p, -th));
+    if (Math.hypot(p[0], p[1]) > 1.15) done = true;
+  }
+
+  function arrow(c, q, d, col, lw, lab, lpos){
+    const x1 = X(q), y1 = Y(q), x2 = x1 + d[0]*s, y2 = y1 - d[1]*s, L = Math.hypot(x2 - x1, y2 - y1);
+    if (L < 4) return;
+    const ux = (x2 - x1)/L, uy = (y2 - y1)/L;
+    c.strokeStyle = c.fillStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - ux*6, y2 - uy*6); c.stroke();
+    c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - ux*11 - uy*5, y2 - uy*11 + ux*5); c.lineTo(x2 - ux*11 + uy*5, y2 - uy*11 - ux*5); c.closePath(); c.fill();
+    if (lab){ c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      let lx, ly; if (lpos === 'side'){ const sx = -uy, sy = ux, k = sy > 0 || (sy === 0 && sx > 0) ? 1 : -1; lx = (x1 + x2)/2 + k*sx*14; ly = (y1 + y2)/2 + k*sy*14; }
+      else { lx = x2 + ux*(lpos || 16); ly = y2 + uy*(lpos || 16); }
+      c.fillText(lab, lx, ly); c.textBaseline = 'alphabetic'; }
+  }
+  function disk(c, a){
+    c.fillStyle = '#eef3f8'; c.strokeStyle = '#7c8a99'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(w/2, w/2, RD*s, 0, 2*Math.PI); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(124,138,153,0.35)'; c.lineWidth = 1;
+    for (let k = 0; k < 6; k++){ const e = rot([RD, 0], a + k*Math.PI/3); c.beginPath(); c.moveTo(w/2, w/2); c.lineTo(X(e), Y(e)); c.stroke(); }
+    // 円盤の印 A(投げる目標)
+    const m = rot([RD, 0], a);
+    c.fillStyle = '#e0a020'; c.beginPath(); c.arc(X(m), Y(m), 6, 0, 2*Math.PI); c.fill();
+    c.fillStyle = '#8a5a00'; c.font = 'bold 13px KaTeX_Main, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const ml = rot([RD + 0.12, 0], a); c.fillText('A', X(ml), Y(ml)); c.textBaseline = 'alphabetic';
+    // 回る向き
+    c.strokeStyle = '#7c8a99'; c.lineWidth = 1.4; c.beginPath();
+    const a0 = a + 0.45, a1 = a + 1.05, Rr = (RD + 0.1)*s; c.arc(w/2, w/2, Rr, -a1, -a0, false); c.stroke();
+    { const e = [Math.cos(a1)*Rr, Math.sin(a1)*Rr], d = [-Math.sin(a1), Math.cos(a1)], ex = w/2 + e[0], ey = w/2 - e[1], nx = Math.cos(a1), ny = -Math.sin(a1);
+      c.fillStyle = '#7c8a99'; c.beginPath(); c.moveTo(ex + d[0]*8, ey - d[1]*8); c.lineTo(ex + nx*4, ey + ny*4); c.lineTo(ex - nx*4, ey - ny*4); c.closePath(); c.fill(); }
+    // 中心の観測者
+    c.fillStyle = '#3a3f45'; c.beginPath(); c.arc(w/2, w/2, 5, 0, 2*Math.PI); c.fill();
+  }
+  function trail(c, tr){
+    if (tr.length < 2) return; c.strokeStyle = 'rgba(60,60,60,0.65)'; c.lineWidth = 1.5; c.setLineDash([4,3]); c.beginPath();
+    tr.forEach((q, i) => i ? c.lineTo(X(q), Y(q)) : c.moveTo(X(q), Y(q))); c.stroke(); c.setLineDash([]);
+  }
+  function ball(c, q){ c.fillStyle = '#d9534f'; c.strokeStyle = '#7a1f1c'; c.lineWidth = 1.2; c.beginPath(); c.arc(X(q), Y(q), 8, 0, 2*Math.PI); c.fill(); c.stroke(); }
+
+  function draw(){
+    const F = $('kF').checked, V = $('kV').checked, fs = 0.32;    // 矢印の長さの目安
+    // ---- 外で止まっている人(慣性系) ----
+    let c = xA; c.clearRect(0, 0, w, w); disk(c, th);
+    if (mode === 'str' && !free){ c.strokeStyle = 'rgba(90,96,104,0.35)'; c.setLineDash([3,4]); c.beginPath(); c.arc(w/2, w/2, r*s, 0, 2*Math.PI); c.stroke(); c.setLineDash([]); }
+    trail(c, trA);
+    if (mode === 'str' && !free){ c.strokeStyle = '#3a3f45'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(w/2, w/2); c.lineTo(X(p), Y(p)); c.stroke(); }
+    if (!(mode === 'thr' && !free)) ball(c, p);
+    if (mode === 'str' && !free && F){ const u = [-p[0]/r, -p[1]/r]; arrow(c, p, [u[0]*fs, u[1]*fs], '#1f5fbf', 2.6, '張力', 'side'); }
+    if (V && (free || mode === 'str')){ const sp = Math.hypot(v[0], v[1]); if (sp > 0) arrow(c, p, [v[0]/sp*0.3*Math.min(1, sp/0.4 + 0.4), v[1]/sp*0.3*Math.min(1, sp/0.4 + 0.4)], '#0b7a5a', 2.2, 'v', 12); }
+    note(c, mode === 'str' && !free ? '張力が向心力になって円運動' : (free ? (done ? '力がはたらかないので まっすぐ進んだ' : '力がはたらかない → 等速直線運動') : ''));
+    // ---- 円盤といっしょに回る人(回転座標系) ----
+    c = xB; c.clearRect(0, 0, w, w); disk(c, 0);
+    trail(c, trB);
+    const q = rot(p, -th);
+    if (mode === 'str' && !free){
+      c.strokeStyle = '#3a3f45'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(w/2, w/2); c.lineTo(X(q), Y(q)); c.stroke(); ball(c, q);
+      if (F){ const u = [q[0]/r, q[1]/r]; arrow(c, q, [-u[0]*fs, -u[1]*fs], '#1f5fbf', 2.6, '張力', 'side'); arrow(c, q, [u[0]*fs, u[1]*fs], '#c0392b', 2.6, '遠心力', 26); }
+      note(c, '止まって見える：張力と遠心力がつりあう');
+    } else if (free || mode === 'str'){
+      ball(c, q);
+      const rr = Math.hypot(q[0], q[1]);
+      if (F && rr > 0.02 && !done){ arrow(c, q, [q[0]/rr*fs*Math.min(1.4, rr/0.6), q[1]/rr*fs*Math.min(1.4, rr/0.6)], '#c0392b', 2.4, '遠心力', 26); }
+      if (V && !done){ const vr = [v[0] + om*p[1], v[1] - om*p[0]], vq = rot(vr, -th), sp = Math.hypot(vq[0], vq[1]);
+        if (sp > 0.01) arrow(c, q, [vq[0]/sp*0.3, vq[1]/sp*0.3], '#0b7a5a', 2.2, 'v', 12); }
+      note(c, mode === 'thr' ? '回転と逆向きに曲がって A をはずれる(コリオリの力)' : '外へ飛び出しながら，回転と逆向きに曲がる');
+    } else note(c, '「投げる」を押すと，中心から印 A に向けて投げる');
+  }
+  function note(c, txt){ if (!txt) return; c.fillStyle = '#3a3f45'; c.font = '12px KaTeX_Main, sans-serif'; c.textAlign = 'center'; c.fillText(txt, w/2, w - 8); }
+
+  function table(){
+    const v0 = r*om, a = r*om*om, f = M*a;
+    $('tbl').innerHTML = mode === 'str'
+      ? `<tr><td>速さ $v=r\\omega$</td><td class="n">${v0.toFixed(2)} m/s</td></tr>
+         <tr><td>周期 $T=\\dfrac{2\\pi}{\\omega}$</td><td class="n">${(2*Math.PI/om).toFixed(2)} s</td></tr>
+         <tr><td>向心加速度 $r\\omega^2=\\dfrac{v^2}{r}$</td><td class="n">${a.toFixed(3)} m/s²</td></tr>
+         <tr><td>張力 $S=mr\\omega^2$(外の人：向心力)</td><td class="n">${f.toFixed(3)} N</td></tr>
+         <tr><td>遠心力 $mr\\omega^2$(回る人だけが考える)</td><td class="n">${f.toFixed(3)} N</td></tr>`
+      : `<tr><td>投げる速さ(円盤から見て A の向き)</td><td class="n">${U.toFixed(2)} m/s</td></tr>
+         <tr><td>円盤のふちまでの時間 $\\dfrac{1.0}{${U.toFixed(2)}}$</td><td class="n">${(RD/U).toFixed(2)} s</td></tr>
+         <tr><td>その間に円盤が回る角度 $\\omega t$</td><td class="n">${(om*RD/U*180/Math.PI).toFixed(0)}°</td></tr>`;
+  }
+  function why(){
+    $('why').innerHTML = mode === 'str'
+      ? '<p><b>外で止まっている人</b>：小球は円運動をしているので，中心向きの加速度 $r\\omega^2$ をもつ。運動方程式 $m\\cdot r\\omega^2=S$。張力 $S$ が<b>向心力</b>。</p>'
+        + '<p><b>いっしょに回る人</b>：小球は止まって見える。自分が中心向きに加速しているので，加速度と<b>逆向き(中心から外向き)</b>に慣性力 $mr\\omega^2$ を考えると，力のつりあい $S=mr\\omega^2$ で説明できる。これが<b>遠心力</b>。</p>'
+        + '<p><b>糸を切ると</b>：外の人には，切った瞬間の速度の向き(<b>円の接線方向</b>)にまっすぐ進む(中心から外へまっすぐではない)。回る人には，遠心力で外へ飛び出しながら曲がって見える。</p>'
+      : '<p><b>外で止まっている人</b>：なめらかな面なので小球に水平な力ははたらかず，投げた向きにまっすぐ進む。その間に円盤が回るので，印 A は先へ行ってしまう。</p>'
+        + '<p><b>いっしょに回る人</b>：小球は回転に<b>遅れる向き</b>(回転と逆向き)に曲がって A をはずれる。この曲がりを説明する見かけの力が<b>コリオリの力</b>(高校の範囲外)。</p>';
+  }
+
+  let last = performance.now();
+  function loop(now){ let dt = Math.min(0.05, (now - last)/1000); last = now; if ($('kSlow').checked) dt *= 0.35;
+    if (playing){ const n = 4; for (let i = 0; i < n; i++) step(dt/n); }
+    draw(); requestAnimationFrame(loop); }
+
+  $('bAct').onclick = act; $('bReset').onclick = reset;
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  document.querySelectorAll('#segM button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#segM button').forEach(bb => bb.classList.toggle('on', bb === b));
+    mode = b.dataset.m; $('rowR').style.display = mode === 'str' ? '' : 'none'; reset(); });
+  const sW = $('sW'), sR = $('sR');
+  sW.oninput = () => { om = +sW.value; $('vW').textContent = om.toFixed(1) + ' rad/s'; if (!free) reset(); else table(); };
+  sR.oninput = () => { r = +sR.value; $('vR').textContent = r.toFixed(2) + ' m'; reset(); };
+  window.addEventListener('resize', () => { if (cA.clientWidth !== w && cA.clientWidth > 0) resize(); });
+  $('vW').textContent = om.toFixed(1) + ' rad/s'; $('vR').textContent = r.toFixed(2) + ' m';
+  resize(); reset(); requestAnimationFrame(loop);
+
+  // 確認問題
+  const rnd = n => Math.floor(Math.random()*n);
+  const BAI = ['$\\dfrac12$ 倍', '2 倍', '4 倍', '9 倍'];
+  function makeQ(){
+    const ty = rnd(5);
+    if (ty === 0){ const k = rnd(2) ? 2 : 3;
+      return {q:`半径 $r$ を変えずに角速度 $\\omega$ を ${k} 倍にすると，遠心力は何倍？`, opts:BAI, a: k === 2 ? '4 倍' : '9 倍', ex:`遠心力 $mr\\omega^2$ は $\\omega^2$ に比例するので $${k}^2=${k*k}$ 倍。`}; }
+    if (ty === 1){ const same = rnd(2);
+      return same ? {q:'角速度 $\\omega$ を変えずに半径 $r$ を2倍にすると，遠心力は何倍？', opts:BAI, a:'2 倍', ex:'$mr\\omega^2$ は $r$ に比例するので2倍。'}
+                  : {q:'速さ $v$ を変えずに半径 $r$ を2倍にすると，遠心力は何倍？', opts:BAI, a:'$\\dfrac12$ 倍', ex:'$m\\dfrac{v^2}{r}$ は $v$ が同じなら $r$ に反比例するので $\\dfrac12$ 倍。どの量を一定にするかで答えが変わる。'}; }
+    if (ty === 2) return {q:'円盤といっしょに回る人が考える遠心力の向きは？', opts:['中心向き','中心から外向き','速度の向き','速度と逆向き'], a:'中心から外向き',
+      ex:'回る人は中心向きに加速しているので，慣性力は加速度と逆向き＝<b>中心から外向き</b>。'};
+    if (ty === 3) return {q:'円運動している小球の糸を切ると，外で止まっている人には小球はどう進んで見える？', opts:['中心から外へまっすぐ','円の接線方向にまっすぐ','円をえがき続ける','中心へ向かう'], a:'円の接線方向にまっすぐ',
+      ex:'切ったあとは水平な力がないので，切った瞬間の速度(接線方向)のまま<b>等速直線運動</b>。「糸を切る」で確かめよう。'};
+    return {q:'遠心力を考えるのはだれ？', opts:['外で止まっている人','円盤といっしょに回る人','どちらも考える','どちらも考えない'], a:'円盤といっしょに回る人',
+      ex:'遠心力は回る(加速している)観測者が考える<b>見かけの力(慣性力)</b>。外で止まっている人は考えない(張力を向心力として運動方程式を立てる)。'};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
