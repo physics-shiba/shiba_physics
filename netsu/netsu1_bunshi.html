@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>気体の分子運動論(熱 気体)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; --m:#3b6fd8; --hi:#c0392b; --wall:#d0661a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .chk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;margin:4px 0}
+  .chk input{width:18px;height:18px;vertical-align:-3px}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  table{border-collapse:collapse;width:100%;font-size:.95rem;margin-top:6px}
+  td{padding:4px 6px;border-bottom:1px solid #eceee9}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 20%;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .cm{color:var(--m);font-weight:700} .ch{color:var(--hi);font-weight:700} .cw{color:var(--wall);font-weight:700}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>気体の分子運動論：分子の衝突から圧力へ</h1>
+  <p>熱「気体の分子運動論」：たくさんの分子が壁 $S$ に当たるときの力積を平均すると圧力 $p=\dfrac{Nm\overline{v^2}}{3V}$ になる(スローモーションで表示)</p>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>容器の中の分子(横から見た図。右の壁が $S$)</h2>
+      <canvas id="cv"></canvas>
+      <p class="hint"><span class="ch">赤い分子</span>を1つ選んで動きを追う。壁 $S$ に分子が当たると壁が光る。分子どうしの衝突は考えない(理想気体)。</p>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>壁 $S$ が受ける圧力(時間 $t$ を横軸に)</h2>
+      <canvas id="cg"></canvas>
+      <p class="hint"><span class="cw">オレンジ</span>：分子が壁 $S$ に与えた力積から求めた圧力(5秒間の平均)。<span class="cm">青い点線</span>：$p=\dfrac{Nm\overline{v^2}}{3V}$ の値。1回1回の衝突はばらばらでも，平均するとほぼ一定になる。</p>
+    </div>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button id="bPlay" class="main">一時停止</button><button id="bReset">分子をまき直す</button></div>
+    <div class="chk"><label><input type="checkbox" id="kTr" checked> 赤い分子の軌跡</label><label><input type="checkbox" id="kV"> 赤い分子の速度の矢印</label></div>
+    <div class="row"><label><span>温度 $T$</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="100" max="900" step="50" value="300"></div>
+    <div class="row"><label><span>分子の数 $N$</span><span class="val" id="vN"></span></label><input type="range" id="sN" min="20" max="300" step="10" value="150"></div>
+    <div class="row"><label><span>容器の長さ $L$(体積 $V=SL$)</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="0.5" max="1.6" step="0.05" value="1.5"></div>
+    <p class="hint">長さや圧力は表示上の単位(分子の質量 $m=1$，壁 $S$ は 1×1 の正方形)。</p>
+    <table id="tbl"></table>
+    <div class="why">
+      <p>① 速度の $x$ 成分 $v_x$ の分子が壁 $S$ ではね返ると，運動量は $mv_x\to -mv_x$。分子は壁から力積 $-2mv_x$ を受け，<b>壁は分子から $2mv_x$ を受ける</b>(作用反作用)。</p>
+      <p>② 往復の距離は $2L$ なので，時間 $t$ の間にこの分子が壁 $S$ に当たる回数は $\dfrac{v_xt}{2L}$。壁が受ける力積は $2mv_x\times\dfrac{v_xt}{2L}=\dfrac{mv_x^{\,2}}{L}t$。</p>
+      <p>③ $N$ 個で平均すると $\overline{F}t=\dfrac{Nm\overline{v_x^{\,2}}}{L}t$。向きにかたよりがないので $\overline{v_x^{\,2}}=\dfrac{\overline{v^2}}{3}$。面積 $S$ でわって $p=\dfrac{Nm\overline{v^2}}{3SL}=\dfrac{Nm\overline{v^2}}{3V}$。</p>
+      <p>④ 状態方程式 $pV=nRT$ とくらべると $\dfrac12m\overline{v^2}=\dfrac32kT$：<b>温度は分子の平均運動エネルギーの目安</b>。$T$ を4倍にすると $\sqrt{\overline{v^2}}$ は2倍。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), cg = $('cg'), c = cv.getContext('2d'), g = cg.getContext('2d');
+  const H = 1, SPD = 0.6, WIN = 5;                          // 高さ・奥行き H，300 K での速さの目安
+  let T = 300, N = 150, L = 1.5, mols = [], hits = [], hist = [], t = 0, playing = true, w = 0, h = 0, s = 1, gw = 0, gh = 0;
+  let flashS = 0, redHits = 0, redT0 = 0, trail = [];
+  let quiz = null, nOK = 0, nAll = 0;
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); v = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  function mk(){ const sg = SPD*Math.sqrt(T/300)/Math.sqrt(3)*1.0;
+    return {x: Math.random()*L, y: Math.random()*H, z: Math.random()*H, vx: gauss()*sg, vy: gauss()*sg, vz: gauss()*sg}; }
+  function fill(){ while (mols.length < N) mols.push(mk()); if (mols.length > N) mols.length = N; }
+  function reset(){ mols = []; fill(); hits = []; hist = []; t = 0; redHits = 0; redT0 = 0; trail = []; }
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1;
+    w = cv.clientWidth; h = Math.round(Math.min(w*0.55, 400));
+    cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; c.setTransform(dpr,0,0,dpr,0,0);
+    s = Math.min((w - 90)/1.6, (h - 42)/H);
+    gw = cg.clientWidth; gh = 170; cg.width = gw*dpr; cg.height = gh*dpr; cg.style.height = gh + 'px'; g.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function step(dt){
+    t += dt;
+    for (let i = 0; i < mols.length; i++){ const p = mols[i];
+      p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt;
+      if (p.x < 0){ p.x = -p.x; p.vx = -p.vx; }
+      if (p.x > L){ p.x = 2*L - p.x; hits.push([t, 2*Math.abs(p.vx)]); p.vx = -Math.abs(p.vx); flashS = 0.12; if (i === 0) redHits++; }
+      if (p.y < 0){ p.y = -p.y; p.vy = -p.vy; } if (p.y > H){ p.y = 2*H - p.y; p.vy = -p.vy; }
+      if (p.z < 0){ p.z = -p.z; p.vz = -p.vz; } if (p.z > H){ p.z = 2*H - p.z; p.vz = -p.vz; }
+    }
+    flashS = Math.max(0, flashS - dt);
+    while (hits.length && hits[0][0] < t - WIN) hits.shift();
+    if (mols.length){ trail.push([mols[0].x, mols[0].y]); if (trail.length > 90) trail.shift(); }
+    if (t > 1 && (!hist.length || t - hist[hist.length-1][0] > 0.05)) hist.push([t, pMeas(), pTh()]);
+    while (hist.length && hist[0][0] < t - 12) hist.shift();
+  }
+  const v2 = () => mols.reduce((a, p) => a + p.vx*p.vx + p.vy*p.vy + p.vz*p.vz, 0)/Math.max(1, mols.length);
+  const pTh = () => N*v2()/(3*L*H*H);
+  const pMeas = () => hits.reduce((a, q) => a + q[1], 0)/(Math.min(t, WIN)*H*H);
+
+  function arrow(cx,x0,y0,x1,y1,col,lw){ const a = Math.atan2(y1-y0,x1-x0), hd = 7; cx.strokeStyle = cx.fillStyle = col; cx.lineWidth = lw;
+    cx.beginPath(); cx.moveTo(x0,y0); cx.lineTo(x1 - hd*0.8*Math.cos(a), y1 - hd*0.8*Math.sin(a)); cx.stroke();
+    cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x1 - hd*Math.cos(a-0.4), y1 - hd*Math.sin(a-0.4)); cx.lineTo(x1 - hd*Math.cos(a+0.4), y1 - hd*Math.sin(a+0.4)); cx.closePath(); cx.fill(); }
+  function draw(){
+    c.clearRect(0,0,w,h);
+    const x0 = 30, y0 = 20, X = x => x0 + x*s, Y = y => y0 + (H - y)*s;
+    // 容器
+    c.fillStyle = '#f4f6f8'; c.fillRect(X(0), Y(H), L*s, H*s);
+    c.strokeStyle = '#3a3f45'; c.lineWidth = 3; c.beginPath(); c.moveTo(X(L), Y(H)); c.lineTo(X(0), Y(H)); c.lineTo(X(0), Y(0)); c.lineTo(X(L), Y(0)); c.stroke();
+    c.fillStyle = flashS > 0 ? '#ffb46b' : '#d0661a'; c.fillRect(X(L), Y(H) - 3, 7, H*s + 6);
+    c.fillStyle = '#d0661a'; c.font = 'bold 15px KaTeX_Math, serif'; c.textAlign = 'left'; c.fillText('S', X(L) + 12, Y(H/2) + 5);
+    c.fillStyle = '#5b6470'; c.font = '12px sans-serif'; c.fillText('壁', X(L) + 12, Y(H/2) - 12);
+    // L の寸法
+    c.strokeStyle = '#9aa3ad'; c.lineWidth = 1; arrow(c, X(L/2) - 14, Y(0) + 12, X(0), Y(0) + 12, '#9aa3ad', 1); arrow(c, X(L/2) + 14, Y(0) + 12, X(L), Y(0) + 12, '#9aa3ad', 1);
+    c.fillStyle = '#5b6470'; c.font = '14px sans-serif'; c.textAlign = 'center'; c.fillText('L', X(L/2), Y(0) + 17);
+    // 軌跡
+    if ($('kTr').checked && trail.length > 1){ c.strokeStyle = 'rgba(192,57,43,0.35)'; c.lineWidth = 1.2; c.beginPath();
+      for (let i = 0; i < trail.length; i++){ const [a, b] = trail[i]; if (i && Math.abs(a - trail[i-1][0]) > L*0.5) c.moveTo(X(a), Y(b)); else if (i) c.lineTo(X(a), Y(b)); else c.moveTo(X(a), Y(b)); } c.stroke(); }
+    // 分子
+    for (let i = mols.length - 1; i >= 0; i--){ const p = mols[i], r = i ? 3.2 : 5.5;
+      c.fillStyle = i ? 'rgba(59,111,216,0.85)' : '#c0392b'; c.beginPath(); c.arc(X(p.x), Y(p.y), r, 0, 2*Math.PI); c.fill(); }
+    if ($('kV').checked && mols.length){ const p = mols[0], k = s*0.45;
+      arrow(c, X(p.x), Y(p.y), X(p.x) + p.vx*k, Y(p.y) - p.vy*k, '#c0392b', 2);
+      c.strokeStyle = 'rgba(192,57,43,0.6)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(p.x), Y(p.y)); c.lineTo(X(p.x) + p.vx*k, Y(p.y)); c.stroke();
+      c.fillStyle = '#c0392b'; c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText('vₓ', X(p.x) + p.vx*k/2, Y(p.y) + 16); }
+  }
+  function drawG(){
+    g.clearRect(0,0,gw,gh); const ml = 40, x0 = ml, x1 = gw - 10, y0 = gh - 22, y1 = 10;
+    if (!hist.length){ g.fillStyle = '#5b6470'; g.font = '13px sans-serif'; g.fillText('1秒たつとグラフが出る', ml + 10, gh/2); return; }
+    const tmax = Math.max(12, t), tmin = tmax - 12, pm = Math.max(...hist.map(q => Math.max(q[1], q[2])))*1.3;
+    const X = tt => x0 + (x1 - x0)*(tt - tmin)/12, Y = p => y0 - (y0 - y1)*p/pm;
+    g.strokeStyle = '#1f2328'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y1); g.lineTo(x0, y0); g.lineTo(x1, y0); g.stroke();
+    g.fillStyle = '#5b6470'; g.font = '13px sans-serif'; g.textAlign = 'left'; g.fillText('p', x0 - 22, y1 + 10); g.fillText('t', x1 - 8, y0 + 16);
+    g.strokeStyle = '#3b6fd8'; g.setLineDash([5,4]); g.lineWidth = 1.6; g.beginPath(); hist.forEach((q, i) => { if (i) g.lineTo(X(q[0]), Y(q[2])); else g.moveTo(X(q[0]), Y(q[2])); }); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#d0661a'; g.lineWidth = 2; g.beginPath(); hist.forEach((q, i) => { if (i) g.lineTo(X(q[0]), Y(q[1])); else g.moveTo(X(q[0]), Y(q[1])); }); g.stroke();
+  }
+  function table(){
+    const vv = v2(), pm = t > 1 ? pMeas() : NaN, pt = pTh(), p0 = mols[0];
+    const rows = [
+      ['$\\sqrt{\\overline{v^2}}$(二乗平均速度)', Math.sqrt(vv).toFixed(3)],
+      ['$\\dfrac12m\\overline{v^2}$(平均運動エネルギー)', (vv/2).toFixed(4)],
+      ['$p=\\dfrac{Nm\\overline{v^2}}{3V}$', pt.toFixed(2)],
+      ['壁 $S$ への力積から求めた $p$', isNaN(pm) ? '—' : pm.toFixed(2)],
+      ['$pV$', (pt*L*H*H).toFixed(2)],
+      ['赤い分子の $|v_x|$', p0 ? Math.abs(p0.vx).toFixed(3) : '—'],
+      ['赤い分子が $S$ に当たった回数', `${redHits} 回`],
+      ['$\\dfrac{v_xt}{2L}$(予想)', p0 ? (Math.abs(p0.vx)*(t - redT0)/(2*L)).toFixed(1) + ' 回' : '—'],
+    ];
+    $('tbl').innerHTML = rows.map(rw => `<tr><td>${rw[0]}</td><td class="n">${rw[1]}</td></tr>`).join('');
+  }
+  let last = performance.now(), tick = 0;
+  function loop(now){ const dt = Math.min(0.04, (now - last)/1000); last = now;
+    if (playing){ const n = 4; for (let k = 0; k < n; k++) step(dt/n); }
+    draw(); drawG(); if ((tick += dt) > 0.4){ tick = 0; table(); } requestAnimationFrame(loop); }
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  $('bReset').onclick = () => { reset(); table(); };
+  const sT = $('sT'), sN = $('sN'), sL = $('sL');
+  sT.oninput = () => { const T2 = +sT.value, k = Math.sqrt(T2/T); mols.forEach(p => { p.vx *= k; p.vy *= k; p.vz *= k; }); T = T2; $('vT').textContent = `${T} K`; hits = []; hist = []; t = 0; redHits = 0; redT0 = 0; table(); };
+  sN.oninput = () => { N = +sN.value; fill(); $('vN').textContent = `${N} 個`; hits = []; hist = []; t = 0; redHits = 0; redT0 = 0; table(); };
+  sL.oninput = () => { const L2 = +sL.value; mols.forEach(p => { p.x *= L2/L; }); L = L2; $('vL').textContent = L.toFixed(2); hits = []; hist = []; t = 0; redHits = 0; redT0 = 0; trail = []; table(); };
+  window.addEventListener('resize', () => { if (cv.clientWidth !== w) resize(); });
+  $('vT').textContent = `${T} K`; $('vN').textContent = `${N} 個`; $('vL').textContent = L.toFixed(2);
+  resize(); reset(); table(); requestAnimationFrame(loop);
+
+  // 確認問題
+  const QS = [
+    {q:'温度 $T$ を4倍にすると，二乗平均速度 $\\sqrt{\\overline{v^2}}$ は何倍？', a:'2 倍', ex:'$\\dfrac12m\\overline{v^2}=\\dfrac32kT$ より $\\overline{v^2}\\propto T$。$\\sqrt{\\overline{v^2}}$ は $\\sqrt4=2$ 倍。'},
+    {q:'温度を変えずに体積 $V$ を半分にすると，圧力は何倍？', a:'2 倍', ex:'速さは変わらないが，壁までの距離が半分になり，1個の分子が壁に当たる回数 $\\dfrac{v_xt}{2L}$ が2倍になる。'},
+    {q:'温度と体積を変えずに分子の数 $N$ を2倍にすると，圧力は何倍？', a:'2 倍', ex:'壁に当たる分子が2倍になるので，力積も2倍。$p=\\dfrac{Nm\\overline{v^2}}{3V}$。'},
+    {q:'温度 $T$ を2倍にすると，1回の衝突で壁が受ける力積 $2mv_x$ は(平均して)何倍？', a:'√2 倍', ex:'$v_x$ は $\\sqrt{\\overline{v^2}}\\propto\\sqrt T$ に比例するので $\\sqrt2$ 倍。当たる回数も $\\sqrt2$ 倍になるので，圧力は $\\sqrt2\\times\\sqrt2=2$ 倍。'},
+    {q:'温度 $T$ を2倍にすると(体積は一定)，圧力は何倍？', a:'2 倍', ex:'1回の力積が $\\sqrt2$ 倍，当たる回数も $\\sqrt2$ 倍なので，あわせて2倍。$pV=nRT$ とも合う。'},
+    {q:'壁までの長さ $L$ を2倍にすると，1個の分子が壁 $S$ に1秒間に当たる回数は何倍？', a:'1/2 倍', ex:'往復の距離 $2L$ が2倍になるので，当たる回数 $\\dfrac{v_x}{2L}$ は $\\dfrac12$ 倍。'},
+  ];
+  const OPT = ['1/2 倍','√2 倍','2 倍','4 倍'];
+  $('bQ').onclick = () => {
+    const q = QS[Math.floor(Math.random()*QS.length)]; quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    OPT.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.textContent = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex + '<br><span class="hint">スライダーで変えて，表の値で確かめよう。</span>';
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>

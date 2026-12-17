@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>波の反射と定常波(波動 波の要素)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; --i:#1f5fbf; --r:#c0392b; --s:#6a3fc4; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  .seg{display:flex;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .chk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;margin:4px 0}
+  .chk input{width:18px;height:18px;vertical-align:-3px}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .ci{color:var(--i);font-weight:700} .cr{color:var(--r);font-weight:700} .cs{color:var(--s);font-weight:700}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>波の反射と定常波</h1>
+  <p>波動「波の要素」3．反射と定常波：<span class="ci">入射波</span>と<span class="cr">反射波</span>が重なると，進まない波(定常波)ができる。固定端と自由端で反射のしかたがちがう</p>
+</header>
+<main>
+  <section class="card">
+    <h2 id="ttl">入射波・反射波・合成波(右はしが反射する端)</h2>
+    <canvas id="cv"></canvas>
+    <p class="hint">反射波は「壁の向こうへそのまま進んだ波(点線)」を，壁で折り返して作る。<b>固定端</b>は上下もひっくり返す(位相が $\pi$ ずれる)，<b>自由端</b>はそのまま折り返す。</p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="seg" id="segE"><button data-e="fix" class="on">固定端</button><button data-e="free">自由端</button></div>
+    <div class="seg" id="segM"><button data-m="cont" class="on">連続した波</button><button data-m="pulse">パルス(1つの山)</button></div>
+    <div class="btns"><button id="bPlay" class="main">一時停止</button><button id="bStep">コマ送り($T/8$)</button><button id="bReset">最初から</button></div>
+    <div class="chk">
+      <label><input type="checkbox" id="kImg" checked> 壁の向こうの波(作図)</label>
+      <label><input type="checkbox" id="kEnv" checked> 定常波の残像</label>
+      <label><input type="checkbox" id="kNode" checked> 腹・節</label>
+    </div>
+    <div class="row"><label><span>波長 $\lambda$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="0.8" max="3" step="0.1" value="2"></div>
+    <p class="hint">長さは表示上の目盛り(端から端まで 6)。</p>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), c = cv.getContext('2d');
+  const L = 6, EXT = 2.2, T = 2.4;                 // 端の位置 L，壁の向こうに描く長さ，周期(秒)
+  let lam = 2, end = 'fix', mode = 'cont', t = 0, playing = true, w = 0, h = 0, s = 1, x0 = 0;
+  let env = [], quiz = null, nOK = 0, nAll = 0;
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1;
+    w = cv.clientWidth; s = (w - 60)/(L + EXT); x0 = 24; h = Math.round(3*(1.6*s*0.55) + 70);
+    h = Math.max(360, Math.min(h, 620));
+    cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; c.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const v = () => lam/T;
+  // 入射波(左から進む)。連続波は先頭 x<vt まで，パルスは幅 λ/2 の山
+  function yi(x, tt){
+    if (mode === 'cont'){ if (x > v()*tt || x < -0.001) return 0; return Math.sin(2*Math.PI*(tt/T - x/lam)); }
+    const u = v()*tt - x; return (u > 0 && u < lam/2) ? Math.sin(2*Math.PI*u/lam) : 0;
+  }
+  const sg = () => end === 'fix' ? -1 : 1;
+  const yr = (x, tt) => sg()*yi(2*L - x, tt);       // 反射波：壁の向こうの波を折り返す
+  const ys = (x, tt) => yi(x, tt) + yr(x, tt);
+
+  function curve(f, yc, A, xa, xb, col, lw, dash){
+    c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.beginPath();
+    const n = Math.max(2, Math.round((xb - xa)*s/2));
+    for (let i = 0; i <= n; i++){ const x = xa + (xb - xa)*i/n, X = x0 + x*s, Y = yc - A*f(x); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }
+    c.stroke(); c.setLineDash([]);
+  }
+  function draw(){
+    c.clearRect(0,0,w,h);
+    const rowH = (h - 30)/3, A = rowH*0.3, rows = [30 + rowH*0.5, 30 + rowH*1.5, 30 + rowH*2.5];
+    const XW = x0 + L*s;
+    // 壁
+    c.fillStyle = 'rgba(90,96,104,0.08)'; c.fillRect(XW, 0, w - XW, h);
+    c.strokeStyle = '#3a3f45'; c.lineWidth = 3; c.beginPath(); c.moveTo(XW, 8); c.lineTo(XW, h - 4); c.stroke();
+    c.fillStyle = '#3a3f45'; c.font = 'bold 13px sans-serif'; c.textAlign = 'left'; c.fillText(end === 'fix' ? '固定端' : '自由端', XW + 6, 20);
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.fillText('(壁の向こう)', XW + 6, 34);
+    const labs = [['入射波', '#1f5fbf'], ['反射波', '#c0392b'], ['合成波', '#6a3fc4']];
+    rows.forEach((yc, k) => { c.strokeStyle = '#d5d9de'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, yc); c.lineTo(XW, yc); c.stroke();
+      c.fillStyle = labs[k][1]; c.font = 'bold 13px sans-serif'; c.textAlign = 'left'; c.fillText(labs[k][0], x0, yc - A - 8); });
+    // 腹・節(連続波で反射波が来ているとき)
+    if ($('kNode').checked && mode === 'cont'){
+      for (let k = 0; ; k++){ const d = k*lam/4; if (d > L) break;
+        const isNode = (end === 'fix') ? (k % 2 === 0) : (k % 2 === 1), X = x0 + (L - d)*s;
+        c.strokeStyle = isNode ? 'rgba(90,96,104,0.45)' : 'rgba(106,63,196,0.25)'; c.lineWidth = 1; c.setLineDash(isNode ? [3,3] : [1,4]);
+        c.beginPath(); c.moveTo(X, rows[2] - A*1.6); c.lineTo(X, rows[2] + A*1.6); c.stroke(); c.setLineDash([]);
+        c.fillStyle = isNode ? '#3a3f45' : '#6a3fc4'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+        c.fillText(isNode ? '節' : '腹', X, Math.min(h - 3, rows[2] + A*1.6 + 13)); }
+    }
+    // 1段目：入射波(壁の向こうへ進む点線つき)
+    curve(x => yi(x, t), rows[0], A, 0, L, '#1f5fbf', 2.4);
+    if ($('kImg').checked) curve(x => yi(x, t), rows[0], A, L, L + EXT, 'rgba(31,95,191,0.6)', 1.6, [5,4]);
+    // 2段目：反射波(壁の向こうの波を折り返したもの)
+    if ($('kImg').checked){
+      curve(x => sg()*yi(x, t), rows[1], A, L, L + EXT, 'rgba(192,57,43,0.5)', 1.4, [5,4]);
+      c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'left';
+      c.fillText(end === 'fix' ? '上下を反転してから' : 'そのまま', XW + 6, rows[1] - A - 18); c.fillText('壁で折り返す', XW + 6, rows[1] - A - 5);
+    }
+    curve(x => yr(x, t), rows[1], A, 0, L, '#c0392b', 2.4);
+    // 3段目：合成波
+    if ($('kEnv').checked && mode === 'cont'){ c.strokeStyle = 'rgba(106,63,196,0.12)'; c.lineWidth = 1;
+      for (const e of env){ c.beginPath(); e.forEach((yv, i) => { const X = x0 + L*i/(e.length - 1)*s, Y = rows[2] - A*yv; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.stroke(); } }
+    curve(x => ys(x, t), rows[2], A, 0, L, '#6a3fc4', 2.6);
+    // 端の点
+    c.fillStyle = '#6a3fc4'; c.beginPath(); c.arc(XW, rows[2] - A*ys(L, t), 4.5, 0, 2*Math.PI); c.fill();
+    // 進む向き
+    const ar = (xa, xb, y, col) => { c.strokeStyle = c.fillStyle = col; c.lineWidth = 1.6; c.beginPath(); c.moveTo(xa, y); c.lineTo(xb, y); c.stroke();
+      const d = Math.sign(xb - xa); c.beginPath(); c.moveTo(xb, y); c.lineTo(xb - d*8, y - 4); c.lineTo(xb - d*8, y + 4); c.closePath(); c.fill(); };
+    ar(XW - 120, XW - 70, rows[0] - A - 12, '#1f5fbf'); ar(XW - 70, XW - 120, rows[1] - A - 12, '#c0392b');
+  }
+  function record(){
+    if (mode !== 'cont' || v()*t < 2*L) return;
+    const n = 160, e = []; for (let i = 0; i <= n; i++) e.push(ys(L*i/n, t)); env.push(e); if (env.length > 24) env.shift();
+  }
+  function why(){
+    const fix = end === 'fix';
+    $('why').innerHTML = (fix
+      ? '<p><b>固定端</b>：端は動けないので，端で入射波と反射波がいつも打ち消し合う。反射波は上下が反転(位相が $\\pi$ ずれる)。<b>端は節</b>。</p>'
+      : '<p><b>自由端</b>：端は自由に動けるので，反射波は上下そのままもどる。端で山と山が重なり，<b>端は腹</b>。</p>')
+      + '<p><b>定常波</b>：左右に進む同じ波が重なると，まったく振動しない点(<b>節</b>)と大きく振動する点(<b>腹</b>)が交互に並ぶ。節と節の間隔は $\\dfrac{\\lambda}{2}$，腹と節の間隔は $\\dfrac{\\lambda}{4}$。腹の振幅はもとの波の2倍。</p>'
+      + `<p>端から ${fix ? '$0,\\ \\dfrac{\\lambda}{2},\\ \\lambda,\\ \\dots$ が節' : '$0,\\ \\dfrac{\\lambda}{2},\\ \\lambda,\\ \\dots$ が腹'}，$\\dfrac{\\lambda}{4},\\ \\dfrac{3\\lambda}{4},\\ \\dots$ が${fix ? '腹' : '節'}。</p>`;
+  }
+  let last = performance.now(), rec = 0;
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (playing){ t += dt; if ((rec += dt) > T/24){ rec = 0; record(); } if (mode === 'pulse' && v()*t > 2*L + lam) t = 0; }
+    draw(); requestAnimationFrame(loop); }
+  const reset = () => { t = 0; env = []; };
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  $('bStep').onclick = () => { playing = false; $('bPlay').textContent = '再生'; t += T/8; record(); };
+  $('bReset').onclick = reset;
+  const seg = (id, key, fn) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+    document.querySelectorAll(`#${id} button`).forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset[key]); });
+  seg('segE', 'e', v2 => { end = v2; env = []; why(); }); seg('segM', 'm', v2 => { mode = v2; reset(); });
+  const sL = $('sL'); sL.oninput = () => { lam = +sL.value; $('vL').textContent = lam.toFixed(1); reset(); };
+  window.addEventListener('resize', () => { if (cv.clientWidth !== w) resize(); });
+  $('vL').textContent = lam.toFixed(1); resize(); why(); requestAnimationFrame(loop);
+
+  // 確認問題
+  const rnd = n => Math.floor(Math.random()*n);
+  const FR = ['0', '\\dfrac{\\lambda}{4}', '\\dfrac{\\lambda}{2}', '\\dfrac{3\\lambda}{4}', '\\lambda', '\\dfrac{5\\lambda}{4}', '\\dfrac{3\\lambda}{2}'];
+  function makeQ(){
+    const ty = rnd(3);
+    if (ty === 0){ const fix = rnd(2) === 0, k = rnd(FR.length), node = fix ? k % 2 === 0 : k % 2 === 1;
+      return {q:`${fix ? '固定端' : '自由端'}で反射してできた定常波。端から $${FR[k]}$ の位置は？`, opts:['腹','節'], a: node ? '節' : '腹',
+        ex:`${fix ? '固定端は節' : '自由端は腹'}。そこから $\\dfrac{\\lambda}{4}$ ごとに腹と節が入れかわる。$${FR[k]}$ は $\\dfrac{\\lambda}{4}$ の ${k} 個分なので<b>${node ? '節' : '腹'}</b>。上の操作で確かめよう。`}; }
+    if (ty === 1){ const fix = rnd(2) === 0;
+      return {q:`${fix ? '固定端' : '自由端'}で山(上向きのパルス)が反射すると，もどってくるのは？`, opts:['山','谷'], a: fix ? '谷' : '山',
+        ex: fix ? '固定端では上下が反転し，<b>谷</b>になってもどる(位相が $\\pi$ ずれる)。「パルス」で確かめよう。' : '自由端では上下そのまま，<b>山</b>のままもどる。「パルス」で確かめよう。'}; }
+    const k = rnd(3);
+    return {q:['定常波のとなりあう節と節の間隔は？','定常波のとなりあう腹と節の間隔は？','定常波の腹の振幅は，もとの波の振幅 $A$ の何倍？'][k],
+      opts: k < 2 ? ['$\\dfrac{\\lambda}{4}$','$\\dfrac{\\lambda}{2}$','$\\lambda$','$2\\lambda$'] : ['$\\dfrac12$ 倍','1 倍','2 倍','4 倍'],
+      a: ['$\\dfrac{\\lambda}{2}$','$\\dfrac{\\lambda}{4}$','2 倍'][k],
+      ex: ['節と節(腹と腹)の間隔は $\\dfrac{\\lambda}{2}$。','腹と節の間隔は $\\dfrac{\\lambda}{4}$。','腹では入射波と反射波の山と山が重なるので $2A$。'][k]};
+  }
+  $('bQ').onclick = () => {
+    const q = makeQ(); quiz = {q, done:false};
+    $('qText').innerHTML = q.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    q.opts.forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(b); });
+  };
+})();
+</script>
+</body>
+</html>
