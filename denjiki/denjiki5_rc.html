@@ -62,7 +62,7 @@
     <div class="btns"><button id="bA" class="main">S を a 側へ(充電)</button><button id="bB" class="main">S を b 側へ(放電)</button><button id="bO">S を開く</button><button id="bZ">コンデンサーを空にする</button></div>
     <div class="row"><label><span>抵抗 $R$</span><span class="val" id="vR"></span></label><input type="range" id="sR" min="1" max="20" step="1" value="10"></div>
     <div class="row"><label><span>電気容量 $C$</span><span class="val" id="vC"></span></label><input type="range" id="sC" min="100" max="500" step="50" value="200"></div>
-    <p class="hint">電池の起電力 $E=6.0$ V(内部抵抗なし)。$R$，$C$ はスイッチを開いているときに変えると，次の切りかえから使われる。</p>
+    <p class="hint">電池の起電力 $V_0=6.0$ V(内部抵抗なし)。$R$，$C$ はスイッチを開いているときに変えると，次の切りかえから使われる。</p>
     <table id="tbl"></table>
     <div class="why" id="why"></div>
     <h2 style="margin-top:12px">確認問題</h2>
@@ -109,7 +109,7 @@
     // 電池(長い線が＋，上)
     line([[xb, yT], [xb, ym - 8]]); line([[xb, ym + 8], [xb, yBot]]);
     line([[xb - 20, ym - 8], [xb + 20, ym - 8]], '#2b2f33', 2.5); line([[xb - 10, ym + 8], [xb + 10, ym + 8]], '#2b2f33', 5);
-    x.fillStyle = '#2b2f33'; x.font = '15px sans-serif'; x.textAlign = 'right'; x.fillText('E', xb - 26, ym + 5);
+    x.fillStyle = '#2b2f33'; x.font = '15px sans-serif'; x.textAlign = 'right'; x.fillText('V₀', xb - 26, ym + 5);
     x.font = '12px KaTeX_Main, sans-serif'; x.textAlign = 'left'; x.fillText('+', xb + 22, ym - 10); x.fillText('−', xb + 14, ym + 20);
     // 上の導線と接点 a，下の導線と接点 b
     line([[xb, yT], [xa, yT]]); line([[xbb, yb], [xbb, yBot]]); line([[xb, yBot], [xc, yBot]]);
@@ -176,7 +176,7 @@
   function why(){
     $('why').innerHTML = sw === 'b'
       ? '<p><b>放電</b>：キルヒホッフの第2法則(電位上昇＝電位降下)は $V_C=RI$。電流が流れると $Q$ が減り，$V_C$ も $I$ も小さくなる。</p><p>直後の電流は $\\dfrac{V_C}{R}$(充電と逆向き)。十分に時間がたつと $Q=0$。コンデンサーにたくわえられていたエネルギーは<b>すべてジュール熱</b>になる。</p>'
-      : '<p><b>充電</b>：キルヒホッフの第2法則(電位上昇＝電位降下)は $E=RI+\\dfrac{Q}{C}$。</p><p><b>直後</b>は $Q=0$ なのでコンデンサーは導線と同じ，$I=\\dfrac{E}{R}$。<b>十分に時間がたつ</b>と $I=0$ でコンデンサーは断線と同じ，$Q=CE$。</p><p>途中は時定数 $RC$ で決まる($t=RC$ で最後の値の約63%)。$R$ や $C$ を大きくするとゆっくりになる。</p><p><b>エネルギー</b>：電池がした仕事 $W_{\\mathrm{B}}=QE=CE^2$ のうち，半分 $\\dfrac12CE^2$ がコンデンサーに，残り半分はジュール熱になる($R$ によらない)。</p>';
+      : '<p><b>充電</b>：キルヒホッフの第2法則(電位上昇＝電位降下)は $V_0=RI+\\dfrac{Q}{C}$。</p><p><b>直後</b>は $Q=0$ なのでコンデンサーは導線と同じ，$I=\\dfrac{V_0}{R}$。<b>十分に時間がたつ</b>と $I=0$ でコンデンサーは断線と同じ，$Q=CV_0$。</p><p>途中は時定数 $RC$ で決まる($t=RC$ で最後の値の約63%)。$R$ や $C$ を大きくするとゆっくりになる。</p><p><b>エネルギー</b>：電池がした仕事 $W_{\\mathrm{B}}=QV_0=CV_0^{\\,2}$ のうち，半分 $\\dfrac12CV_0^{\\,2}$ がコンデンサーに，残り半分はジュール熱になる($R$ によらない)。</p>';
   }
   let last = performance.now(), acc = 0;
   function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; for (let k = 0; k < 4; k++) step(dt/4);
@@ -194,11 +194,11 @@
   const rnd = n => Math.floor(Math.random()*n);
   function makeQ(){
     const ty = rnd(6);
-    if (ty === 0) return {q:'充電で，スイッチを入れた<b>直後</b>に流れる電流は？', opts:['$0$','$\\dfrac{E}{R}$','$\\dfrac{E}{2R}$','$CE$'], a:'$\\dfrac{E}{R}$', ex:'直後は $Q=0$ でコンデンサーの電圧も0(導線と同じ)。抵抗に $E$ がかかるので $I=\\dfrac{E}{R}$。'};
-    if (ty === 1) return {q:'充電で，<b>十分に時間がたった</b>ときのコンデンサーの電気量は？', opts:['$0$','$\\dfrac12CE$','$CE$','$2CE$'], a:'$CE$', ex:'電流が0になるので抵抗の電圧も0。コンデンサーの電圧が $E$ になり $Q=CE$。'};
+    if (ty === 0) return {q:'充電で，スイッチを入れた<b>直後</b>に流れる電流は？', opts:['$0$','$\\dfrac{V_0}{R}$','$\\dfrac{V_0}{2R}$','$CV_0$'], a:'$\\dfrac{V_0}{R}$', ex:'直後は $Q=0$ でコンデンサーの電圧も0(導線と同じ)。抵抗に $V_0$ がかかるので $I=\\dfrac{V_0}{R}$。'};
+    if (ty === 1) return {q:'充電で，<b>十分に時間がたった</b>ときのコンデンサーの電気量は？', opts:['$0$','$\\dfrac12CV_0$','$CV_0$','$2CV_0$'], a:'$CV_0$', ex:'電流が0になるので抵抗の電圧も0。コンデンサーの電圧が $V_0$ になり $Q=CV_0$。'};
     if (ty === 2) return {q:'抵抗 $R$ を2倍にすると，充電にかかる時間(時定数)は何倍？', opts:['$\\dfrac12$ 倍','1 倍','2 倍','4 倍'], a:'2 倍', ex:'時定数は $RC$ なので2倍。$R$ が大きいと電流が流れにくく，ゆっくり充電される。スライダーで確かめよう。'};
-    if (ty === 3) return {q:'充電が終わるまでに抵抗で発生するジュール熱は？', opts:['$0$','$\\dfrac12CE^2$','$CE^2$','$R$ によって変わる'], a:'$\\dfrac12CE^2$', ex:'電池の仕事 $QE=CE^2$ のうち $\\dfrac12CE^2$ がコンデンサーにたくわえられ，残り $\\dfrac12CE^2$ がジュール熱。$R$ によらない。表の数値で確かめよう。'};
-    if (ty === 4) return {q:'$t=RC$ のとき，充電中のコンデンサーの電圧は $E$ のおよそ何%？', opts:['37%','50%','63%','100%'], a:'63%', ex:'$V_C=E\\left(1-e^{-t/RC}\\right)$ で，$t=RC$ なら $1-\\dfrac1e\\fallingdotseq0.63$。グラフの点線で確かめよう。'};
+    if (ty === 3) return {q:'充電が終わるまでに抵抗で発生するジュール熱は？', opts:['$0$','$\\dfrac12CV_0^{\\,2}$','$CV_0^{\\,2}$','$R$ によって変わる'], a:'$\\dfrac12CV_0^{\\,2}$', ex:'電池の仕事 $QV_0=CV_0^{\\,2}$ のうち $\\dfrac12CV_0^{\\,2}$ がコンデンサーにたくわえられ，残り $\\dfrac12CV_0^{\\,2}$ がジュール熱。$R$ によらない。表の数値で確かめよう。'};
+    if (ty === 4) return {q:'$t=RC$ のとき，充電中のコンデンサーの電圧は $V_0$ のおよそ何%？', opts:['37%','50%','63%','100%'], a:'63%', ex:'$V_C=V_0\\left(1-e^{-t/RC}\\right)$ で，$t=RC$ なら $1-\\dfrac1e\\fallingdotseq0.63$。グラフの点線で確かめよう。'};
     return {q:'充電したあと S を b 側へ切りかえた直後，抵抗を流れる電流の向きは充電のときと比べて？', opts:['同じ向き','逆向き','流れない'], a:'逆向き', ex:'コンデンサーの＋極板から抵抗を通って－極板へもどるので，充電のときと逆向き。赤い矢印で確かめよう。'};
   }
   $('bQ').onclick = () => {
