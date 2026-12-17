@@ -38,6 +38,11 @@
   .score{color:var(--sub);font-size:.9rem}
   .cv{color:var(--v);font-weight:700} .ca{color:var(--a);font-weight:700} .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
 </style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
 </head>
 <body>
 <header>
@@ -65,7 +70,7 @@
       <input type="range" id="sT" min="2" max="8" step="0.5" value="4" autocomplete="off"></div>
     <div class="row"><label for="sP"><span>初期位相 <i>θ</i><sub>0</sub>(<i>t</i>=0 の円の上の位置)</span><span class="val" id="vP"></span></label>
       <input type="range" id="sP" min="0" max="7" step="1" value="0" autocomplete="off"></div>
-    <p class="hint"><i>x</i>＝<i>A</i> sin(<i>ωt</i>＋<i>θ</i><sub>0</sub>)，<i>v</i>＝<i>Aω</i> cos(<i>ωt</i>＋<i>θ</i><sub>0</sub>)，<i>a</i>＝−<i>Aω</i>² sin(<i>ωt</i>＋<i>θ</i><sub>0</sub>)＝−<i>ω</i>²<i>x</i>(<i>ω</i>＝2π/<i>T</i>)</p>
+    <p class="hint">$x=A\sin(\omega t+\theta_0)$，$v=A\omega\cos(\omega t+\theta_0)$，$a=-A\omega^2\sin(\omega t+\theta_0)=-\omega^2x$　$\left(\omega=\dfrac{2\pi}{T}\right)$</p>
     <h2 style="margin-top:10px">エネルギー(<i>K</i>＋<i>U</i>＝一定)</h2>
     <canvas id="ce" aria-label="エネルギーの棒グラフ"></canvas>
 
@@ -81,7 +86,7 @@
     <div class="why">
       <p>① 円の上の点を真横から見た影(<i>x</i> 軸への射影)が，ばねの先の物体と<b>ぴったり同じ動き</b>をする。</p>
       <p>② 速度は円の接線方向(大きさ <i>Aω</i>)の影。<b>振動中心で最大，はしで 0</b>。</p>
-      <p>③ 加速度は円の中心向き(大きさ <i>Aω</i>²)の影。<b>いつも振動中心向き</b>で <i>a</i>＝−<i>ω</i>²<i>x</i>。はしで最大，振動中心で 0。</p>
+      <p>③ 加速度は円の中心向き(大きさ <i>Aω</i>²)の影。<b>いつも振動中心向き</b>で $a=-\omega^2x$。はしで最大，振動中心で 0。</p>
       <p>④ グラフでは，<i>v</i> は <i>x</i> より <i>T</i>/4 先に山が来て，<i>a</i> は <i>x</i> と山と谷が逆。</p>
       <p>⑤ 三角関数の中身 <i>ωt</i>＋<i>θ</i><sub>0</sub> は<b>円の上の角度(位相)</b>。<i>t</i>＝<i>T</i> で 2π 進んで1周。</p>
     </div>
@@ -137,7 +142,7 @@
     c.strokeStyle = '#9aa3ad'; c.beginPath(); c.moveTo(xc, yc); c.lineTo(px, py); c.stroke();
     // 角度
     c.strokeStyle = '#6a3fc4'; c.lineWidth = 1.5; c.beginPath(); c.arc(xc, yc, 16, -((p % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI), 0); c.stroke();
-    c.fillStyle = '#6a3fc4'; c.font = 'italic 12px serif'; c.fillText('ωt+θ₀', xc + 18, yc - 4);
+    c.fillStyle = '#6a3fc4'; c.font = 'italic 12px KaTeX_Math, serif'; c.fillText('ωt+θ₀', xc + 18, yc - 4);
     // 影の線
     c.setLineDash([4,3]); c.strokeStyle = '#1f2328'; c.lineWidth = 1; c.beginPath(); c.moveTo(xs + 13, X); c.lineTo(gx0 + (gx1-gx0)*((t % (TS*T))/(TS*T)), X); c.stroke(); c.setLineDash([]);
     c.beginPath(); c.arc(px, py, 7, 0, 2*Math.PI); c.fillStyle = '#d35400'; c.fill();
@@ -154,11 +159,11 @@
     // x-t グラフ
     const G = tt => gx0 + (gx1 - gx0)*tt/(TS*T);
     arrow(c, gx0 - 4, yc, gx1 + 6, yc, '#1f2328', 1.1, 6); arrow(c, gx0, yc + U + 10, gx0, yc - U - 16, '#1f2328', 1.1, 6);
-    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('x', gx0 + 6, yc - U - 8); c.fillText('t', gx1 - 4, yc + 16);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px KaTeX_Math, serif'; c.fillText('x', gx0 + 6, yc - U - 8); c.fillText('t', gx1 - 4, yc + 16);
     c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center';
     for (let k = 1; k <= TS*4; k++){ const xx = G(k*T/4); c.strokeStyle = '#eceee9'; c.lineWidth = 1; c.beginPath(); c.moveTo(xx, yc - U); c.lineTo(xx, yc + U); c.stroke();
       if (k % 2 === 0) c.fillText(['T/2','T','3T/2','2T'][k/2-1], xx, yc + U + 14); }
-    c.textAlign = 'right'; c.font = '12px serif'; c.fillStyle = '#1f2328';
+    c.textAlign = 'right'; c.font = '12px KaTeX_Main, serif'; c.fillStyle = '#1f2328';
     for (const sg of [1,-1]){ c.strokeStyle = '#1f2328'; c.beginPath(); c.moveTo(gx0 - 3, yc - sg*A*U); c.lineTo(gx0 + 3, yc - sg*A*U); c.stroke(); c.fillText(sg > 0 ? 'A' : '−A', gx0 - 5, yc - sg*A*U + 4); }
     c.textAlign = 'left';
     c.strokeStyle = '#1f2328'; c.lineWidth = 2; c.beginPath();
@@ -176,8 +181,8 @@
     const rows = [{f:vf, col:'#1f5fbf', lab:'v', y0:gh*0.27, m:A*om()}, {f:af, col:'#c0392b', lab:'a', y0:gh*0.75, m:A*om()*om()}];
     for (const r of rows){ const amp = gh*0.2;
       arrow(c, gx0 - 4, r.y0, gx1 + 6, r.y0, '#1f2328', 1.1, 6); arrow(c, gx0, r.y0 + amp + 6, gx0, r.y0 - amp - 10, '#1f2328', 1.1, 6);
-      c.fillStyle = r.col; c.font = 'italic bold 14px serif'; c.fillText(r.lab, gx0 + 6, r.y0 - amp - 2);
-      c.fillStyle = '#1f2328'; c.font = 'italic 13px serif'; c.fillText('t', gx1 - 4, r.y0 + 15);
+      c.fillStyle = r.col; c.font = 'italic bold 14px KaTeX_Math, serif'; c.fillText(r.lab, gx0 + 6, r.y0 - amp - 2);
+      c.fillStyle = '#1f2328'; c.font = 'italic 13px KaTeX_Math, serif'; c.fillText('t', gx1 - 4, r.y0 + 15);
       for (let k = 1; k <= TS*4; k++){ const xx = G(k*T/4); c.strokeStyle = '#eceee9'; c.lineWidth = 1; c.beginPath(); c.moveTo(xx, r.y0 - amp); c.lineTo(xx, r.y0 + amp); c.stroke(); }
       const s2 = amp/(r.lab === 'v' ? om() : om()*om());   // 最大値 Aω，Aω² を x の A と同じ高さにかく
       c.strokeStyle = r.col; c.lineWidth = 2; c.beginPath();

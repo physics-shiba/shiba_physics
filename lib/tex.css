@@ -1,0 +1,7 @@
+/* シミュレーション共通：文章の中の変数(<i>)・添字・数字を TeX の字体に。2026-12-17 */
+i{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;letter-spacing:.01em}
+sub,sup{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal}
+sub i,sup i{font-size:1em}
+.val,td.n{font-family:KaTeX_Main,"Times New Roman",serif;font-size:1.05em}
+.katex{font-size:1.08em}
+.katex-html{white-space:nowrap}

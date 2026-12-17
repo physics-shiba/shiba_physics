@@ -42,11 +42,16 @@
   .score{color:var(--sub);font-size:.9rem}
   .cv{color:var(--v);font-weight:700} .ci{color:var(--i);font-weight:700} .cp{color:var(--p);font-weight:700} .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
 </style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
 </head>
 <body>
 <header>
   <h1>交流回路：抵抗・コイル・コンデンサーのふるまい</h1>
-  <p>電磁気「交流」No.27 交流回路での各素子のふるまい：電圧 <i>v</i>＝<i>V</i><sub>0</sub> sin <i>ωt</i> をかけたとき，電流 <i>i</i> はどれだけずれるか(スローモーションで表示)</p>
+  <p>電磁気「交流」No.27 交流回路での各素子のふるまい：電圧 $v=V_0\sin\omega t$ をかけたとき，電流 <i>i</i> はどれだけずれるか(スローモーションで表示)</p>
 </header>
 <main>
   <section class="card">
@@ -159,7 +164,7 @@
       c.beginPath(); c.arc(px, py, 3, 0, 2*Math.PI); c.fillStyle = '#c0392b'; c.fill(); }
     if (Math.abs(i) > IMAX*0.03){ const s = Math.sign(i), len = Math.min(60, 12 + Math.abs(i)/IMAX*70);
       arrow(c, (L+Rt)/2 - s*len/2, T - 12, (L+Rt)/2 + s*len/2, T - 12, '#c0392b', 2.6, 9);
-      c.fillStyle = '#c0392b'; c.font = 'italic bold 14px serif'; c.textAlign = 'center'; c.fillText('i', (L+Rt)/2, T - 20); c.textAlign = 'left'; }
+      c.fillStyle = '#c0392b'; c.font = 'italic bold 14px KaTeX_Math, serif'; c.textAlign = 'center'; c.fillText('i', (L+Rt)/2, T - 20); c.textAlign = 'left'; }
     c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center'; c.fillText('交流電源', L, B + 16); c.textAlign = 'left';
   }
 
@@ -173,7 +178,7 @@
     const pv = [ox + rv*Math.cos(ph), oy - rv*Math.sin(ph)];
     arrow(c, ox, oy, pv[0], pv[1], '#1f5fbf', 3, 10);
     c.setLineDash([3,3]); c.strokeStyle = '#1f5fbf'; c.lineWidth = 1; c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(ox, pv[1]); c.stroke(); c.setLineDash([]);
-    c.fillStyle = '#1f5fbf'; c.font = 'italic bold 14px serif'; c.fillText('V', pv[0] + 6, pv[1] - 4);
+    c.fillStyle = '#1f5fbf'; c.font = 'italic bold 14px KaTeX_Math, serif'; c.fillText('V', pv[0] + 6, pv[1] - 4);
     if (!hidden()){
       const pa = ph + PHI(), pi = [ox + ri*Math.cos(pa), oy - ri*Math.sin(pa)];
       arrow(c, ox, oy, pi[0], pi[1], '#c0392b', 3, 10);
@@ -195,7 +200,7 @@
     const X = tt => ml + (w - ml - 14)*tt/2;
     for (let k = 1; k <= 4; k++){ c.strokeStyle = '#c9ced4'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(k/2), 8); c.lineTo(X(k/2), h - 6); c.stroke();
       c.fillText(k === 2 ? 'T' : k === 4 ? '2T' : (k === 1 ? 'T/2' : '3T/2'), X(k/2) - 2, mid + 14); }
-    c.textAlign = 'left'; c.fillStyle = '#1f2328'; c.font = 'italic 13px serif'; c.fillText('t', w - 12, mid - 6);
+    c.textAlign = 'left'; c.fillStyle = '#1f2328'; c.font = 'italic 13px KaTeX_Math, serif'; c.fillText('t', w - 12, mid - 6);
     return X;
   }
   function drawWave(){
@@ -209,7 +214,7 @@
     c.setLineDash([4,3]); c.strokeStyle = '#6a3fc4'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(tt0), 8); c.lineTo(X(tt0), h - 6); c.stroke(); c.setLineDash([]);
     c.beginPath(); c.arc(X(tt0), mid - vAt(ph)*a/V0, 4.5, 0, 2*Math.PI); c.fillStyle = '#1f5fbf'; c.fill();
     c.beginPath(); c.arc(X(tt0), mid - iAt(ph)*a/IMAX, 4.5, 0, 2*Math.PI); c.fillStyle = '#c0392b'; c.fill();
-    c.font = 'italic bold 13px serif'; c.fillStyle = '#1f5fbf'; c.fillText('v', 6, mid - a + 4); c.fillStyle = '#c0392b'; c.fillText('i', 16, mid - a + 4);
+    c.font = 'italic bold 13px KaTeX_Math, serif'; c.fillStyle = '#1f5fbf'; c.fillText('v', 6, mid - a + 4); c.fillStyle = '#c0392b'; c.fillText('i', 16, mid - a + 4);
     // 山の位置の印(ずれを見せる)
     if (!hidden() && el !== 'R'){ const tv = 0.25, ti = (0.25 - PHI()/(2*Math.PI) + 1) % 1;
       const yy = mid - a - 2; c.strokeStyle = '#6a3fc4'; c.lineWidth = 1.5;
@@ -229,7 +234,7 @@
     const avg = el === 'R' ? V0*I0()/2 : 0, ya = mid - avg*a/PM;
     c.setLineDash([6,4]); c.strokeStyle = '#0b7a5a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(ml, ya); c.lineTo(w - 10, ya); c.stroke(); c.setLineDash([]);
     c.fillStyle = '#0b7a5a'; c.font = 'bold 11px sans-serif'; c.fillText(el === 'R' ? `平均 V₀I₀/2＝${avg.toFixed(2)} W` : '平均 0(受けとる・返すをくり返す)', ml + 6, ya - 4 < 12 ? ya + 12 : ya - 4);
-    c.fillStyle = '#8e44ad'; c.font = 'italic bold 13px serif'; c.fillText('p', 6, 14);
+    c.fillStyle = '#8e44ad'; c.font = 'italic bold 13px KaTeX_Math, serif'; c.fillText('p', 6, 14);
   }
 
   function info(){
@@ -239,9 +244,9 @@
     rows.push(['電流の最大値 <i>I</i><sub>0</sub>', `${i0.toFixed(3)} A`]);
     $('tbl').innerHTML = hidden() ? '' : rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
     const W = {
-      R: '<p><b>抵抗</b>：<i>v</i>＝<i>Ri</i> なので <i>i</i>＝(<i>V</i><sub>0</sub>/<i>R</i>) sin <i>ωt</i>。電流と電圧は<b>同じ位相</b>。周波数によらない。</p><p>電力 <i>p</i>＝<i>vi</i> はいつも 0 以上で，平均 <i>V</i><sub>0</sub><i>I</i><sub>0</sub>/2 がジュール熱になる。</p>',
-      L: '<p><b>コイル</b>：<i>v</i>＝<i>L</i> d<i>i</i>/d<i>t</i> より <i>i</i>＝−(<i>V</i><sub>0</sub>/<i>ωL</i>) cos <i>ωt</i>。電流は電圧より <b>π/2(<i>T</i>/4)遅れる</b>。</p><p>電流が増えるのをさまたげる(自己誘導)ので遅れる。<b>周波数が高いほど電流は小さい</b>(<i>ωL</i> が大きい)。</p><p>電力の平均は 0：磁場のエネルギーをためては返す。</p>',
-      C: '<p><b>コンデンサー</b>：<i>q</i>＝<i>Cv</i>，<i>i</i>＝d<i>q</i>/d<i>t</i>＝<i>ωCV</i><sub>0</sub> cos <i>ωt</i>。電流は電圧より <b>π/2(<i>T</i>/4)進む</b>。</p><p>先に電流が流れこんで電荷がたまり，あとから電圧が上がる。<b>周波数が高いほど電流は大きい</b>(1/(<i>ωC</i>) が小さい)。</p><p>電力の平均は 0：電場のエネルギーをためては返す。</p>',
+      R: '<p><b>抵抗</b>：$v=Ri$ なので $i=\\dfrac{V_0}{R}\\sin\\omega t$。電流と電圧は<b>同じ位相</b>。周波数によらない。</p><p>電力 <i>p</i>＝<i>vi</i> はいつも 0 以上で，平均 $\\dfrac{1}{2}V_0I_0$ がジュール熱になる。</p>',
+      L: '<p><b>コイル</b>：$v=L\\dfrac{\\mathrm{d}i}{\\mathrm{d}t}$ より $i=-\\dfrac{V_0}{\\omega L}\\cos\\omega t$。電流は電圧より <b>π/2(<i>T</i>/4)遅れる</b>。</p><p>電流が増えるのをさまたげる(自己誘導)ので遅れる。<b>周波数が高いほど電流は小さい</b>(<i>ωL</i> が大きい)。</p><p>電力の平均は 0：磁場のエネルギーをためては返す。</p>',
+      C: '<p><b>コンデンサー</b>：$q=Cv$，$i=\\dfrac{\\mathrm{d}q}{\\mathrm{d}t}=\\omega CV_0\\cos\\omega t$。電流は電圧より <b>π/2(<i>T</i>/4)進む</b>。</p><p>先に電流が流れこんで電荷がたまり，あとから電圧が上がる。<b>周波数が高いほど電流は大きい</b>(1/(<i>ωC</i>) が小さい)。</p><p>電力の平均は 0：電場のエネルギーをためては返す。</p>',
     };
     $('why').innerHTML = hidden() ? '<p>(答えたら説明を表示)</p>' : W[el];
   }

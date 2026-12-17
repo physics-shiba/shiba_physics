@@ -41,6 +41,11 @@
   .score{color:var(--sub);font-size:.9rem}
   .r{color:#c0392b;font-weight:700} .b{color:#1f5fbf;font-weight:700} .g{color:#0b7a5a;font-weight:700}
 </style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
 </head>
 <body>
 <header>
@@ -71,9 +76,9 @@
       <input type="range" id="sV" min="0.5" max="4" step="0.25" value="1.5" autocomplete="off">
     </div>
     <div class="state" id="state"></div>
-    <h2 style="margin-top:12px">磁束 <i>Φ</i> と誘導起電力 <i>V</i></h2>
+    <h2 style="margin-top:12px">磁束 $\varPhi$ と誘導起電力 $V$</h2>
     <canvas id="cg" aria-label="磁束と誘導起電力のグラフ"></canvas>
-    <p class="hint">磁束は右向きを正。<i>V</i>＝−Δ<i>Φ</i>/Δ<i>t</i>：<i>V</i> の大きさは <i>Φ</i> のグラフの傾きの大きさ。</p>
+    <p class="hint">磁束は右向きを正。$V=-\dfrac{\Delta\varPhi}{\Delta t}$：$V$ の大きさは $\varPhi$ のグラフの傾きの大きさ。</p>
   </section>
 
   <section class="card">
@@ -92,7 +97,7 @@
       <p>③ 増えていれば逆向き，減っていれば同じ向きの磁場を，コイルが自分でつくる(変化をさまたげる)。</p>
       <p>④ その磁場をつくる電流の向きを，右ねじ(右手)の法則で決める。</p>
       <p>結果として，近づけると<b>反発</b>し，遠ざけると<b>引きとめる</b>。磁石を動かす手は仕事をし，それが電流のエネルギー(ジュール熱)になる。</p>
-      <p>大きさ(ファラデーの法則)：|<i>V</i>|＝<i>N</i>|Δ<i>Φ</i>/Δ<i>t</i>|。速く動かすほど，<i>Φ</i> の変化が速く，<i>V</i> が大きい。</p>
+      <p>大きさ(ファラデーの法則)：$|V|=N\left|\dfrac{\Delta\varPhi}{\Delta t}\right|$。速く動かすほど，<i>Φ</i> の変化が速く，<i>V</i> が大きい。</p>
     </div>
   </section>
 </main>
@@ -220,8 +225,8 @@
     for (const p of panels){
       arrow(c, ml-4, p.y0, gw-4, p.y0, '#1f2328', 1.1, 6);
       arrow(c, ml, p.y0 + p.a + 6, ml, p.y0 - p.a - 10, '#1f2328', 1.1, 6);
-      c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText(p.lab, 8, p.y0 - p.a + 2);
-      c.font = 'italic 13px serif'; c.fillText('t', gw-12, p.y0 + 14);
+      c.fillStyle = '#1f2328'; c.font = 'italic 14px KaTeX_Math, serif'; c.fillText(p.lab, 8, p.y0 - p.a + 2);
+      c.font = 'italic 13px KaTeX_Math, serif'; c.fillText('t', gw-12, p.y0 + 14);
       c.strokeStyle = p.col; c.lineWidth = 2; c.beginPath(); let first = true;
       for (const q of hist){ if (q.t < t0) continue; const y = p.y0 - Math.max(-1.15, Math.min(1.15, q[p.key]*p.sc))*p.a;
         first ? c.moveTo(X(q.t), y) : c.lineTo(X(q.t), y); first = false; }

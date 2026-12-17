@@ -38,6 +38,11 @@
   .score{color:var(--sub);font-size:.9rem}
   .c1{color:var(--v1);font-weight:700} .c2{color:var(--v2);font-weight:700} .cd{color:var(--dv);font-weight:700} .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
 </style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
 </head>
 <body>
 <header>
@@ -64,7 +69,7 @@
     <div class="why">
       <p>① 速さが一定でも，速度の<b>向き</b>が変わるので加速度がある。</p>
       <p>② <span class="c1"><i>v</i><sub>1</sub></span> と <span class="c2"><i>v</i><sub>2</sub></span> の始点をそろえると，Δ<i>v</i> は2つの先端を結ぶ矢印。<i>v</i><sub>1</sub>，<i>v</i><sub>2</sub>，Δ<i>v</i> は頂角 Δ<i>θ</i> の二等辺三角形をつくる。</p>
-      <p>③ Δ<i>θ</i>→0 で Δ<i>v</i> は <i>v</i> に垂直＝<b>中心向き</b>。大きさは |Δ<i>v</i>|≒<i>v</i>Δ<i>θ</i>，Δ<i>θ</i>＝<i>ω</i>Δ<i>t</i>＝(<i>v</i>/<i>r</i>)Δ<i>t</i> より <i>a</i>＝<i>v</i>²/<i>r</i>＝<i>rω</i>²。</p>
+      <p>③ Δ<i>θ</i>→0 で Δ<i>v</i> は <i>v</i> に垂直＝<b>中心向き</b>。大きさは $|\Delta\vec{v}|\fallingdotseq v\,\Delta\theta$，$\Delta\theta=\omega\Delta t=\dfrac{v}{r}\Delta t$ より $a=\dfrac{|\Delta\vec{v}|}{\Delta t}=\dfrac{v^2}{r}=r\omega^2$。</p>
       <p>④ 中心向きの加速度を生む力が<b>向心力</b>(糸の張力・重力・摩擦力など。新しい種類の力ではない)。</p>
     </div>
 
@@ -113,7 +118,7 @@
     for (const [p, vv, col, lab] of [[p1, v1, '#1f5fbf', 'v₁'], [p2, v2, '#0b7a5a', 'v₂']]){
       c.beginPath(); c.arc(p[0], p[1], 6, 0, 2*Math.PI); c.fillStyle = col; c.fill();
       arrow(c, p[0], p[1], p[0] + vv[0], p[1] + vv[1], col, 2.6, 10);
-      c.fillStyle = col; c.font = 'italic bold 14px serif'; c.fillText(lab, p[0] + vv[0] + 4, p[1] + vv[1] - 4);
+      c.fillStyle = col; c.font = 'italic bold 14px KaTeX_Math, serif'; c.fillText(lab, p[0] + vv[0] + 4, p[1] + vv[1] - 4);
     }
     // 平均の加速度(弧の真ん中に，Δv の向き)
     const dv = [v2[0] - v1[0], v2[1] - v1[1]], pm = P(am);
@@ -128,7 +133,7 @@
     arrow(c, ox, oy, ox + v1[0], oy + v1[1], '#1f5fbf', 3, 11);
     arrow(c, ox, oy, ox + v2[0], oy + v2[1], '#0b7a5a', 3, 11);
     arrow(c, ox + v1[0], oy + v1[1], ox + v2[0], oy + v2[1], '#c0392b', 3, 11);
-    c.font = 'italic bold 14px serif';
+    c.font = 'italic bold 14px KaTeX_Math, serif';
     c.fillStyle = '#1f5fbf'; c.fillText('v₁', ox + v1[0]*0.5 - 18, oy + v1[1]*0.5 - 6);
     c.fillStyle = '#0b7a5a'; c.fillText('v₂', ox + v2[0]*0.5 + 6, oy + v2[1]*0.5 + 14);
     c.fillStyle = '#c0392b'; c.fillText('Δv', ox + (v1[0] + v2[0])/2 + 8, oy + (v1[1] + v2[1])/2 + 4);

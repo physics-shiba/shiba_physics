@@ -42,6 +42,11 @@
   .score{color:var(--sub);font-size:.9rem}
   .r{color:#c0392b;font-weight:700} .g{color:#0b7a5a;font-weight:700} .p{color:#6a3fc4;font-weight:700} .o{color:#d35400;font-weight:700}
 </style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
 </head>
 <body>
 <header>
@@ -94,8 +99,8 @@
     <div class="why">
       <p>① 棒といっしょに，棒の中の正の電荷も速さ <i>v</i> で動く。</p>
       <p>② 磁場から<b>ローレンツ力</b> <i>qvB</i> を棒にそった向きに受ける(フレミングの左手：中指＝電荷の動く向き)。</p>
-      <p>③ 電荷は棒の一方の端へ押しやられる → その端が<b>高電位</b>。棒は起電力 <i>V</i>＝<i>vBℓ</i> の電池と同じはたらきをする。</p>
-      <p>④ 回路がつながっていれば電流 <i>I</i>＝<i>vBℓ</i>/<i>R</i> が流れ，棒は磁場から<b>アンペール力</b> <i>IBℓ</i> を受ける。その向きは<b>いつも速度と逆</b>(運動をさまたげる＝レンツの法則)。</p>
+      <p>③ 電荷は棒の一方の端へ押しやられる → その端が<b>高電位</b>。棒は起電力 $V=vB\ell$ の電池と同じはたらきをする。</p>
+      <p>④ 回路がつながっていれば電流 $I=\dfrac{vB\ell}{R}$ が流れ，棒は磁場から<b>アンペール力</b> <i>IBℓ</i> を受ける。その向きは<b>いつも速度と逆</b>(運動をさまたげる＝レンツの法則)。</p>
       <p>⑤ 一定の速さで動かしつづけるには，アンペール力とつりあう力で引く。手の仕事率 <i>Fv</i> がそのまま抵抗のジュール熱 <i>RI</i>² になる。</p>
     </div>
   </section>
@@ -162,7 +167,7 @@
     c.beginPath(); c.moveTo(x0, yt); c.lineTo(w - 6, yt); c.moveTo(x0, yb); c.lineTo(w - 6, yb); c.stroke();
     c.lineWidth = 2.2; c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yb); c.stroke();
     { const r0 = yt + (yb-yt)*0.28, rh = (yb-yt)*0.44; c.fillStyle = '#fff'; c.fillRect(x0 - 8, r0, 16, rh); c.strokeRect(x0 - 8, r0, 16, rh); }
-    c.fillStyle = '#1f2328'; c.font = 'italic 15px serif'; c.textAlign = 'right'; c.fillText('R', x0 - 14, (yt+yb)/2 + 5);
+    c.fillStyle = '#1f2328'; c.font = 'italic 15px KaTeX_Math, serif'; c.textAlign = 'right'; c.fillText('R', x0 - 14, (yt+yb)/2 + 5);
     // 電流の点(回路にそって)
     const I = curI(), cd = cdir();
     if (Math.abs(I) > 1e-4){
@@ -203,7 +208,7 @@
     // 速度
     const ym = yb + (h - yb)*0.55;
     if (Math.abs(v) > 0.02){ arrow(c, xr, ym, xr + Math.sign(v)*Math.min(90, 14 + Math.abs(v)*26), ym, '#6a3fc4', 3, 10);
-      c.fillStyle = '#6a3fc4'; c.font = 'italic bold 14px serif'; c.textAlign = 'center'; c.fillText('v', xr + Math.sign(v)*Math.min(90, 14+Math.abs(v)*26)/2, ym - 7); }
+      c.fillStyle = '#6a3fc4'; c.font = 'italic bold 14px KaTeX_Math, serif'; c.textAlign = 'center'; c.fillText('v', xr + Math.sign(v)*Math.min(90, 14+Math.abs(v)*26)/2, ym - 7); }
     // アンペール力(棒の中央)と手の力
     const Fa = ampF(), fs = 2200;
     const farrow = (F, yy, col, lab) => { if (Math.abs(F) < 1e-4) return;
@@ -245,7 +250,7 @@
     const ml = 34, mr = 10, span = 12, t0 = Math.max(0, t - span), mid = gh*0.5, a = gh*0.4, vs = 3.2;
     const X = tt => ml + (gw-ml-mr)*(tt - t0)/span;
     arrow(c, ml-4, mid, gw-4, mid, '#1f2328', 1.1, 6); arrow(c, ml, gh-4, ml, 6, '#1f2328', 1.1, 6);
-    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('v', 12, 16); c.fillText('t', gw-12, mid+15);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px KaTeX_Math, serif'; c.fillText('v', 12, 16); c.fillText('t', gw-12, mid+15);
     c.fillStyle = '#5b6470'; c.font = '10px sans-serif'; c.fillText('3', ml-14, mid - a*3/vs + 4); c.fillText('−3', ml-20, mid + a*3/vs + 4);
     if (mode === 'force' && Fh > 0){ const vf = Fh*RR/(B0*B0*LL*LL); const yy = mid - a*vf/vs;
       c.setLineDash([4,4]); c.strokeStyle = '#6a3fc4'; c.lineWidth = 1; c.beginPath(); c.moveTo(ml, yy); c.lineTo(gw-mr, yy); c.stroke(); c.setLineDash([]);

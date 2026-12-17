@@ -46,6 +46,11 @@
   .res{min-height:3em;font-size:.95rem}
   .score{color:var(--sub);font-size:.9rem}
 </style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
 </head>
 <body>
 <header>
@@ -253,9 +258,9 @@
     // 軸
     c.strokeStyle = '#1f2328'; c.lineWidth = 1.2;
     arrow(c, ML-8, Y2, w-4, Y2, '#1f2328', 1.2, 7);
-    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('x', w-14, Y2+16);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px KaTeX_Math, serif'; c.fillText('x', w-14, Y2+16);
     arrow(c, ML-2, Y2+A*lp+22, ML-2, Y2-A*lp-26, '#1f2328', 1.2, 7);
-    c.font = 'italic 14px serif'; c.fillText('u', ML+4, Y2-A*lp-18);
+    c.font = 'italic 14px KaTeX_Math, serif'; c.fillText('u', ML+4, Y2-A*lp-18);
     c.font = '11px sans-serif'; c.fillStyle = '#5b6470';
     c.fillText('(右向きの変位)', ML+14, Y2-A*lp-18);
     // λ の目盛り
@@ -331,7 +336,7 @@
     const T = tt => ml + (gw-ml-mr)*tt/tmax;
     arrow(c, ml-4, mid, gw-4, mid, '#1f2328', 1.2, 7);
     arrow(c, ml, gh-6, ml, 8, '#1f2328', 1.2, 7);
-    c.fillStyle = '#1f2328'; c.font = 'italic 14px serif'; c.fillText('t', gw-14, mid+16); c.fillText('u', ml+6, 18);
+    c.fillStyle = '#1f2328'; c.font = 'italic 14px KaTeX_Math, serif'; c.fillText('t', gw-14, mid+16); c.fillText('u', ml+6, 18);
     c.font = '11px sans-serif'; c.fillStyle = '#5b6470'; c.textAlign = 'center';
     for (let k = 1; k <= tmax; k++){ c.beginPath(); c.moveTo(T(k), mid-3); c.lineTo(T(k), mid+3); c.strokeStyle = '#8a8f96'; c.stroke();
       c.fillText(k === 1 ? 'T' : k+'T', T(k), mid+16); }
