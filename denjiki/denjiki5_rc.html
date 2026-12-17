@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンデンサーの充電・放電(電磁気 RC回路)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns button.on{outline:3px solid #0b7a5a;outline-offset:1px}
+  .row{margin:8px 0 2px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  td{padding:4px 2px;border-bottom:1px solid #eceef0} td.n{text-align:right;font-weight:700;white-space:nowrap}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700} .b{color:#1f5fbf;font-weight:700}
+</style>
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>コンデンサーの充電・放電(RC回路)</h1>
+  <p>電磁気「充電・放電の物理」：スイッチを入れた<b>直後</b>のコンデンサーは導線，<b>十分に時間がたつ</b>と断線と同じ。その途中は時定数 $RC$ で決まる</p>
+</header>
+<main>
+  <section class="card">
+    <h2>回路</h2>
+    <canvas id="cC"></canvas>
+    <h2 style="margin-top:10px">グラフ(スイッチを切りかえた時刻を $t=0$ に)</h2>
+    <canvas id="cG"></canvas>
+    <p class="hint"><span class="b">青</span>：コンデンサーの電圧 $V_C$(電気量 $Q=CV_C$ に比例)，<span class="r">赤</span>：抵抗を流れる電流 $I$(充電の向きを正)。点線は $t=RC$。</p>
+  </section>
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button id="bA" class="main">S を a 側へ(充電)</button><button id="bB" class="main">S を b 側へ(放電)</button><button id="bO">S を開く</button><button id="bZ">コンデンサーを空にする</button></div>
+    <div class="row"><label><span>抵抗 $R$</span><span class="val" id="vR"></span></label><input type="range" id="sR" min="1" max="20" step="1" value="10"></div>
+    <div class="row"><label><span>電気容量 $C$</span><span class="val" id="vC"></span></label><input type="range" id="sC" min="100" max="500" step="50" value="200"></div>
+    <p class="hint">電池の起電力 $E=6.0$ V(内部抵抗なし)。$R$，$C$ はスイッチを開いているときに変えると，次の切りかえから使われる。</p>
+    <table id="tbl"></table>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cC = $('cC'), cG = $('cG'), x = cC.getContext('2d'), g = cG.getContext('2d');
+  const E = 6.0;
+  let R = 10, Cu = 200, sw = 'o', q = 0, t = 0, q0 = 0, hist = [], WB = 0, J = 0, w = 0, nOK = 0, nAll = 0, quiz = null;
+  const tau = () => R*Cu/1000;                       // kΩ × μF = ms → s
+  const Vc = () => q/Cu;                             // q は μC
+  const I = () => sw === 'a' ? (E - Vc())/R : (sw === 'b' ? -Vc()/R : 0);   // mA，充電の向きを正
+
+  function resize(){ const dpr = window.devicePixelRatio || 1; w = cC.clientWidth;
+    [[cC, 250], [cG, 210]].forEach(([cv, h]) => { cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0); cv._h = h; }); }
+  function setSw(s){
+    sw = s; t = 0; q0 = q; hist = [[0, Vc(), I()]]; WB = 0; J = 0;
+    ['bA','bB','bO'].forEach(id => $(id).classList.toggle('on', ({a:'bA', b:'bB', o:'bO'})[s] === id));
+    table(); why();
+  }
+  function step(dt){
+    if (sw === 'o') return;
+    const k = Math.exp(-dt/tau()), qf = sw === 'a' ? Cu*E : 0, iBefore = I();
+    q = qf + (q - qf)*k; t += dt;
+    const iAvg = (iBefore + I())/2;                 // mA
+    if (sw === 'a') WB += E*iAvg*dt; J += R*iAvg*iAvg*dt;   // mJ(V×mA×s, kΩ×mA²×s)
+    hist.push([t, Vc(), I()]); if (t > 5.2*tau() && hist.length > 2000) hist.shift();
+  }
+
+  // ---- 回路 ----
+  function line(pts, col, lw){ x.strokeStyle = col || '#2b2f33'; x.lineWidth = lw || 2; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }
+  function arrowC(x1, y1, x2, y2, col, lw){ const L = Math.hypot(x2-x1, y2-y1), ux = (x2-x1)/L, uy = (y2-y1)/L; line([[x1,y1],[x2 - ux*5, y2 - uy*5]], col, lw);
+    x.fillStyle = col; x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*11 - uy*6, y2 - uy*11 + ux*6); x.lineTo(x2 - ux*11 + uy*6, y2 - uy*11 - ux*6); x.closePath(); x.fill(); }
+  function drawCirc(){
+    const H = cC._h; x.clearRect(0, 0, w, H);
+    const xb = 60, yT = 40, yBot = H - 30, xc = Math.min(w - 70, 520), xa = 170, xbb = 175, yb = 86, xp = 215, xr1 = xp + 50, xr2 = xr1 + 80, ym = (yT + yBot)/2;
+    // 電池(長い線が＋，上)
+    line([[xb, yT], [xb, ym - 8]]); line([[xb, ym + 8], [xb, yBot]]);
+    line([[xb - 20, ym - 8], [xb + 20, ym - 8]], '#2b2f33', 2.5); line([[xb - 10, ym + 8], [xb + 10, ym + 8]], '#2b2f33', 5);
+    x.fillStyle = '#2b2f33'; x.font = '15px sans-serif'; x.textAlign = 'right'; x.fillText('E', xb - 26, ym + 5);
+    x.font = '12px KaTeX_Main, sans-serif'; x.textAlign = 'left'; x.fillText('+', xb + 22, ym - 10); x.fillText('−', xb + 14, ym + 20);
+    // 上の導線と接点 a，下の導線と接点 b
+    line([[xb, yT], [xa, yT]]); line([[xbb, yb], [xbb, yBot]]); line([[xb, yBot], [xc, yBot]]);
+    [[xa, yT], [xbb, yb]].forEach(p => { x.fillStyle = '#fff'; x.strokeStyle = '#2b2f33'; x.lineWidth = 1.5; x.beginPath(); x.arc(p[0], p[1], 4, 0, 2*Math.PI); x.fill(); x.stroke(); });
+    x.fillStyle = '#2b2f33'; x.font = '14px KaTeX_Main, sans-serif'; x.textAlign = 'center'; x.fillText('a', xa - 2, yT - 9); x.fillText('b', xbb - 14, yb + 4);
+    // スイッチ
+    x.fillStyle = '#2b2f33'; x.beginPath(); x.arc(xp, yT, 4, 0, 2*Math.PI); x.fill();
+    const tip = sw === 'a' ? [xa + 4, yT] : (sw === 'b' ? [xbb + 3, yb - 3] : [xa + 8, yT - 26]);
+    line([[xp, yT], tip], '#2b2f33', 3); x.font = '14px KaTeX_Main, sans-serif'; x.fillText('S', xp + 2, yT - 12);
+    // 抵抗(四角)
+    line([[xp, yT], [xr1, yT]]); x.fillStyle = '#fff'; x.fillRect(xr1, yT - 10, xr2 - xr1, 20); x.strokeStyle = '#2b2f33'; x.lineWidth = 2; x.strokeRect(xr1, yT - 10, xr2 - xr1, 20);
+    x.fillStyle = '#2b2f33'; x.font = '15px sans-serif'; x.fillText('R', (xr1 + xr2)/2, yT - 16);
+    line([[xr2, yT], [xc, yT], [xc, ym - 9]]); line([[xc, ym + 9], [xc, yBot]]);
+    // コンデンサー
+    const pw = 84; line([[xc - pw/2, ym - 9], [xc + pw/2, ym - 9]], '#2b2f33', 3); line([[xc - pw/2, ym + 9], [xc + pw/2, ym + 9]], '#2b2f33', 3);
+    x.font = '15px sans-serif'; x.textAlign = 'left'; x.fillText('C', xc + pw/2 + 8, ym + 5);
+    const nq = Math.round(7*Math.abs(q)/(Cu*E));
+    x.font = 'bold 13px KaTeX_Main, sans-serif'; x.textAlign = 'center';
+    for (let k = 0; k < nq; k++){ const xx = xc - pw/2 + 6 + k*(pw - 12)/6; x.fillStyle = '#c0392b'; x.fillText('+', xx, ym - 15); x.fillStyle = '#1f5fbf'; x.fillText('−', xx, ym + 27); }
+    // 電流の矢印(抵抗の下)
+    const i = I(), im = E/R;
+    if (Math.abs(i) > im*0.01){ const L = 20 + 40*Math.min(1, Math.abs(i)/im), cx = (xr1 + xr2)/2, y = yT + 24;
+      if (i > 0) arrowC(cx - L/2, y, cx + L/2, y, '#c0392b', 2 + 2*Math.abs(i)/im); else arrowC(cx + L/2, y, cx - L/2, y, '#c0392b', 2 + 2*Math.abs(i)/im);
+      x.fillStyle = '#c0392b'; x.font = '14px sans-serif'; x.textAlign = 'center'; x.fillText('I', cx, y + 22); }
+    // 状態のことば
+    x.fillStyle = '#3a3f45'; x.font = '13px sans-serif'; x.textAlign = 'left';
+    const msg = sw === 'o' ? 'スイッチは開いている' : (t < 0.04*tau() ? (sw === 'a' ? '直後：コンデンサーは導線と同じ(電圧0)' : '直後：コンデンサーが電池のようにはたらく')
+      : (t > 4*tau() ? '十分に時間がたった：電流0，コンデンサーは断線と同じ' : (sw === 'a' ? '充電中：電流がだんだん小さくなる' : '放電中：電流がだんだん小さくなる')));
+    x.fillText(msg, xbb + 16, yBot - 10);
+  }
+  // ---- グラフ ----
+  function drawGraph(){
+    const H = cG._h; g.clearRect(0, 0, w, H);
+    const pw = (w - 20)/2, ta = tau(), T5 = 5*ta;
+    [[0, 'V_C', 'V', E, '#1f5fbf', 1, false], [1, 'I', 'mA', E/R, '#c0392b', 2, true]].forEach(([k, nm, un, mx, col, idx, sym]) => {
+      const x0 = 10 + k*(pw + 10) + 40, x1 = 10 + k*(pw + 10) + pw - 22, y0 = 18, y1 = H - 26, ymid = sym ? (y0 + y1)/2 : y1;
+      const X = tt => x0 + (x1 - x0)*tt/T5, Y = v => ymid - (sym ? (ymid - y0) : (y1 - y0))*v/mx;
+      g.strokeStyle = '#9aa3ad'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0 - 6); g.lineTo(x0, y1); g.moveTo(x0, ymid); g.lineTo(x1, ymid); g.stroke();
+      g.fillStyle = '#3a3f45'; g.font = '14px sans-serif'; g.textAlign = 'left'; g.fillText(nm[0], x0 + 6, y0 + 2); if (nm.length > 1){ g.font = '10px sans-serif'; g.fillText(nm[2], x0 + 6 + g.measureText('V').width + 4, y0 + 6); }
+      g.textAlign = 'right'; g.fillText('t', x1, ymid + 15);
+      g.font = '11px sans-serif'; g.fillText(sym ? `${mx.toFixed(2)}` : `${mx.toFixed(1)}`, x0 - 4, Y(mx) + 4); g.fillText('0', x0 - 4, ymid + 4);
+      if (sym) g.fillText(`−${mx.toFixed(2)}`, x0 - 4, Y(-mx) + 4);
+      g.strokeStyle = 'rgba(90,96,104,0.5)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(ta), y0); g.lineTo(X(ta), y1); g.moveTo(x0, Y(mx)); g.lineTo(x1, Y(mx)); if (sym){ g.moveTo(x0, Y(-mx)); g.lineTo(x1, Y(-mx)); } g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#5b6470'; g.textAlign = 'center'; g.fillText('RC', X(ta), y1 + 14); g.fillText('5RC', X(T5), y1 + 14);
+      g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath();
+      hist.forEach((h, j) => { if (h[0] > T5) return; const px = X(h[0]), py = Y(h[idx]); if (j) g.lineTo(px, py); else g.moveTo(px, py); }); g.stroke();
+    });
+  }
+  function table(){
+    const ta = tau(), uc = 0.5*Cu*Vc()*Vc()/1000;
+    $('tbl').innerHTML = `<tr><td>時定数 $RC$</td><td class="n">${ta.toFixed(2)} s</td></tr>
+      <tr><td>コンデンサーの電圧 $V_C$</td><td class="n" id="tV"></td></tr>
+      <tr><td>抵抗の電圧 $RI$</td><td class="n" id="tR"></td></tr>
+      <tr><td>電流 $I$</td><td class="n" id="tI"></td></tr>
+      <tr><td>電気量 $Q=CV_C$</td><td class="n" id="tQ"></td></tr>
+      <tr><td>電池がした仕事 $W_{\\mathrm{B}}$(切りかえてから)</td><td class="n" id="tW"></td></tr>
+      <tr><td>静電エネルギー $\\dfrac12CV_C^2$</td><td class="n" id="tU"></td></tr>
+      <tr><td>ジュール熱 $J$(切りかえてから)</td><td class="n" id="tJ"></td></tr>`;
+    upd();
+  }
+  function upd(){ const set = (id, s) => { const e = $(id); if (e) e.textContent = s; };
+    set('tV', Vc().toFixed(2) + ' V'); set('tR', Math.abs(R*I()).toFixed(2) + ' V'); set('tI', I().toFixed(3) + ' mA');
+    set('tQ', (q/1000).toFixed(3) + ' mC'); set('tW', WB.toFixed(2) + ' mJ'); set('tU', (0.5*Cu*Vc()*Vc()/1000).toFixed(2) + ' mJ'); set('tJ', J.toFixed(2) + ' mJ'); }
+  function why(){
+    $('why').innerHTML = sw === 'b'
+      ? '<p><b>放電</b>：キルヒホッフの第2法則(電位上昇＝電位降下)は $V_C=RI$。電流が流れると $Q$ が減り，$V_C$ も $I$ も小さくなる。</p><p>直後の電流は $\\dfrac{V_C}{R}$(充電と逆向き)。十分に時間がたつと $Q=0$。コンデンサーにたくわえられていたエネルギーは<b>すべてジュール熱</b>になる。</p>'
+      : '<p><b>充電</b>：キルヒホッフの第2法則(電位上昇＝電位降下)は $E=RI+\\dfrac{Q}{C}$。</p><p><b>直後</b>は $Q=0$ なのでコンデンサーは導線と同じ，$I=\\dfrac{E}{R}$。<b>十分に時間がたつ</b>と $I=0$ でコンデンサーは断線と同じ，$Q=CE$。</p><p>途中は時定数 $RC$ で決まる($t=RC$ で最後の値の約63%)。$R$ や $C$ を大きくするとゆっくりになる。</p><p><b>エネルギー</b>：電池がした仕事 $W_{\\mathrm{B}}=QE=CE^2$ のうち，半分 $\\dfrac12CE^2$ がコンデンサーに，残り半分はジュール熱になる($R$ によらない)。</p>';
+  }
+  let last = performance.now(), acc = 0;
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; for (let k = 0; k < 4; k++) step(dt/4);
+    drawCirc(); drawGraph(); if ((acc += dt) > 0.1){ acc = 0; upd(); } requestAnimationFrame(loop); }
+
+  $('bA').onclick = () => setSw('a'); $('bB').onclick = () => setSw('b'); $('bO').onclick = () => setSw('o');
+  $('bZ').onclick = () => { q = 0; setSw('o'); };
+  const sR = $('sR'), sC = $('sC');
+  const lab = () => { $('vR').textContent = R + ' kΩ'; $('vC').textContent = Cu + ' μF'; };
+  sR.oninput = () => { R = +sR.value; lab(); setSw(sw); }; sC.oninput = () => { const v = Vc(); Cu = +sC.value; q = Cu*v; lab(); setSw(sw); };
+  window.addEventListener('resize', () => { if (cC.clientWidth !== w && cC.clientWidth > 0) resize(); });
+  lab(); resize(); setSw('o'); requestAnimationFrame(loop);
+
+  // 確認問題
+  const rnd = n => Math.floor(Math.random()*n);
+  function makeQ(){
+    const ty = rnd(6);
+    if (ty === 0) return {q:'充電で，スイッチを入れた<b>直後</b>に流れる電流は？', opts:['$0$','$\\dfrac{E}{R}$','$\\dfrac{E}{2R}$','$CE$'], a:'$\\dfrac{E}{R}$', ex:'直後は $Q=0$ でコンデンサーの電圧も0(導線と同じ)。抵抗に $E$ がかかるので $I=\\dfrac{E}{R}$。'};
+    if (ty === 1) return {q:'充電で，<b>十分に時間がたった</b>ときのコンデンサーの電気量は？', opts:['$0$','$\\dfrac12CE$','$CE$','$2CE$'], a:'$CE$', ex:'電流が0になるので抵抗の電圧も0。コンデンサーの電圧が $E$ になり $Q=CE$。'};
+    if (ty === 2) return {q:'抵抗 $R$ を2倍にすると，充電にかかる時間(時定数)は何倍？', opts:['$\\dfrac12$ 倍','1 倍','2 倍','4 倍'], a:'2 倍', ex:'時定数は $RC$ なので2倍。$R$ が大きいと電流が流れにくく，ゆっくり充電される。スライダーで確かめよう。'};
+    if (ty === 3) return {q:'充電が終わるまでに抵抗で発生するジュール熱は？', opts:['$0$','$\\dfrac12CE^2$','$CE^2$','$R$ によって変わる'], a:'$\\dfrac12CE^2$', ex:'電池の仕事 $QE=CE^2$ のうち $\\dfrac12CE^2$ がコンデンサーにたくわえられ，残り $\\dfrac12CE^2$ がジュール熱。$R$ によらない。表の数値で確かめよう。'};
+    if (ty === 4) return {q:'$t=RC$ のとき，充電中のコンデンサーの電圧は $E$ のおよそ何%？', opts:['37%','50%','63%','100%'], a:'63%', ex:'$V_C=E\\left(1-e^{-t/RC}\\right)$ で，$t=RC$ なら $1-\\dfrac1e\\fallingdotseq0.63$。グラフの点線で確かめよう。'};
+    return {q:'充電したあと S を b 側へ切りかえた直後，抵抗を流れる電流の向きは充電のときと比べて？', opts:['同じ向き','逆向き','流れない'], a:'逆向き', ex:'コンデンサーの＋極板から抵抗を通って－極板へもどるので，充電のときと逆向き。赤い矢印で確かめよう。'};
+  }
+  $('bQ').onclick = () => {
+    const qq = makeQ(); quiz = {q:qq, done:false};
+    $('qText').innerHTML = qq.q; $('res').innerHTML = '';
+    const box = $('ansBtns'); box.innerHTML = '';
+    qq.opts.forEach(Lb => { const bt = document.createElement('button'); bt.dataset.k = Lb; bt.innerHTML = Lb;
+      bt.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === qq.a; if (ok) nOK++;
+        [...box.children].forEach(bb => { if (bb.dataset.k === qq.a) bb.classList.add('ok'); }); if (!ok) bt.classList.add('ng');
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + qq.ex;
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+      box.appendChild(bt); });
+  };
+})();
+</script>
+</body>
+</html>
