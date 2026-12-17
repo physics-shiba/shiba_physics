@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交流回路：抵抗・コイル・コンデンサー(電磁気 交流)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; --v:#1f5fbf; --i:#c0392b; --p:#8e44ad; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:1fr 1fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .seg{display:flex;gap:6px;margin:6px 0}
+  .seg button{flex:1;font:inherit;font-size:.98rem;padding:8px 4px;border-radius:8px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee;font-weight:700}
+  .row{margin:10px 0 4px}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:32px;accent-color:#1f5fbf}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  table{border-collapse:collapse;width:100%;font-size:.95rem;margin-top:6px}
+  td{padding:4px 6px;border-bottom:1px solid #eceee9}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;gap:8px;margin:6px 0}
+  .ans button{flex:1;font:inherit;font-size:1rem;font-weight:700;padding:8px 0;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .cv{color:var(--v);font-weight:700} .ci{color:var(--i);font-weight:700} .cp{color:var(--p);font-weight:700} .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>交流回路：抵抗・コイル・コンデンサーのふるまい</h1>
+  <p>電磁気「交流」No.27 交流回路での各素子のふるまい：電圧 <i>v</i>＝<i>V</i><sub>0</sub> sin <i>ωt</i> をかけたとき，電流 <i>i</i> はどれだけずれるか(スローモーションで表示)</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="el">
+      <button data-e="R" class="on">抵抗 <i>R</i></button>
+      <button data-e="L">コイル <i>L</i></button>
+      <button data-e="C">コンデンサー <i>C</i></button>
+    </div>
+    <div class="two">
+      <div><h2>回路</h2><canvas id="cc" aria-label="回路のアニメーション"></canvas></div>
+      <div><h2>回転するベクトル(別の見方)</h2><canvas id="cp" aria-label="回転するベクトル"></canvas></div>
+    </div>
+    <h2 style="margin-top:8px"><span class="cv">電圧 <i>v</i></span> と <span class="ci">電流 <i>i</i></span> のグラフ</h2>
+    <canvas id="cw" aria-label="電圧と電流のグラフ"></canvas>
+    <h2 style="margin-top:8px"><span class="cp">電力 <i>p</i>＝<i>vi</i></span>(素子が受けとる仕事率)</h2>
+    <canvas id="cpw" aria-label="電力のグラフ"></canvas>
+  </section>
+
+  <section class="card">
+    <h2>操作</h2>
+    <div class="btns"><button id="bPlay" class="main">一時停止</button><button id="bStep">コマ送り(<i>T</i>/8)</button></div>
+    <div class="row">
+      <label for="sF"><span>周波数 <i>f</i></span><span class="val" id="vF"></span></label>
+      <input type="range" id="sF" min="10" max="200" step="5" value="50" autocomplete="off">
+    </div>
+    <table id="tbl"></table>
+    <p class="hint"><i>V</i><sub>0</sub>＝10 V，<i>R</i>＝20 Ω，<i>L</i>＝50 mH，<i>C</i>＝100 μF。グラフは周期 <i>T</i> を単位にしているので，周波数を変えても形は同じ。電流の<b>大きさ</b>が変わる。</p>
+    <div class="why" id="why"></div>
+
+    <h2 style="margin-top:12px">確認問題(グラフから素子を当てる)</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button><span class="score" id="score"></span></div>
+    <div class="q" id="qText">「問題を出す」を押すと，どの素子かをかくして <i>v</i> と <i>i</i> のグラフを出します。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const V0 = 10, RR = 20, LL = 0.05, CC = 100e-6;
+  let el = 'R', f = 50, ph = 0, playing = true, quiz = null, nOK = 0, nAll = 0;
+  const SLOW = 2.4;                                   // 1 周期を 2.4 秒で見せる
+  const X = () => el === 'R' ? RR : el === 'L' ? 2*Math.PI*f*LL : 1/(2*Math.PI*f*CC);
+  const PHI = () => el === 'R' ? 0 : el === 'L' ? -Math.PI/2 : Math.PI/2;   // 電流の位相のずれ
+  const I0 = () => V0/X();
+  const vAt = p => V0*Math.sin(p);
+  const iAt = p => I0()*Math.sin(p + PHI());
+  const hidden = () => quiz && !quiz.done;
+
+  const cvs = {cc:$('cc'), cp:$('cp'), cw:$('cw'), cpw:$('cpw')}; const cx = {}; const sz = {};
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    for (const k in cvs){ const c = cvs[k], w = c.clientWidth;
+      const h = k === 'cc' || k === 'cp' ? Math.round(Math.max(170, w*0.9)) : Math.round(Math.max(130, w*(k === 'cw' ? 0.36 : 0.26)));
+      c.style.height = h+'px'; c.width = w*dpr; c.height = h*dpr; cx[k] = c.getContext('2d'); cx[k].setTransform(dpr,0,0,dpr,0,0); sz[k] = [w,h]; }
+  }
+  function arrow(c, x0, y0, x1, y1, col, lw=2, hd=8){
+    const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy); if (L<1.5) return;
+    const ux=dx/L, uy=dy/L, hl=Math.min(hd, L*0.7);
+    c.strokeStyle=col; c.fillStyle=col; c.lineWidth=lw;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1-ux*hl*0.8, y1-uy*hl*0.8); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x1-ux*hl-uy*hl*0.5, y1-uy*hl+ux*hl*0.5);
+    c.lineTo(x1-ux*hl+uy*hl*0.5, y1-uy*hl-ux*hl*0.5); c.closePath(); c.fill();
+  }
+  const IMAX = V0/RR*1.6;   // 電流の表示の目安
+
+  // ---- 回路 ----
+  let dotPos = 0;
+  function drawCircuit(){
+    const c = cx.cc, [w,h] = sz.cc; c.clearRect(0,0,w,h);
+    const L = w*0.18, Rt = w*0.82, T = h*0.16, B = h*0.84, my = (T+B)/2;
+    const v = vAt(ph), i = iAt(ph);
+    c.strokeStyle = '#1f2328'; c.lineWidth = 2;
+    // 導線
+    c.beginPath(); c.moveTo(L, my - 22); c.lineTo(L, T); c.lineTo(Rt, T); c.lineTo(Rt, my - 26);
+    c.moveTo(Rt, my + 26); c.lineTo(Rt, B); c.lineTo(L, B); c.lineTo(L, my + 22); c.stroke();
+    // 交流電源
+    c.beginPath(); c.arc(L, my, 22, 0, 2*Math.PI); c.fillStyle = '#fff'; c.fill(); c.stroke();
+    c.beginPath(); for (let k = 0; k <= 30; k++){ const xx = L - 12 + 24*k/30, yy = my - 7*Math.sin(2*Math.PI*k/30); k ? c.lineTo(xx,yy) : c.moveTo(xx,yy); } c.stroke();
+    // 素子
+    const show = !hidden();
+    c.lineWidth = 2.2;
+    if (!show){ c.fillStyle = '#eef2f7'; c.fillRect(Rt - 18, my - 26, 36, 52); c.strokeRect(Rt - 18, my - 26, 36, 52);
+      c.fillStyle = '#1f2328'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.fillText('？', Rt, my + 7); }
+    else if (el === 'R'){ c.fillStyle = '#fff'; c.fillRect(Rt - 8, my - 26, 16, 52); c.strokeRect(Rt - 8, my - 26, 16, 52); }
+    else if (el === 'L'){ c.beginPath(); c.moveTo(Rt, my - 26);
+      for (let k = 0; k < 4; k++){ c.arc(Rt, my - 26 + 6.5 + 13*k, 6.5, -Math.PI/2, Math.PI/2, false); } c.stroke(); }
+    else { c.beginPath(); c.moveTo(Rt, my - 26); c.lineTo(Rt, my - 5); c.moveTo(Rt - 18, my - 5); c.lineTo(Rt + 18, my - 5);
+      c.moveTo(Rt - 18, my + 5); c.lineTo(Rt + 18, my + 5); c.moveTo(Rt, my + 5); c.lineTo(Rt, my + 26); c.stroke();
+      // 極板の電荷 q = Cv
+      const q = v/V0; if (Math.abs(q) > 0.08){ c.font = 'bold 13px sans-serif'; c.textAlign = 'center';
+        const n = Math.max(1, Math.round(Math.abs(q)*3));
+        for (let k = 0; k < n; k++){ const xx = Rt - 10 + 10*k*(n > 1 ? 2/(n-1) : 0) + (n === 1 ? 10 : 0);
+          c.fillStyle = q > 0 ? '#c0392b' : '#1f5fbf'; c.fillText(q > 0 ? '+' : '−', xx, my - 9);
+          c.fillStyle = q > 0 ? '#1f5fbf' : '#c0392b'; c.fillText(q > 0 ? '−' : '+', xx, my + 18); } } }
+    c.textAlign = 'left';
+    // 電圧の向き(上の端が高電位なら ＋)
+    c.font = 'bold 15px sans-serif';
+    if (Math.abs(v) > 0.5){ c.fillStyle = '#1f5fbf'; c.fillText(v > 0 ? '＋' : '−', Rt + 22, my - 18); c.fillText(v > 0 ? '−' : '＋', Rt + 22, my + 30);
+      c.fillText(v > 0 ? '＋' : '−', L - 40, my - 18); c.fillText(v > 0 ? '−' : '＋', L - 40, my + 30); }
+    // 電流の点(時計回りを正：上の導線で右向き)
+    const path = [[L, my-22],[L, T],[Rt, T],[Rt, my-26],[Rt, my+26],[Rt, B],[L, B],[L, my+22]];
+    const segs = [[0,1],[1,2],[2,3],[4,5],[5,6],[6,7]];
+    let tot = 0; const lens = segs.map(([a,b]) => { const l = Math.hypot(path[b][0]-path[a][0], path[b][1]-path[a][1]); tot += l; return l; });
+    const n = 18;
+    for (let j = 0; j < n; j++){
+      let d = ((j/n + dotPos) % 1 + 1) % 1 * tot, k = 0; while (k < lens.length-1 && d > lens[k]){ d -= lens[k]; k++; }
+      const [a,b] = segs[k], fr = d/lens[k];
+      const px = path[a][0] + (path[b][0]-path[a][0])*fr, py = path[a][1] + (path[b][1]-path[a][1])*fr;
+      c.beginPath(); c.arc(px, py, 3, 0, 2*Math.PI); c.fillStyle = '#c0392b'; c.fill(); }
+    if (Math.abs(i) > IMAX*0.03){ const s = Math.sign(i), len = Math.min(60, 12 + Math.abs(i)/IMAX*70);
+      arrow(c, (L+Rt)/2 - s*len/2, T - 12, (L+Rt)/2 + s*len/2, T - 12, '#c0392b', 2.6, 9);
+      c.fillStyle = '#c0392b'; c.font = 'italic bold 14px serif'; c.textAlign = 'center'; c.fillText('i', (L+Rt)/2, T - 20); c.textAlign = 'left'; }
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center'; c.fillText('交流電源', L, B + 16); c.textAlign = 'left';
+  }
+
+  // ---- 回転するベクトル ----
+  function drawPhasor(){
+    const c = cx.cp, [w,h] = sz.cp; c.clearRect(0,0,w,h);
+    const ox = w*0.5, oy = h*0.52, r = Math.min(w,h)*0.38;
+    c.strokeStyle = '#d9dcd6'; c.lineWidth = 1; c.beginPath(); c.arc(ox, oy, r, 0, 2*Math.PI); c.stroke();
+    arrow(c, ox - r - 10, oy, ox + r + 14, oy, '#8a8f96', 1, 6); arrow(c, ox, oy + r + 10, ox, oy - r - 14, '#8a8f96', 1, 6);
+    const rv = r, ri = Math.min(1.25, I0()/(V0/RR))*r*0.8;
+    const pv = [ox + rv*Math.cos(ph), oy - rv*Math.sin(ph)];
+    arrow(c, ox, oy, pv[0], pv[1], '#1f5fbf', 3, 10);
+    c.setLineDash([3,3]); c.strokeStyle = '#1f5fbf'; c.lineWidth = 1; c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(ox, pv[1]); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#1f5fbf'; c.font = 'italic bold 14px serif'; c.fillText('V', pv[0] + 6, pv[1] - 4);
+    if (!hidden()){
+      const pa = ph + PHI(), pi = [ox + ri*Math.cos(pa), oy - ri*Math.sin(pa)];
+      arrow(c, ox, oy, pi[0], pi[1], '#c0392b', 3, 10);
+      c.setLineDash([3,3]); c.strokeStyle = '#c0392b'; c.lineWidth = 1; c.beginPath(); c.moveTo(pi[0], pi[1]); c.lineTo(ox, pi[1]); c.stroke(); c.setLineDash([]);
+      c.fillStyle = '#c0392b'; c.fillText('I', ox + (pi[0]-ox)*0.55 + 8*Math.sin(pa), oy + (pi[1]-oy)*0.55 + 8*Math.cos(pa) + 4);
+      if (el !== 'R'){ c.strokeStyle = '#6a3fc4'; c.lineWidth = 1.5; c.beginPath();
+        const a0 = -ph, a1 = -(ph + PHI()); c.arc(ox, oy, r*0.25, Math.min(a0,a1), Math.max(a0,a1)); c.stroke();
+        c.fillStyle = '#6a3fc4'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+        c.fillText(el === 'L' ? '電流が π/2 遅れる' : '電流が π/2 進む', ox, h - 6); c.textAlign = 'left'; }
+      else { c.fillStyle = '#6a3fc4'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('電流と電圧は同じ位相', ox, h - 6); c.textAlign = 'left'; }
+    }
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.fillText('反時計回りに回る', 4, 14); c.fillText('縦軸への影＝瞬間の値', 4, 28);
+  }
+
+  // ---- 波形 ----
+  function axes(c, w, h, ml, mid, lab){
+    arrow(c, ml - 4, mid, w - 4, mid, '#1f2328', 1.1, 6); arrow(c, ml, h - 4, ml, 6, '#1f2328', 1.1, 6);
+    c.fillStyle = '#5b6470'; c.font = '11px sans-serif'; c.textAlign = 'center';
+    const X = tt => ml + (w - ml - 14)*tt/2;
+    for (let k = 1; k <= 4; k++){ c.strokeStyle = '#c9ced4'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(k/2), 8); c.lineTo(X(k/2), h - 6); c.stroke();
+      c.fillText(k === 2 ? 'T' : k === 4 ? '2T' : (k === 1 ? 'T/2' : '3T/2'), X(k/2) - 2, mid + 14); }
+    c.textAlign = 'left'; c.fillStyle = '#1f2328'; c.font = 'italic 13px serif'; c.fillText('t', w - 12, mid - 6);
+    return X;
+  }
+  function drawWave(){
+    const c = cx.cw, [w,h] = sz.cw; c.clearRect(0,0,w,h);
+    const ml = 26, mid = h/2, a = h*0.38, X = axes(c, w, h, ml, mid);
+    const tt0 = ph/(2*Math.PI) % 2;
+    const curve = (fn, sc, col) => { c.strokeStyle = col; c.lineWidth = 2.2; c.beginPath();
+      for (let k = 0; k <= 300; k++){ const tt = 2*k/300, y = mid - fn(2*Math.PI*tt)*sc; k ? c.lineTo(X(tt), y) : c.moveTo(X(tt), y); } c.stroke(); };
+    curve(vAt, a/V0, '#1f5fbf');
+    curve(iAt, a/IMAX, '#c0392b');
+    c.setLineDash([4,3]); c.strokeStyle = '#6a3fc4'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(tt0), 8); c.lineTo(X(tt0), h - 6); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(X(tt0), mid - vAt(ph)*a/V0, 4.5, 0, 2*Math.PI); c.fillStyle = '#1f5fbf'; c.fill();
+    c.beginPath(); c.arc(X(tt0), mid - iAt(ph)*a/IMAX, 4.5, 0, 2*Math.PI); c.fillStyle = '#c0392b'; c.fill();
+    c.font = 'italic bold 13px serif'; c.fillStyle = '#1f5fbf'; c.fillText('v', 6, mid - a + 4); c.fillStyle = '#c0392b'; c.fillText('i', 16, mid - a + 4);
+    // 山の位置の印(ずれを見せる)
+    if (!hidden() && el !== 'R'){ const tv = 0.25, ti = (0.25 - PHI()/(2*Math.PI) + 1) % 1;
+      const yy = mid - a - 2; c.strokeStyle = '#6a3fc4'; c.lineWidth = 1.5;
+      arrow(c, X(tv), yy, X(ti), yy, '#6a3fc4', 1.5, 7);
+      c.fillStyle = '#6a3fc4'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.fillText(el === 'L' ? 'T/4 遅れ' : 'T/4 進み', (X(tv)+X(ti))/2, yy - 4); c.textAlign = 'left'; }
+  }
+  function drawPower(){
+    const c = cx.cpw, [w,h] = sz.cpw; c.clearRect(0,0,w,h);
+    if (hidden()) { c.fillStyle = '#9aa3ad'; c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText('(答えたら表示)', w/2, h/2); c.textAlign = 'left'; return; }
+    const ml = 26, mid = h*0.55, a = h*0.42, X = axes(c, w, h, ml, mid);
+    const P = p => vAt(p)*iAt(p), PM = V0*IMAX;
+    c.beginPath(); c.moveTo(X(0), mid);
+    for (let k = 0; k <= 300; k++){ const tt = 2*k/300; c.lineTo(X(tt), mid - P(2*Math.PI*tt)*a/PM); } c.lineTo(X(2), mid); c.closePath();
+    c.fillStyle = 'rgba(142,68,173,0.18)'; c.fill();
+    c.strokeStyle = '#8e44ad'; c.lineWidth = 2; c.beginPath();
+    for (let k = 0; k <= 300; k++){ const tt = 2*k/300, y = mid - P(2*Math.PI*tt)*a/PM; k ? c.lineTo(X(tt), y) : c.moveTo(X(tt), y); } c.stroke();
+    const avg = el === 'R' ? V0*I0()/2 : 0, ya = mid - avg*a/PM;
+    c.setLineDash([6,4]); c.strokeStyle = '#0b7a5a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(ml, ya); c.lineTo(w - 10, ya); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#0b7a5a'; c.font = 'bold 11px sans-serif'; c.fillText(el === 'R' ? `平均 V₀I₀/2＝${avg.toFixed(2)} W` : '平均 0(受けとる・返すをくり返す)', ml + 6, ya - 4 < 12 ? ya + 12 : ya - 4);
+    c.fillStyle = '#8e44ad'; c.font = 'italic bold 13px serif'; c.fillText('p', 6, 14);
+  }
+
+  function info(){
+    const Xv = X(), i0 = I0();
+    const rows = el === 'R' ? [['抵抗 <i>R</i>', `${RR.toFixed(1)} Ω`]] :
+      el === 'L' ? [['リアクタンス <i>ωL</i>', `${Xv.toFixed(1)} Ω`]] : [['リアクタンス 1/(<i>ωC</i>)', `${Xv.toFixed(1)} Ω`]];
+    rows.push(['電流の最大値 <i>I</i><sub>0</sub>', `${i0.toFixed(3)} A`]);
+    $('tbl').innerHTML = hidden() ? '' : rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+    const W = {
+      R: '<p><b>抵抗</b>：<i>v</i>＝<i>Ri</i> なので <i>i</i>＝(<i>V</i><sub>0</sub>/<i>R</i>) sin <i>ωt</i>。電流と電圧は<b>同じ位相</b>。周波数によらない。</p><p>電力 <i>p</i>＝<i>vi</i> はいつも 0 以上で，平均 <i>V</i><sub>0</sub><i>I</i><sub>0</sub>/2 がジュール熱になる。</p>',
+      L: '<p><b>コイル</b>：<i>v</i>＝<i>L</i> d<i>i</i>/d<i>t</i> より <i>i</i>＝−(<i>V</i><sub>0</sub>/<i>ωL</i>) cos <i>ωt</i>。電流は電圧より <b>π/2(<i>T</i>/4)遅れる</b>。</p><p>電流が増えるのをさまたげる(自己誘導)ので遅れる。<b>周波数が高いほど電流は小さい</b>(<i>ωL</i> が大きい)。</p><p>電力の平均は 0：磁場のエネルギーをためては返す。</p>',
+      C: '<p><b>コンデンサー</b>：<i>q</i>＝<i>Cv</i>，<i>i</i>＝d<i>q</i>/d<i>t</i>＝<i>ωCV</i><sub>0</sub> cos <i>ωt</i>。電流は電圧より <b>π/2(<i>T</i>/4)進む</b>。</p><p>先に電流が流れこんで電荷がたまり，あとから電圧が上がる。<b>周波数が高いほど電流は大きい</b>(1/(<i>ωC</i>) が小さい)。</p><p>電力の平均は 0：電場のエネルギーをためては返す。</p>',
+    };
+    $('why').innerHTML = hidden() ? '<p>(答えたら説明を表示)</p>' : W[el];
+  }
+
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (playing) ph += 2*Math.PI*dt/SLOW;
+    if (ph > 4*Math.PI) ph -= 4*Math.PI;
+    dotPos += iAt(ph)/IMAX*dt*0.9;
+    drawCircuit(); drawPhasor(); drawWave(); drawPower();
+    requestAnimationFrame(loop);
+  }
+  function setEl(e){ el = e; document.querySelectorAll('#el button').forEach(b => b.classList.toggle('on', b.dataset.e === e)); info(); }
+  document.querySelectorAll('#el button').forEach(b => b.onclick = () => { if (hidden()) return; setEl(b.dataset.e); });
+  $('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '一時停止' : '再生'; };
+  $('bStep').onclick = () => { playing = false; $('bPlay').textContent = '再生'; ph = Math.round(ph/(Math.PI/4))*(Math.PI/4) + Math.PI/4; };
+  const sF = $('sF'); const updF = () => { f = +sF.value; $('vF').textContent = `${f} Hz`; info(); }; sF.oninput = updF; updF();
+
+  // ---- 確認問題 ----
+  $('bQ').onclick = () => {
+    const e = ['R','L','C'][Math.floor(Math.random()*3)];
+    el = e; quiz = {e, done:false}; info();
+    $('qText').innerHTML = '回路の素子は何か。<span class="cv">電圧</span>と<span class="ci">電流</span>のグラフのずれから答えよう。';
+    const box = $('ansBtns'); box.innerHTML = '';
+    [['R','抵抗'],['L','コイル'],['C','コンデンサー']].forEach(([k, L]) => { const b = document.createElement('button'); b.textContent = L;
+      b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = k === quiz.e; if (ok) nOK++;
+        [...box.children].forEach((bb, j) => { if (['R','L','C'][j] === quiz.e) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+        const ex = {R:'電流と電圧の山が同じ時刻 → 同じ位相 → 抵抗。', L:'電流の山が電圧の山より T/4 あと → 電流が遅れる → コイル。', C:'電流の山が電圧の山より T/4 先 → 電流が進む → コンデンサー。'};
+        $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + ex[quiz.e];
+        $('score').textContent = `${nOK} / ${nAll} 問 正解`; setEl(quiz.e); };
+      box.appendChild(b); });
+    $('res').textContent = '';
+  };
+
+  window.addEventListener('resize', resize);
+  resize(); info(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

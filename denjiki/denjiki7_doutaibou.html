@@ -160,9 +160,8 @@
     // レールと抵抗
     c.strokeStyle = '#1f2328'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(x0, yt); c.lineTo(w - 6, yt); c.moveTo(x0, yb); c.lineTo(w - 6, yb); c.stroke();
-    c.lineWidth = 2.2; c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yt + (yb-yt)*0.28);
-    const zz = 6; for (let k = 0; k <= zz; k++){ const yy = yt + (yb-yt)*(0.28 + 0.44*k/zz); c.lineTo(x0 + (k === 0 || k === zz ? 0 : (k%2 ? 9 : -9)), yy); }
-    c.lineTo(x0, yb); c.stroke();
+    c.lineWidth = 2.2; c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yb); c.stroke();
+    { const r0 = yt + (yb-yt)*0.28, rh = (yb-yt)*0.44; c.fillStyle = '#fff'; c.fillRect(x0 - 8, r0, 16, rh); c.strokeRect(x0 - 8, r0, 16, rh); }
     c.fillStyle = '#1f2328'; c.font = 'italic 15px serif'; c.textAlign = 'right'; c.fillText('R', x0 - 14, (yt+yb)/2 + 5);
     // 電流の点(回路にそって)
     const I = curI(), cd = cdir();
