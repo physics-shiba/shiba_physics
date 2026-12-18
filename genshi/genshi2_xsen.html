@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X線のスペクトル(原子 X線)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>X線のスペクトル ― 連続X線と特性X線</h1>
+  <p>原子「X線」：加速電圧で決まる最短波長 $\lambda_0=\dfrac{hc}{eV}$ の連続X線と，陽極の元素で決まる特性X線</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <h2>X線のスペクトル(波長と強さ)</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>加速電圧 $V$</span><span class="val" id="vV"></span></label><input type="range" id="sV" min="5" max="50" step="1" value="35"></div>
+    <div class="row"><label><span>電流(電子の数)</span><span class="val" id="vI"></span></label><input type="range" id="sI" min="0.5" max="2" step="0.1" value="1"></div>
+    <div class="seg" id="segT"><button data-k="Mo" class="on">陽極：モリブデン Mo</button><button data-k="Cu">銅 Cu</button></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・電圧 $V$ で加速された電子(運動エネルギー $eV$)が陽極の金属に当たり，急に止められるときに X 線が出る。</p>
+      <p>・<b>連続X線</b>：電子が失うエネルギーの一部が光子になる。1個の光子のエネルギーは最大でも $eV$ なので，波長には下限がある：$\dfrac{hc}{\lambda_0}=eV$ → $\lambda_0=\dfrac{hc}{eV}$。$V$ を大きくすると $\lambda_0$ は短くなる。</p>
+      <p>・<b>特性X線(固有X線)</b>：電子が陽極の原子の内側(K殻)の電子をはじき出し，外側の電子が落ちこむときに出る。波長は<b>陽極の元素で決まり</b>，電圧を変えても変わらない(電圧が低くてK殻の電子をはじき出せないと出ない)。</p>
+      <p>・電流を大きくすると強さが大きくなるだけで，波長は変わらない。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  // 波長 nm。K吸収端(kV)
+  const TG = {Mo:{a:0.0711, b:0.0632, k:20.0, nm:'Mo'}, Cu:{a:0.1542, b:0.1392, k:8.98, nm:'Cu'}};
+  let V = 35, I = 1, tg = 'Mo', t = 0, wS, wG, hS = 190, hG = 280;
+  const L0 = () => 1.2398/V;   // nm(V は kV)
+  function inten(l){ const l0 = L0(); if (l <= l0) return 0; return I*(l/l0 - 1)/(l*l)*0.0025; }   // クラマースの式(相対値)
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function drawS(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const yc = 80, xk = 60, xa = W*0.62;
+    x.strokeStyle = '#999'; x.lineWidth = 1.5; x.beginPath(); x.ellipse((xk + xa)/2 + 10, yc, (xa - xk)/2 + 50, 56, 0, 0, 2*Math.PI); x.stroke(); label(x, 'X線管(真空)', (xk + xa)/2 + 10, 16, '#5b6470', 'center', '12px KaTeX_Main');
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.beginPath(); for (let k = 0; k <= 8; k++){ const yy = yc - 20 + 5*k; k ? x.lineTo(xk + (k % 2 ? 8 : 0), yy) : x.moveTo(xk, yy); } x.stroke(); label(x, '陰極', xk - 6, yc + 40, '#1f2328', 'center', '12px sans-serif');
+    x.fillStyle = '#b87333'; x.beginPath(); x.moveTo(xa, yc - 34); x.lineTo(xa + 26, yc - 34); x.lineTo(xa + 26, yc + 34); x.lineTo(xa, yc + 14); x.closePath(); x.fill(); label(x, '陽極 ' + TG[tg].nm, xa + 14, yc + 52, '#1f2328', 'center', '12px KaTeX_Main');
+    const n = Math.round(5*I); for (let i = 0; i < n; i++){ const f = ((t*(0.5 + V/50)) + i/n) % 1; x.fillStyle = '#1f5fbf'; x.beginPath(); x.arc(xk + 14 + f*(xa - xk - 16), yc - 4 + (i % 3 - 1)*5, 3, 0, 2*Math.PI); x.fill(); }
+    label(x, 'e⁻', xk + 40, yc - 16, '#1f5fbf', 'center', 'italic 13px serif');
+    for (let k = 0; k < 3; k++){ const f = (t*1.5 + k/3) % 1, x0 = xa + 6, y0 = yc + 6, L = 30 + f*90; x.strokeStyle = `rgba(142,68,173,${1 - f})`; x.lineWidth = 2; x.beginPath();
+      for (let s = 0; s <= 30; s++){ const q = s/30*L; const px = x0 + q*0.6 + Math.sin(q*0.5)*4*0.8, py = y0 + q*0.8 - Math.sin(q*0.5)*4*0.6; s ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    label(x, 'X線', xa + 80, yc + 90, '#8e44ad', 'left', 'bold 13px KaTeX_Main');
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; line(x, xk, yc + 20, xk, H - 22); line(x, xa + 13, yc + 34, xa + 13, H - 22); line(x, xk, H - 22, xk + 60, H - 22); line(x, xa + 13, H - 22, xa - 50, H - 22);
+    const bx = (xk + xa)/2 + 10; line(x, xk + 60, H - 22, bx - 6, H - 22); line(x, bx + 6, H - 22, xa - 50, H - 22); x.lineWidth = 4; line(x, bx - 6, H - 28, bx - 6, H - 16); x.lineWidth = 2; line(x, bx + 6, H - 34, bx + 6, H - 10);
+    label(x, `V = ${V} kV`, bx, H - 38, '#c0392b', 'center', 'bold 13px serif'); label(x, '＋', bx + 18, H - 8, '#c0392b', 'center', '12px sans-serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 44, x1 = W - 14, y0 = H - 34, y1 = 18, LM = 0.20, X = l => x0 + l/LM*(x1 - x0);
+    const T = TG[tg], hasK = V > T.k; let ymax = 0; for (let l = 0.005; l < LM; l += 0.0005) ymax = Math.max(ymax, inten(l)); const Vm = 50, Im = 2; let ref = 0; for (let l = 0.005; l < LM; l += 0.0005){ const l0 = 1.2398/Vm; if (l > l0) ref = Math.max(ref, Im*(l/l0 - 1)/(l*l)*0.0025); }
+    const Y = v => y0 - Math.sqrt(Math.max(0, v)/ref)*(y0 - y1)*0.8;
+    arrow(x, x0, y0, x1 + 6, y0, '#555', false, 1); arrow(x, x0, y0, x0, y1 - 8, '#555', false, 1); label(x, 'λ〔nm〕', x1, y0 + 26, '#333', 'right', 'italic 13px serif'); label(x, '強さ', x0 + 6, y1, '#333', 'left', '12px sans-serif');
+    for (let l = 0; l <= LM + 1e-9; l += 0.05) label(x, l.toFixed(2), X(l), y0 + 14, '#5b6470', 'center', '11px serif');
+    x.fillStyle = 'rgba(31,95,191,0.15)'; x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(X(L0()), y0); for (let l = L0(); l <= LM; l += 0.0005) x.lineTo(X(l), Y(inten(l))); x.lineTo(X(LM), y0); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(X(L0()), y0); for (let l = L0(); l <= LM; l += 0.0005) x.lineTo(X(l), Y(inten(l))); x.stroke();
+    if (hasK){ const ex = (V/T.k - 1)**1.6; [[T.a, 'Kα', 1], [T.b, 'Kβ', 0.25]].forEach(([l, nm, r]) => { if (l <= L0()) return; const yt = Math.max(y1 + 40, Y(inten(l) + r*I*Math.min(1, ex)*ref*1.6)); x.strokeStyle = '#c0392b'; x.lineWidth = 3; line(x, X(l), y0, X(l), yt);
+        label(x, nm, X(l) + 4, yt + 2, '#c0392b', 'left', 'bold 13px KaTeX_Main'); }); }
+    x.setLineDash([4, 3]); x.strokeStyle = '#0b7a5a'; x.lineWidth = 1.5; line(x, X(L0()), y0, X(L0()), y1 + 30); x.setLineDash([]); label(x, `λ₀ = ${L0().toFixed(4)} nm`, X(L0()) + 4, y1 + 26, '#0b7a5a', 'left', '12px serif');
+    label(x, hasK ? '赤：特性X線　青：連続X線' : `青：連続X線(${T.k} kV 以下なので特性X線は出ない)`, x1, y1 + 4, '#5b6470', 'right', '12px KaTeX_Main'); }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ V = +$('sV').value; I = +$('sI').value; $('vV').textContent = V + ' kV'; $('vI').textContent = I.toFixed(1) + ' 倍';
+    const T = TG[tg]; $('eq').innerHTML = `<p>最短波長 $\\lambda_0=\\dfrac{hc}{eV}=\\dfrac{1.24\\times10^{-6}}{${V}\\times10^3}$ m $=${(L0()).toFixed(4)}$ nm</p><p>${T.nm} の特性X線：$\\mathrm{K}\\alpha$ ${T.a} nm，$\\mathrm{K}\\beta$ ${T.b} nm(電圧 ${T.k} kV 以上で出る)</p>`; draw(); }
+  ['sV','sI'].forEach(id => $(id).oninput = sync);
+  segs('segT', k => { tg = k; sync(); });
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; t += dt; drawS(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'加速電圧を2倍にすると，連続X線の最短波長は？', opts:['$\\dfrac12$ 倍','2倍','変わらない'], a:'$\\dfrac12$ 倍', ex:'$\\lambda_0=\\dfrac{hc}{eV}$ は $V$ に反比例。'}),
+    () => ({q:'加速電圧を大きくすると，特性X線の波長は？', opts:['変わらない','短くなる','長くなる'], a:'変わらない', ex:'特性X線の波長は陽極の原子のエネルギー準位で決まる。'}),
+    () => ({q:'特性X線の波長を変えるには？', opts:['陽極の金属を変える','電圧を変える','電流を変える'], a:'陽極の金属を変える', ex:'原子番号が大きいほど K 殻のエネルギーが低く，波長は短い。'}),
+    () => ({q:'電流を大きくすると？', opts:['強さだけ大きくなる','最短波長が短くなる','特性X線の波長が変わる'], a:'強さだけ大きくなる', ex:'1個の電子のエネルギー $eV$ は変わらないので，波長は変わらない。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

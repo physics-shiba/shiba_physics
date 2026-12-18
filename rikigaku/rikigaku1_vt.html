@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>等加速度運動のグラフ(力学 運動の表し方)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>等加速度直線運動 ― $x$-$t$，$v$-$t$，$a$-$t$ グラフ</h1>
+  <p>力学「等加速度直線運動」：動く車と3つのグラフを同時に見る。$x$-$t$ グラフの傾き＝速度，$v$-$t$ グラフの傾き＝加速度，面積＝変位</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">スタート</button><button id="bR">はじめにもどす</button></div>
+    <canvas id="cG" style="margin-top:6px"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="seg" id="segP"><button data-k="u">等速</button><button data-k="k" class="on">だんだん速く</button><button data-k="g">ブレーキ → もどる</button></div>
+    <div class="row"><label><span>初速度 $v_0$</span><span class="val" id="vV"></span></label><input type="range" id="sV" min="-10" max="10" step="0.5" value="2"></div>
+    <div class="row"><label><span>加速度 $a$</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="-4" max="4" step="0.5" value="1.5"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・<b>$x$-$t$ グラフの傾き＝速度</b>：緑の接線の傾きがその瞬間の速度。</p>
+      <p>・<b>$v$-$t$ グラフの傾き＝加速度</b>，<b>$v$-$t$ グラフと $t$ 軸の間の面積＝変位</b>($t$ 軸より下の面積は負の変位)。</p>
+      <p>・等加速度直線運動：$v=v_0+at$，$x=v_0t+\dfrac12at^2$，$v^2-v_0{}^2=2ax$。</p>
+      <p>・「ブレーキ → もどる」：$v=0$ の瞬間も加速度は $a$ のまま。$x$-$t$ グラフの山の頂上で接線が水平($v=0$)になる。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let v0 = 2, a = 1.5, t = 0, run = false, wS, wG, hS = 120, hG = 420;
+  const TM = 6, xf = tt => v0*tt + 0.5*a*tt*tt, vf = tt => v0 + a*tt;
+  function rng(){ let mn = 0, mx = 0; for (let i = 0; i <= 60; i++){ const v = xf(TM*i/60); mn = Math.min(mn, v); mx = Math.max(mx, v); } if (mx - mn < 4){ mx += 2; mn -= 2; } return [mn, mx]; }
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function drawS(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const [mn, mx] = rng(), X = v => 30 + (v - mn)/(mx - mn)*(W - 60), yr = 80;
+    x.fillStyle = '#e9ecef'; x.fillRect(0, yr, W, 14); x.strokeStyle = '#999'; x.lineWidth = 1;
+    const st = Math.pow(10, Math.floor(Math.log10((mx - mn)/5))), step = (mx - mn)/st > 25 ? 5*st : (mx - mn)/st > 10 ? 2*st : st;
+    for (let v = Math.ceil(mn/step)*step; v <= mx; v += step){ line(x, X(v), yr, X(v), yr + 6); label(x, Math.round(v*10)/10, X(v), yr + 26, v === 0 ? '#1f2328' : '#5b6470', 'center', '11px serif'); }
+    label(x, 'x〔m〕', W - 6, yr + 26, '#5b6470', 'right', '11px serif');
+    const cx = X(xf(t)), v = vf(t); x.fillStyle = '#1f5fbf'; x.fillRect(cx - 18, yr - 22, 36, 16); x.fillRect(cx - 10, yr - 30, 20, 10); x.fillStyle = '#333'; [-10, 10].forEach(d => { x.beginPath(); x.arc(cx + d, yr - 4, 5, 0, 2*Math.PI); x.fill(); });
+    if (Math.abs(v) > 0.1) arrow(x, cx, yr - 44, cx + v*8, yr - 44, '#c0392b', false, 2.5); label(x, `v = ${v.toFixed(1)} m/s`, cx, yr - 52, '#c0392b', 'center', '12px serif');
+    if (Math.abs(a) > 0.05) accel(x, cx, yr - 72, cx + a*14, yr - 72, '#0b7a5a');
+    label(x, `t = ${t.toFixed(2)} s`, 8, 16, '#1f2328', 'left', 'bold 13px sans-serif'); label(x, '赤：速度　緑：加速度', 8, 34, '#5b6470', 'left', '12px sans-serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 48, x1 = W - 14, ph = (H - 30)/3, T = v => x0 + v/TM*(x1 - x0);
+    const [mn, mx] = rng(), vmax = Math.max(1, ...[0, TM].map(tt => Math.abs(vf(tt)))), amax = 4;
+    const panel = (i, nm, unit, lo, hi, f, col) => { const top = 6 + i*ph, bot = top + ph - 22, Y = v => bot - (v - lo)/(hi - lo)*(bot - top), y0 = Y(0);
+      arrow(x, x0, Math.min(bot, Math.max(top, y0)), x1 + 6, Math.min(bot, Math.max(top, y0)), '#555', false, 1); arrow(x, x0, bot + 4, x0, top - 2, '#555', false, 1);
+      label(x, nm, x0 + 8, top + 10, '#333', 'left', 'italic 15px serif'); label(x, unit, x0 + 18, top + 10, '#5b6470', 'left', '11px sans-serif'); label(x, 't', x1, Math.min(bot, Math.max(top, y0)) + 14, '#333', 'right', 'italic 13px serif');
+      [lo, hi].forEach(v => label(x, Math.round(v*10)/10, x0 - 4, Y(v) + 4, '#5b6470', 'right', '10px serif'));
+      if (i === 1){ [[1, 'rgba(31,95,191,0.22)'], [-1, 'rgba(192,57,43,0.18)']].forEach(([sg, c]) => { x.fillStyle = c; x.beginPath(); x.moveTo(T(0), y0); for (let k = 0; k <= 200; k++){ const tt = t*k/200; x.lineTo(T(tt), Y(sg > 0 ? Math.max(0, f(tt)) : Math.min(0, f(tt)))); } x.lineTo(T(t), y0); x.closePath(); x.fill(); }); }
+      x.strokeStyle = '#ccc'; x.lineWidth = 2; x.beginPath(); for (let k = 0; k <= 200; k++){ const tt = TM*k/200; k ? x.lineTo(T(tt), Y(f(tt))) : x.moveTo(T(tt), Y(f(tt))); } x.stroke();
+      x.strokeStyle = col; x.lineWidth = 2.5; x.beginPath(); for (let k = 0; k <= 200; k++){ const tt = t*k/200; k ? x.lineTo(T(tt), Y(f(tt))) : x.moveTo(T(tt), Y(f(tt))); } x.stroke();
+      if (i === 0){ const s = vf(t), d = 0.8; x.strokeStyle = '#0b7a5a'; x.lineWidth = 1.5; line(x, T(t - d), Y(f(t) - s*d), T(t + d), Y(f(t) + s*d)); label(x, `傾き ${s.toFixed(1)} = 速度`, T(Math.min(t, TM - 1.6)) + 6, Math.max(top + 12, Y(f(t)) - 10), '#0b7a5a', 'left', '12px sans-serif'); }
+      if (i === 1){ label(x, `面積 ${xf(t).toFixed(1)} m = 変位(t 軸より下は負)`, x1 - 4, top + 12, '#1f5fbf', 'right', '12px sans-serif'); }
+      x.fillStyle = col; x.beginPath(); x.arc(T(t), Y(f(t)), 5, 0, 2*Math.PI); x.fill();
+      x.setLineDash([3, 3]); x.strokeStyle = '#bbb'; x.lineWidth = 1; line(x, T(t), top, T(t), bot); x.setLineDash([]); };
+    panel(0, 'x', '〔m〕', mn, mx, xf, '#1f2328'); panel(1, 'v', '〔m/s〕', -vmax*1.1, vmax*1.1, vf, '#c0392b'); panel(2, 'a', '〔m/s²〕', -amax, amax, () => a, '#0b7a5a');
+    for (let s = 1; s <= TM; s++) label(x, s, T(s), H - 6, '#5b6470', 'center', '11px serif'); label(x, '〔s〕', x1, H - 6, '#5b6470', 'right', '11px sans-serif'); }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ v0 = +$('sV').value; a = +$('sA').value; $('vV').textContent = v0.toFixed(1) + ' m/s'; $('vA').textContent = a.toFixed(1) + ' m/s²';
+    $('eq').innerHTML = `<p>$v=v_0+at=${v0}${a >= 0 ? '+' : ''}${a}t$，$x=v_0t+\\dfrac12at^2$</p>` + (a !== 0 && v0*a < 0 ? `<p>$v=0$ になるのは $t=-\\dfrac{v_0}{a}=${(-v0/a).toFixed(2)}$ s(そこで向きが変わる)</p>` : '');
+    t = 0; run = false; $('bGo').textContent = 'スタート'; draw(); }
+  ['sV','sA'].forEach(id => $(id).oninput = sync);
+  segs('segP', k => { const P = {u:[3, 0], k:[2, 1.5], g:[8, -3]}[k]; $('sV').value = P[0]; $('sA').value = P[1]; sync(); });
+  $('bGo').onclick = () => { if (t >= TM) t = 0; run = !run; $('bGo').textContent = run ? '一時停止' : 'スタート'; };
+  $('bR').onclick = () => { t = 0; run = false; $('bGo').textContent = 'スタート'; draw(); };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (run){ t += dt*0.8; if (t >= TM){ t = TM; run = false; $('bGo').textContent = 'もう一度'; } draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'$v$-$t$ グラフの傾きは何を表す？', opts:['加速度','変位','速度'], a:'加速度', ex:'$a=\\dfrac{\\Delta v}{\\Delta t}$。'}),
+    () => ({q:'$v$-$t$ グラフと $t$ 軸の間の面積は？', opts:['変位','加速度','速さ'], a:'変位', ex:'速度×時間の和。$t$ 軸より下は負の変位。'}),
+    () => ({q:'初速度 $6$ m/s，加速度 $-2$ m/s² の物体が止まるのは何秒後？', opts:['$3$ s','$12$ s','$4$ s'], a:'$3$ s', ex:'$0=6-2t$ → $t=3$ s。'}),
+    () => ({q:'上の物体が止まるまでに進む距離は？', opts:['$9$ m','$18$ m','$3$ m'], a:'$9$ m', ex:'$v$-$t$ グラフの三角形の面積 $\\dfrac12\\times6\\times3=9$ m(または $0-6^2=2(-2)x$)。'}),
+    () => ({q:'$x$-$t$ グラフが上に凸の放物線のとき，加速度は？', opts:['負で一定','正で一定','0'], a:'負で一定', ex:'傾き(速度)がだんだん小さくなっている。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

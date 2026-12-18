@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>球面鏡(波動 光)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>球面鏡の作図 ― 凹面鏡と凸面鏡</h1>
+  <p>波動「球面鏡(凹面鏡・凸面鏡)」：3本の光線で像の位置を作図し，写像公式 $\dfrac1a+\dfrac1b=\dfrac1f$ と比べる</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="1" class="on">凹面鏡</button><button data-k="-1">凸面鏡</button></div>
+    <canvas id="cS" style="touch-action:none;cursor:ew-resize"></canvas>
+    <p class="hint">物体(青い矢印)をドラッグして動かせる。</p>
+    <h2>物体の位置 $a$ と像の位置 $b$</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>焦点距離 $f$(の大きさ)</span><span class="val" id="vF"></span></label><input type="range" id="sF" min="4" max="12" step="0.5" value="8"></div>
+    <div class="row"><label><span>物体と鏡の距離 $a$</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="2" max="40" step="0.1" value="20"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let s = 1, F = 8, a = 20, wS, wG, hS = 300, hG = 220, drag = false;
+  const H0 = 3;   // 物体の高さ〔cm〕
+  const fv = () => s*F, bv = () => { const f = fv(); return Math.abs(a - f) < 1e-6 ? Infinity : a*f/(a - f); };
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function geo(){ const xm = s > 0 ? wS*0.72 : wS*0.55, sc = s > 0 ? (wS*0.72 - 20)/40 : wS/60, yc = hS/2; return {xm, sc, yc, X:v => xm - v*sc, Y:v => yc - v*sc}; }
+  function drawS(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const {xm, sc, yc, X, Y} = geo(), f = fv(), b = bv(), hi = -b/a*H0;
+    x.strokeStyle = '#999'; x.lineWidth = 1; line(x, 0, yc, W, yc);
+    // 鏡
+    const R = 2*F*sc, hm = Math.min(H/2 - 8, R*0.95); x.strokeStyle = '#1f2328'; x.lineWidth = 3; x.beginPath();
+    for (let k = -20; k <= 20; k++){ const yy = hm*k/20, dx = R - Math.sqrt(R*R - yy*yy); const px = xm - s*dx; k === -20 ? x.moveTo(px, yc + yy) : x.lineTo(px, yc + yy); } x.stroke();
+    x.lineWidth = 1; for (let k = -19; k <= 19; k += 2){ const yy = hm*k/20, dx = R - Math.sqrt(R*R - yy*yy), px = xm - s*dx + 2; line(x, px, yc + yy, px + 7, yc + yy - 5); }
+    // F，C
+    [[f, 'F'], [2*f, 'C']].forEach(([v, n]) => { x.fillStyle = '#1f2328'; x.beginPath(); x.arc(X(v), yc, 3.5, 0, 2*Math.PI); x.fill(); label(x, n, X(v), yc + 18, '#1f2328', 'center', 'italic 14px serif'); });
+    // 物体
+    const xp = X(a), yp = Y(H0); arrow(x, xp, yc, xp, yp, '#1f5fbf', false, 3); label(x, '物体', xp, yc + 18, '#1f5fbf', 'center', '12px sans-serif');
+    if (!isFinite(b)){ label(x, '物体が焦点にある：反射光は平行になり，像はできない', 10, 20, '#c0392b', 'left', 'bold 13px sans-serif'); }
+    const xi = isFinite(b) ? X(b) : 0, yi = isFinite(b) ? Y(hi) : 0, real = isFinite(b) && b > 0;
+    const hits = [H0, H0 - H0*(xm - xp)/(X(f) - xp), H0 - H0*(xm - xp)/(X(2*f) - xp)], pdx = xp - xm, pdy = yp - Y(hits[2]);
+    const cols = ['#c0392b', '#0b7a5a', '#e8590c'];
+    hits.forEach((yk, k) => { if (!isFinite(yk) || Math.abs(yk*sc) > H/2 + 40) return; const hy = Y(yk), dyy = Math.min(Math.abs(yk*sc), R*0.999), hx = xm - s*(R - Math.sqrt(R*R - dyy*dyy)); x.strokeStyle = cols[k]; x.lineWidth = 2;
+      line(x, xp, yp, hx, hy);
+      let dx, dy; if (isFinite(b)){ if (real){ dx = xi - hx; dy = yi - hy; } else { dx = hx - xi; dy = hy - yi; } } else { dx = pdx; dy = pdy; }
+      const L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L, T = (hx - 4)/Math.max(0.05, -ux); x.strokeStyle = cols[k]; line(x, hx, hy, hx + ux*Math.min(T, 2000), hy + uy*Math.min(T, 2000));
+      if (isFinite(b) && !real){ x.setLineDash([4, 4]); x.lineWidth = 1.2; line(x, hx, hy, xi, yi); x.setLineDash([]); } });
+    if (isFinite(b)){ x.globalAlpha = real ? 1 : 0.6; arrow(x, xi, yc, xi, yi, '#7b3fb0', !real, 3); x.globalAlpha = 1;
+      label(x, real ? '実像' : '虚像', xi, hi > 0 ? yc + 18 : yc - 8, '#7b3fb0', 'center', 'bold 12px sans-serif'); }
+    label(x, '赤：軸に平行 → F を通る　緑：F を通る → 平行　橙：C を通る → 同じ道をもどる', 10, H - 8, '#5b6470', 'left', '11px sans-serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 46, x1 = W - 14, yc = H/2, X = v => x0 + v/40*(x1 - x0), Y = v => yc - v/40*(H/2 - 14);
+    arrow(x, x0, yc, x1 + 6, yc, '#555', false, 1); arrow(x, x0, H - 6, x0, 6, '#555', false, 1); label(x, 'a', x1, yc + 16, '#333', 'right', 'italic 14px serif'); label(x, 'b', x0 + 8, 14, '#333', 'left', 'italic 14px serif');
+    label(x, '実像', x0 + 8, 34, '#7b3fb0', 'left', '12px sans-serif'); label(x, '虚像', x0 + 8, H - 14, '#7b3fb0', 'left', '12px sans-serif');
+    const f = fv(); x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; x.beginPath(); let st = false;
+    for (let i = 1; i <= 800; i++){ const v = 40*i/800, bb = v*f/(v - f); if (!isFinite(bb) || Math.abs(bb) > 40){ st = false; continue; } st ? x.lineTo(X(v), Y(bb)) : x.moveTo(X(v), Y(bb)); st = true; } x.stroke();
+    if (s > 0){ x.setLineDash([3, 3]); x.strokeStyle = '#999'; x.lineWidth = 1; line(x, X(f), 6, X(f), H - 6); x.setLineDash([]); label(x, 'f', X(f), yc + 16, '#333', 'center', 'italic 13px serif'); }
+    const b = bv(); if (isFinite(b) && Math.abs(b) <= 40){ x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(a), Y(b), 6, 0, 2*Math.PI); x.fill(); } }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ F = +$('sF').value; a = +$('sA').value; $('vF').textContent = F.toFixed(1) + ' cm'; $('vA').textContent = a.toFixed(1) + ' cm';
+    const f = fv(), b = bv(), m = isFinite(b) ? Math.abs(b/a) : Infinity;
+    $('eq').innerHTML = `<p>写像公式 $\\dfrac1a+\\dfrac1b=\\dfrac1f$($f=${s > 0 ? '+' : '-'}${F}$ cm${s > 0 ? '' : '：凸面鏡は負'}，$b&gt;0$ は鏡の前の実像，$b&lt;0$ は鏡のうしろの虚像)</p>` +
+      (isFinite(b) ? `<p>$b=${b.toFixed(1)}$ cm → ${b > 0 ? '鏡の前に<b>倒立の実像</b>' : '鏡のうしろに<b>正立の虚像</b>'}，倍率 $\\left|\\dfrac ba\\right|=${m.toFixed(2)}$</p>` : '<p>$a=f$：像はできない</p>');
+    $('why').innerHTML = s > 0 ? '<p>・凹面鏡：軸に平行な光は反射して焦点 F を通る。F は鏡と曲率中心 C のまん中($f=\\dfrac R2$)。</p><p>・物体が F より遠いと倒立の実像，F より近いと正立の拡大された虚像(化粧鏡)。物体が C にあると同じ大きさの倒立実像が C にできる。</p>' : '<p>・凸面鏡：軸に平行な光は，鏡のうしろの焦点 F から出たように反射する。</p><p>・物体がどこにあっても，<b>正立の縮小された虚像</b>ができる。広い範囲が映るので，カーブミラーに使われる。</p>';
+    draw(); }
+  ['sF','sA'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { s = +k; $('sA').max = s > 0 ? 40 : 32; if (+$('sA').value > +$('sA').max) $('sA').value = $('sA').max; sync(); });
+  function setA(e){ const r = cS.getBoundingClientRect(), {xm, sc} = geo(); let v = (xm - (e.clientX - r.left))/sc; v = Math.max(2, Math.min(40, Math.round(v*10)/10)); $('sA').value = v; sync(); }
+  cS.addEventListener('pointerdown', e => { drag = true; cS.setPointerCapture(e.pointerId); setA(e); });
+  cS.addEventListener('pointermove', e => { if (drag) setA(e); });
+  cS.addEventListener('pointerup', () => { drag = false; });
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'焦点距離 $10$ cm の凹面鏡の前 $30$ cm に物体がある。像の位置は？', opts:['鏡の前 $15$ cm','鏡の前 $30$ cm','鏡のうしろ $15$ cm'], a:'鏡の前 $15$ cm', ex:'$\\dfrac1{30}+\\dfrac1b=\\dfrac1{10}$ → $b=15$ cm(倒立実像)。'}),
+    () => ({q:'凹面鏡の焦点の内側(鏡と F の間)に物体を置くと？', opts:['正立の拡大された虚像','倒立の実像','像はできない'], a:'正立の拡大された虚像', ex:'化粧鏡のしくみ。'}),
+    () => ({q:'凸面鏡にできる像は？', opts:['いつも正立の縮小された虚像','いつも倒立の実像','物体の位置による'], a:'いつも正立の縮小された虚像', ex:'カーブミラーに使われる。'}),
+    () => ({q:'曲率半径 $R$ の球面鏡の焦点距離は？', opts:['$\\dfrac R2$','$R$','$2R$'], a:'$\\dfrac R2$', ex:'軸に平行な光は鏡と曲率中心のまん中に集まる(近軸光線)。'}),
+    () => ({q:'曲率中心 C を通って鏡に入った光は？', opts:['同じ道をもどる','軸に平行に反射する','焦点を通る'], a:'同じ道をもどる', ex:'C を通る光は鏡に垂直に当たる。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

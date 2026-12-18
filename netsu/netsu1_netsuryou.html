@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>熱量の保存と状態変化(熱 熱と温度)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>熱量の保存と状態変化</h1>
+  <p>熱「熱量の保存」「状態変化」：温度のちがう物体の熱のやりとりと熱平衡，氷を加熱したときの温度変化と潜熱</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="h" class="on">熱量の保存(熱平衡)</button><button data-k="p">状態変化(加熱曲線)</button></div>
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main"></button><button id="bR">もとにもどす</button></div>
+    <h2 id="hG"></h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div id="ph">
+      <div class="seg" id="segM"><button data-k="0.45" class="on">鉄 $0.45$</button><button data-k="0.38">銅 $0.38$</button><button data-k="0.90">アルミ $0.90$</button></div>
+      <p class="hint">金属の比熱〔J/(g·K)〕</p>
+      <div class="row"><label><span>金属の質量 $m_1$</span><span class="val" id="v1"></span></label><input type="range" id="s1" min="50" max="500" step="10" value="200"></div>
+      <div class="row"><label><span>金属の温度 $T_1$</span><span class="val" id="vT1"></span></label><input type="range" id="sT1" min="40" max="100" step="1" value="90"></div>
+      <div class="row"><label><span>水の質量 $m_2$</span><span class="val" id="v2"></span></label><input type="range" id="s2" min="50" max="500" step="10" value="150"></div>
+      <div class="row"><label><span>水の温度 $T_2$</span><span class="val" id="vT2"></span></label><input type="range" id="sT2" min="5" max="35" step="1" value="20"></div>
+    </div>
+    <div id="pp" style="display:none">
+      <div class="row"><label><span>氷の質量 $m$</span><span class="val" id="vm"></span></label><input type="range" id="sm" min="50" max="200" step="10" value="100"></div>
+      <div class="row"><label><span>ヒーターの電力 $P$</span><span class="val" id="vP"></span></label><input type="range" id="sP" min="100" max="1000" step="50" value="500"></div>
+      <p class="hint">はじめ $-20$ ℃ の氷。比熱：氷 $2.1$，水 $4.2$，水蒸気 $2.0$ J/(g·K)，融解熱 $334$ J/g，蒸発熱 $2257$ J/g</p>
+    </div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = 'h', c1 = 0.45, m1 = 200, T1 = 90, m2 = 150, T2 = 20, m = 100, P = 500, t = 0, run = false, hist = [], wS, wG, hS = 260, hG = 220;
+  const cw = 4.2, TAU = 1.6;
+  const Tf = () => (m1*c1*T1 + m2*cw*T2)/(m1*c1 + m2*cw);
+  // 加熱曲線：区間ごとの必要な熱
+  const seg = () => [[m*2.1*20, -20, 0, '氷が温まる'], [m*334, 0, 0, '融解(0 ℃ のまま)'], [m*4.2*100, 0, 100, '水が温まる'], [m*2257, 100, 100, '沸騰(100 ℃ のまま)'], [m*2.0*20, 100, 120, '水蒸気が温まる']];
+  const Qtot = () => seg().reduce((a, s) => a + s[0], 0);
+  function stateAt(Q){ let q = Q; const S = seg(); for (let k = 0; k < S.length; k++){ if (q <= S[k][0] || k === S.length - 1){ const f = Math.min(1, q/S[k][0]); return {k, f, T:S[k][1] + (S[k][2] - S[k][1])*f}; } q -= S[k][0]; } }
+  function temps(){ const tf = Tf(), e = Math.exp(-t/TAU); return [tf + (T1 - tf)*e, tf + (T2 - tf)*e]; }
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function thermo(x, cx, top, bot, T, col, name){ const Y = v => bot - (v - 0)/100*(bot - top); x.strokeStyle = '#555'; x.lineWidth = 1; x.strokeRect(cx - 5, top - 4, 10, bot - top + 8);
+    x.fillStyle = col; x.fillRect(cx - 3, Y(T), 6, bot - Y(T) + 4); x.beginPath(); x.arc(cx, bot + 10, 8, 0, 2*Math.PI); x.fill();
+    label(x, `${T.toFixed(1)} ℃`, cx, top - 10, col, 'center', 'bold 13px sans-serif'); label(x, name, cx, bot + 32, col, 'center', '12px sans-serif'); }
+  const tcol = T => { const u = Math.max(0, Math.min(1, (T - 10)/80)); return `rgb(${Math.round(60 + 190*u)},${Math.round(110 - 40*u)},${Math.round(200 - 160*u)})`; };
+  function drawH(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const [ta, tb] = temps(), bx = W*0.38, by = 70, bw = 170, bh = 150;
+    x.fillStyle = tcol(tb); x.globalAlpha = 0.35; x.fillRect(bx - bw/2, by + 30, bw, bh - 30); x.globalAlpha = 1;
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.beginPath(); x.moveTo(bx - bw/2, by); x.lineTo(bx - bw/2, by + bh); x.lineTo(bx + bw/2, by + bh); x.lineTo(bx + bw/2, by); x.stroke();
+    const inW = run || t > 0, s = 20 + Math.sqrt(m1)*2.2, mx = bx, my = inW ? by + bh - s/2 - 8 : by - s/2 - 20;
+    x.fillStyle = tcol(ta); x.fillRect(mx - s/2, my - s/2, s, s); x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; x.strokeRect(mx - s/2, my - s/2, s, s); label(x, '金属', mx, my + 5, '#fff', 'center', 'bold 12px sans-serif');
+    if (inW && ta - tb > 1){ for (let k = -1; k <= 1; k++) arrow(x, mx + s/2 + 4, my + k*12, mx + s/2 + 26, my + k*12, '#e8590c', false, 2); label(x, '熱', mx + s/2 + 32, my + 4, '#e8590c', 'left', 'bold 12px sans-serif'); }
+    label(x, '水', bx - bw/2 + 12, by + bh - 10, '#1f5fbf', 'left', 'bold 13px sans-serif');
+    thermo(x, W - 120, 40, H - 60, ta, '#c0392b', '金属'); thermo(x, W - 50, 40, H - 60, tb, '#1f5fbf', '水');
+    label(x, run || t > 0 ? `t = ${t.toFixed(1)} s(時間は目安)` : '「金属を水に入れる」を押そう', 10, 20, '#5b6470', 'left', '12px sans-serif'); }
+  const P0 = [];
+  for (let i = 0; i < 48; i++) P0.push({hx:(i % 8 + 0.5)/8, hy:(Math.floor(i/8) + 0.5)/6, x:Math.random(), y:Math.random(), vx:Math.random() - 0.5, vy:Math.random() - 0.5});
+  function drawP(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const Q = Math.min(Qtot(), P*t), st = stateAt(Q), S = seg();
+    const bx = 30, by = 40, bw = Math.min(260, W*0.45), bh = H - 70;
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.strokeRect(bx, by, bw, bh); x.fillStyle = '#e8590c'; x.fillRect(bx, by + bh + 6, bw, 8); label(x, 'ヒーター', bx + bw/2, by + bh + 26, '#e8590c', 'center', '12px sans-serif');
+    // 状態ごとの分子の数
+    let ns = 0, nl = 0, ng = 0; const N = P0.length;
+    if (st.k === 0) ns = N; else if (st.k === 1){ nl = Math.round(N*st.f); ns = N - nl; } else if (st.k === 2) nl = N; else if (st.k === 3){ ng = Math.round(N*st.f); nl = N - ng; } else ng = N;
+    const amp = 0.012 + Math.max(0, st.T + 20)/140*0.03;
+    P0.forEach((p, i) => { let px, py;
+      if (i < ns){ px = p.hx*0.6 + 0.2 + (Math.random() - 0.5)*amp; py = 0.55 + p.hy*0.42 + (Math.random() - 0.5)*amp; x.fillStyle = '#7fb3e0'; }
+      else if (i < ns + nl){ p.x += p.vx*0.02; p.y += p.vy*0.02; if (p.x < 0.04 || p.x > 0.96) p.vx *= -1; if (p.y < 0.5 || p.y > 0.97) p.vy *= -1; p.x = Math.min(0.96, Math.max(0.04, p.x)); p.y = Math.min(0.97, Math.max(0.5, p.y)); px = p.x; py = p.y; x.fillStyle = '#1f5fbf'; }
+      else { p.x += p.vx*0.08; p.y += p.vy*0.08; if (p.x < 0.03 || p.x > 0.97) p.vx *= -1; if (p.y < 0.03 || p.y > 0.97) p.vy *= -1; p.x = Math.min(0.97, Math.max(0.03, p.x)); p.y = Math.min(0.97, Math.max(0.03, p.y)); px = p.x; py = p.y; x.fillStyle = '#c0392b'; }
+      x.beginPath(); x.arc(bx + px*bw, by + py*bh, 5, 0, 2*Math.PI); x.fill(); });
+    const tx = bx + bw + 24; label(x, `温度 ${st.T.toFixed(1)} ℃`, tx, 70, '#1f2328', 'left', 'bold 15px sans-serif'); label(x, S[st.k][3], tx, 96, '#e8590c', 'left', 'bold 14px sans-serif');
+    label(x, `加えた熱 ${(Q/1000).toFixed(1)} kJ`, tx, 122, '#5b6470', 'left', '13px sans-serif');
+    label(x, '水色：氷　青：水　赤：水蒸気', tx, 150, '#5b6470', 'left', '12px sans-serif');
+    label(x, '固体の分子は決まった位置で振動，液体は位置を変え，気体は自由に飛びまわる', 10, 22, '#5b6470', 'left', '12px sans-serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 46, x1 = W - 14, y0 = H - 28, y1 = 26;
+    arrow(x, x0, y0, x1 + 6, y0, '#555', false, 1); arrow(x, x0, y0, x0, y1 - 6, '#555', false, 1);
+    if (kind === 'h'){ const tm = 6*TAU, X = v => x0 + v/tm*(x1 - x0), Y = v => y0 - v/100*(y0 - y1), tf = Tf();
+      [0, 20, 40, 60, 80, 100].forEach(v => label(x, v, x0 - 4, Y(v) + 4, '#5b6470', 'right', '11px serif')); label(x, '温度〔℃〕', x0 + 8, 12, '#5b6470', 'left', '12px sans-serif'); label(x, '時間', x1, y0 - 6, '#5b6470', 'right', '12px sans-serif');
+      x.setLineDash([4, 4]); x.strokeStyle = '#0b7a5a'; x.lineWidth = 1; line(x, x0, Y(tf), x1, Y(tf)); x.setLineDash([]); label(x, `熱平衡 ${tf.toFixed(1)} ℃`, x1 - 4, Y(tf) - 6, '#0b7a5a', 'right', 'bold 12px sans-serif');
+      [[T1, '#c0392b'], [T2, '#1f5fbf']].forEach(([T0, col]) => { x.strokeStyle = col; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 200; i++){ const v = Math.min(t, tm)*i/200, T = tf + (T0 - tf)*Math.exp(-v/TAU); i ? x.lineTo(X(v), Y(T)) : x.moveTo(X(v), Y(T)); } x.stroke(); }); }
+    else { const S = seg(), qt = Qtot(), X = v => x0 + v/qt*(x1 - x0), Y = v => y0 - (v + 30)/160*(y0 - y1);
+      [-20, 0, 50, 100, 120].forEach(v => { label(x, v, x0 - 4, Y(v) + 4, '#5b6470', 'right', '11px serif'); x.setLineDash([2, 3]); x.strokeStyle = '#ddd'; line(x, x0, Y(v), x1, Y(v)); x.setLineDash([]); });
+      label(x, '温度〔℃〕', x0 + 8, 12, '#5b6470', 'left', '12px sans-serif'); label(x, '加えた熱(時間)', x1, y0 - 6, '#5b6470', 'right', '12px sans-serif');
+      let q = 0; x.strokeStyle = '#ccc'; x.lineWidth = 2; x.beginPath(); x.moveTo(X(0), Y(-20)); S.forEach(s => { q += s[0]; x.lineTo(X(q), Y(s[2])); }); x.stroke();
+      q = 0; S.forEach(s => { if (s[1] === s[2]) label(x, s[3].replace(/\(.*\)/, ''), X(q + s[0]/2), Y(s[1]) - 8, '#e8590c', 'center', 'bold 12px sans-serif'); q += s[0]; });
+      const Q = Math.min(qt, P*t); x.strokeStyle = '#c0392b'; x.lineWidth = 3; x.beginPath(); x.moveTo(X(0), Y(-20)); q = 0;
+      for (const s of S){ if (Q <= q + s[0]){ const f = (Q - q)/s[0]; x.lineTo(X(Q), Y(s[1] + (s[2] - s[1])*f)); break; } q += s[0]; x.lineTo(X(q), Y(s[2])); } x.stroke(); } }
+  function draw(){ if (!wS) return; kind === 'h' ? drawH() : drawP(); drawG(); }
+  function sync(){ m1 = +$('s1').value; T1 = +$('sT1').value; m2 = +$('s2').value; T2 = +$('sT2').value; m = +$('sm').value; P = +$('sP').value;
+    $('v1').textContent = m1 + ' g'; $('vT1').textContent = T1 + ' ℃'; $('v2').textContent = m2 + ' g'; $('vT2').textContent = T2 + ' ℃'; $('vm').textContent = m + ' g'; $('vP').textContent = P + ' W';
+    $('ph').style.display = kind === 'h' ? '' : 'none'; $('pp').style.display = kind === 'p' ? '' : 'none';
+    $('bGo').textContent = kind === 'h' ? '金属を水に入れる' : '加熱する';
+    $('hG').textContent = kind === 'h' ? '温度の変化' : '加熱曲線(加えた熱と温度)';
+    if (kind === 'h'){ const tf = Tf(), q = m1*c1*(T1 - tf);
+      $('eq').innerHTML = `<p>熱量の保存：(金属が失った熱)＝(水が得た熱)</p><p>$m_1c_1(T_1-T)=m_2c_2(T-T_2)$ → $T=${tf.toFixed(1)}$ ℃</p><p>やりとりした熱 $${q.toFixed(0)}$ J</p>`;
+      $('why').innerHTML = '<p>・温度のちがう物体をふれさせると，高温の物体から低温の物体へ熱が移り，やがて同じ温度になる(<b>熱平衡</b>)。</p><p>・外へ熱がにげなければ，高温の物体が失った熱と低温の物体が得た熱は等しい(<b>熱量の保存</b>)。</p><p>・水は比熱が大きい(4.2)ので，温度が変わりにくい。熱平衡の温度は水の温度に近くなる。</p>'; }
+    else { const S = seg();
+      $('eq').innerHTML = `<p>必要な熱：氷 $${(S[0][0]/1000).toFixed(1)}$ kJ → 融解 $${(S[1][0]/1000).toFixed(1)}$ kJ → 水 $${(S[2][0]/1000).toFixed(1)}$ kJ → 蒸発 $${(S[3][0]/1000).toFixed(1)}$ kJ → 水蒸気 $${(S[4][0]/1000).toFixed(1)}$ kJ</p><p>全部で $${(Qtot()/1000).toFixed(1)}$ kJ(電力 $${P}$ W で $${(Qtot()/P/60).toFixed(1)}$ 分)</p>`;
+      $('why').innerHTML = '<p>・氷がとけている間や，水が沸騰している間は，熱を加えても温度が上がらない。加えた熱は分子の結びつきを切るのに使われる(<b>潜熱</b>：融解熱・蒸発熱)。</p><p>・グラフの傾きは比熱(熱容量)が大きいほどゆるやか。水は氷や水蒸気より比熱が大きい。</p><p>・蒸発熱は融解熱の約7倍。水蒸気にするにはたくさんの熱が要る。</p>'; }
+    t = 0; run = false; draw(); }
+  ['s1','sT1','s2','sT2','sm','sP'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; sync(); });
+  segs('segM', k => { c1 = +k; sync(); });
+  $('bGo').onclick = () => { if (kind === 'p' && P*t >= Qtot()) t = 0; run = !run; };
+  $('bR').onclick = () => { t = 0; run = false; draw(); };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ t += kind === 'h' ? dt : dt*Qtot()/P/20; if (kind === 'h' && t > 6*TAU) run = false; if (kind === 'p' && P*t >= Qtot()){ t = Qtot()/P; run = false; } }
+    draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'90 ℃ の鉄 100 g(比熱 0.45)を 20 ℃ の水 100 g(比熱 4.2)に入れた。熱平衡の温度に近いのは？', opts:['約 27 ℃','約 55 ℃','約 80 ℃'], a:'約 27 ℃', ex:'$45(90-T)=420(T-20)$ → $T\\fallingdotseq26.8$ ℃。水は比熱が大きい。'}),
+    () => ({q:'氷がとけている間，熱を加えても温度が上がらないのはなぜ？', opts:['熱が分子の結びつきを切るのに使われるから','熱がにげるから','氷の比熱が 0 だから'], a:'熱が分子の結びつきを切るのに使われるから', ex:'この熱が融解熱(潜熱)。'}),
+    () => ({q:'0 ℃ の氷 10 g を 0 ℃ の水にするのに必要な熱は？(融解熱 334 J/g)', opts:['3340 J','334 J','42 J'], a:'3340 J', ex:'$10\\times334=3340$ J。'}),
+    () => ({q:'熱量の保存が成り立つための条件は？', opts:['外へ熱がにげない','温度が同じ','質量が同じ'], a:'外へ熱がにげない', ex:'まわりとの熱のやりとりがなければ，失った熱＝得た熱。'}),
+    () => ({q:'加熱曲線で傾きがいちばんゆるやかなのはどの区間？(同じ質量)', opts:['水','氷','水蒸気'], a:'水', ex:'比熱が大きいほど温度が上がりにくい。水 4.2，氷 2.1，水蒸気 2.0。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

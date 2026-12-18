@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ボイル・シャルルの法則(熱 気体の法則)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>ボイル・シャルルの法則</h1>
+  <p>熱「ボイルの法則」「シャルルの法則」「ボイル・シャルルの法則」：ピストンで体積を変えたり温度を変えたりして，圧力・体積・温度の関係を見る</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="b" class="on">ボイルの法則(温度一定)</button><button data-k="c">シャルルの法則(圧力一定)</button><button data-k="bc">ボイル・シャルルの法則</button></div>
+    <canvas id="cS"></canvas>
+    <h2 id="hG"></h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件(気体の物質量は一定)</h2>
+    <div class="row" id="rV"><label><span>体積 $V$(ピストンを動かす)</span><span class="val" id="vV"></span></label><input type="range" id="sV" min="0.4" max="2" step="0.05" value="1"></div>
+    <div class="row" id="rT"><label><span>温度 $t$</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="-50" max="200" step="1" value="27"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  const nR = 0.040*8.31, P0 = 1.0e5;          // 物質量 0.040 mol
+  let kind = 'b', V = 1, tc = 27, pc = 0, wS, wG, hS = 280, hG = 230;
+  const TK = () => tc + 273, pr = () => nR*TK()/(V*1e-3);   // Pa
+  const mol = Array.from({length:40}, () => ({x:Math.random(), y:Math.random(), a:Math.random()*2*Math.PI}));
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function drawS(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const cx = W*0.32, cw = 150, bot = H - 20, hmax = H - 50, h = V/2*hmax, top = bot - h;
+    x.fillStyle = '#fdf1e4'; x.fillRect(cx - cw/2, top, cw, h);
+    x.strokeStyle = '#1f2328'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - cw/2, bot - hmax - 10); x.lineTo(cx - cw/2, bot); x.lineTo(cx + cw/2, bot); x.lineTo(cx + cw/2, bot - hmax - 10); x.stroke();
+    x.fillStyle = '#9aa3ad'; x.fillRect(cx - cw/2 + 2, top - 14, cw - 4, 14); x.fillRect(cx - 6, top - 40, 12, 26);
+    const T = TK(), sp = Math.sqrt(T/300); x.fillStyle = `rgb(${Math.min(230, 80 + T*0.4)},60,${Math.max(40, 220 - T*0.4)})`;
+    mol.forEach(m => { x.beginPath(); x.arc(cx - cw/2 + 6 + m.x*(cw - 12), top + 6 + m.y*(h - 12), 4, 0, 2*Math.PI); x.fill(); });
+    // 圧力計
+    const gx = W*0.72, gy = 100, R = 60, p = pr()/1e5, ang = Math.PI*(1 - Math.min(1, p/4));
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.beginPath(); x.arc(gx, gy, R, Math.PI, 0); x.stroke(); line(x, gx - R, gy, gx + R, gy);
+    for (let k = 0; k <= 4; k++){ const a = Math.PI*(1 - k/4); line(x, gx + (R - 8)*Math.cos(a), gy - (R - 8)*Math.sin(a), gx + R*Math.cos(a), gy - R*Math.sin(a)); label(x, k, gx + (R + 12)*Math.cos(a), gy - (R + 12)*Math.sin(a) + 4, '#5b6470', 'center', '12px serif'); }
+    arrow(x, gx, gy, gx + (R - 12)*Math.cos(ang), gy - (R - 12)*Math.sin(ang), '#c0392b', false, 2.5);
+    label(x, '圧力〔×10⁵ Pa〕', gx, gy + 20, '#5b6470', 'center', '12px sans-serif');
+    label(x, `p = ${(pr()/1e3).toFixed(0)} kPa`, gx, gy + 48, '#c0392b', 'center', 'bold 15px serif');
+    label(x, `V = ${V.toFixed(2)} L`, gx, gy + 74, '#1f5fbf', 'center', 'bold 15px serif');
+    label(x, `T = ${T} K(${tc} ℃)`, gx, gy + 100, '#e8590c', 'center', 'bold 15px serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 50, x1 = W - 16, y0 = H - 30, y1 = 20;
+    arrow(x, x0, y0, x1 + 6, y0, '#555', false, 1); if (kind !== 'c') arrow(x, x0, y0, x0, y1 - 8, '#555', false, 1);
+    if (kind === 'c'){ const X = v => x0 + (v + 300)/500*(x1 - x0), Y = v => y0 - v/2.2*(y0 - y1), p = pr(), Vt = t0 => nR*(t0 + 273)/p*1e3;
+      arrow(x, X(0), y0, X(0), y1 - 8, '#555', false, 1); label(x, 'V', X(0) + 8, y1 - 2, '#333', 'left', 'italic 14px serif'); label(x, '〔L〕', X(0) + 18, y1 - 2, '#333', 'left', '12px sans-serif'); label(x, 't', x1 - 30, y0 - 8, '#333', 'right', 'italic 14px serif'); label(x, '〔℃〕', x1 - 28, y0 - 8, '#333', 'left', '12px sans-serif');
+      [-273, -100, 0, 100, 200].forEach(v => label(x, v, X(v), y0 + 15, v === -273 ? '#c0392b' : '#5b6470', 'center', '11px serif'));
+      x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.5; x.setLineDash([5, 4]); line(x, X(-273), Y(0), X(-50), Y(Vt(-50))); x.setLineDash([]); x.lineWidth = 2.5; line(x, X(-50), Y(Vt(-50)), X(200), Y(Vt(200)));
+      label(x, '−273 ℃ で V = 0 になる直線', X(-273) + 6, Y(0) - 24, '#c0392b', 'left', '12px sans-serif');
+      x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(tc), Y(V), 6, 0, 2*Math.PI); x.fill(); }
+    else { const X = v => x0 + v/2.2*(x1 - x0), Y = v => y0 - v/4.2*(y0 - y1);
+      label(x, 'V', x1 - 30, y0 - 8, '#333', 'right', 'italic 14px serif'); label(x, '〔L〕', x1 - 28, y0 - 8, '#333', 'left', '12px sans-serif'); label(x, 'p', x0 + 8, y1 - 2, '#333', 'left', 'italic 14px serif'); label(x, '〔×10⁵ Pa〕', x0 + 18, y1 - 2, '#333', 'left', '12px sans-serif');
+      [0.5, 1, 1.5, 2].forEach(v => label(x, v, X(v), y0 + 15, '#5b6470', 'center', '11px serif')); [1, 2, 3, 4].forEach(v => label(x, v, x0 - 5, Y(v) + 4, '#5b6470', 'right', '11px serif'));
+      const iso = (T, col, lw, dash) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.beginPath(); let st = false; for (let v = 0.2; v <= 2.2; v += 0.01){ const p = nR*T/(v*1e-3)/1e5; if (p > 4.2) continue; st ? x.lineTo(X(v), Y(p)) : x.moveTo(X(v), Y(p)); st = true; } x.stroke(); x.setLineDash([]); };
+      if (kind === 'bc') [223, 300, 400, 473].forEach(T => iso(T, '#ccc', 1, [3, 3]));
+      iso(TK(), '#1f5fbf', 2.5); label(x, `${TK()} K の等温線(pV = 一定)`, x1 - 4, Y(nR*TK()/(2.1e-3)/1e5) - 10, '#1f5fbf', 'right', '12px sans-serif');
+      const p = pr()/1e5; x.fillStyle = 'rgba(31,95,191,0.12)'; x.fillRect(x0, Y(p), X(V) - x0, y0 - Y(p));
+      x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(V), Y(p), 6, 0, 2*Math.PI); x.fill(); label(x, `pV = ${(p*1e5*V*1e-3).toFixed(0)} J`, X(V) + 10, Y(p) - 8, '#e8590c', 'left', 'bold 12px serif'); } }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ V = +$('sV').value; tc = +$('sT').value;
+    if (kind === 'c'){ V = Math.round(nR*TK()/pc*1e3*100)/100; $('sV').value = V; }
+    $('vV').textContent = V.toFixed(2) + ' L'; $('vT').textContent = tc + ' ℃(' + TK() + ' K)';
+    $('rV').style.display = kind === 'c' ? 'none' : ''; $('rT').style.display = kind === 'b' ? 'none' : '';
+    $('hG').innerHTML = kind === 'c' ? '体積 $V$ と温度 $t$(℃)' : '圧力 $p$ と体積 $V$';
+    const p = pr(), k = p*V*1e-3/TK();
+    if (kind === 'b'){ $('eq').innerHTML = `<p>$pV=${(p*V*1e-3).toFixed(1)}$ J(温度一定なら一定)</p><p>体積を $\\dfrac12$ にすると圧力は $2$ 倍</p>`;
+      $('why').innerHTML = '<p>・温度が一定なら，分子の速さは変わらない。体積を小さくすると，分子が壁にぶつかる回数が増えるので，圧力が大きくなる。</p><p>・<b>ボイルの法則</b>：$pV=$ 一定。$p$-$V$ グラフは反比例の曲線(等温線)。</p><p>・青くぬった長方形の面積が $pV$。点を動かしても面積は変わらない。</p>'; }
+    else if (kind === 'c'){ $('eq').innerHTML = `<p>$\\dfrac VT=${(V/TK()*1000).toFixed(2)}\\times10^{-3}$ L/K(圧力一定なら一定)</p><p>$V=V_0\\left(1+\\dfrac{t}{273}\\right)$：$1$ ℃ 上がるごとに $0$ ℃ のときの $\\dfrac1{273}$ ずつふえる</p>`;
+      $('why').innerHTML = '<p>・圧力を一定にして温度を上げると，分子が速くなり壁を強くたたく。圧力が変わらないように，体積がふえる。</p><p>・<b>シャルルの法則</b>：$\\dfrac VT=$ 一定($T$ は絶対温度)。$V$-$t$ グラフをのばすと $-273$ ℃ で体積が $0$ になる。これが<b>絶対零度</b>。</p><p>・$T=t+273$。絶対温度にすると比例の関係になる。</p>'; }
+    else { $('eq').innerHTML = `<p>$\\dfrac{pV}{T}=${k.toFixed(3)}$ J/K(物質量が一定なら一定 $=nR$)</p><p>$p=${(p/1e5).toFixed(2)}\\times10^5$ Pa</p>`;
+      $('why').innerHTML = '<p>・<b>ボイル・シャルルの法則</b>：$\\dfrac{pV}{T}=$ 一定。体積と温度の両方を変えたときの圧力が決まる。</p><p>・この一定の値は物質量 $n$ に比例し，$nR$($R=8.31$ J/(mol·K))。これが状態方程式 $pV=nRT$。</p><p>・温度を変えると，等温線(青)が別の曲線にうつる。</p>'; }
+    draw(); }
+  $('sV').oninput = sync; $('sT').oninput = sync;
+  segs('segK', k => { kind = k; if (k === 'b'){ $('sT').value = 27; } if (k === 'c'){ $('sV').value = 1; $('sT').value = 27; } tc = +$('sT').value; V = +$('sV').value; pc = nR*TK()/(V*1e-3); sync(); });
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; const sp = 0.9*Math.sqrt(TK()/300)*dt, h = V/2;
+    mol.forEach(m => { m.x += Math.cos(m.a)*sp; m.y += Math.sin(m.a)*sp/h; if (m.x < 0 || m.x > 1){ m.a = Math.PI - m.a; m.x = Math.min(1, Math.max(0, m.x)); } if (m.y < 0 || m.y > 1){ m.a = -m.a; m.y = Math.min(1, Math.max(0, m.y)); } });
+    draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  pc = nR*TK()/(V*1e-3); resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'温度一定で体積を $\\dfrac13$ にすると，圧力は？', opts:['$3$ 倍','$\\dfrac13$ 倍','$9$ 倍'], a:'$3$ 倍', ex:'ボイルの法則 $pV=$ 一定。'}),
+    () => ({q:'圧力一定で $27$ ℃ の気体を $327$ ℃ にすると，体積は？', opts:['$2$ 倍','約 $12$ 倍','変わらない'], a:'$2$ 倍', ex:'$300$ K → $600$ K。$\\dfrac VT=$ 一定なので $2$ 倍(℃ のまま比べない)。'}),
+    () => ({q:'シャルルの法則の $V$-$t$ グラフをのばすと，$V=0$ になる温度は？', opts:['$-273$ ℃','$0$ ℃','$-100$ ℃'], a:'$-273$ ℃', ex:'これが絶対零度 $0$ K。'}),
+    () => ({q:'温度一定で体積を小さくすると圧力が大きくなる理由は？', opts:['壁にぶつかる回数がふえるから','分子が速くなるから','分子の数がふえるから'], a:'壁にぶつかる回数がふえるから', ex:'温度が一定なので分子の速さは変わらない。'}),
+    () => ({q:'$p$-$V$ グラフで，温度一定の変化を表す線は？', opts:['反比例の曲線','原点を通る直線','横軸に平行な直線'], a:'反比例の曲線', ex:'$p=\\dfrac{\\text{一定}}{V}$。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

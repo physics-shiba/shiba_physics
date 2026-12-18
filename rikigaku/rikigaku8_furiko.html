@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>単振り子とばね振り子(力学 単振動)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>単振り子と鉛直ばね振り子 ― 周期を決めるもの</h1>
+  <p>力学「単振動」：単振り子の周期 $2\pi\sqrt{\dfrac\ell g}$ と鉛直ばね振り子の周期 $2\pi\sqrt{\dfrac mk}$。何で決まり，何によらないか</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="p" class="on">単振り子</button><button data-k="v">鉛直ばね振り子</button></div>
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">一時停止</button><button id="bR">はじめから</button></div>
+    <h2 id="hG"></h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="seg" id="segG"><button data-k="9.8" class="on">地球 $g=9.8$</button><button data-k="1.6">月 $g=1.6$</button></div>
+    <div id="pp">
+      <div class="row"><label><span>糸の長さ $\ell$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="0.2" max="2" step="0.1" value="1"></div>
+      <div class="row"><label><span>振れ角 $\theta_0$</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="5" max="80" step="1" value="10"></div>
+    </div>
+    <div id="pv" style="display:none">
+      <div class="row"><label><span>おもりの質量 $m$</span><span class="val" id="vm"></span></label><input type="range" id="sm" min="0.1" max="0.6" step="0.05" value="0.4"></div>
+      <div class="row"><label><span>ばね定数 $k$</span><span class="val" id="vk"></span></label><input type="range" id="sk" min="10" max="50" step="1" value="20"></div>
+      <div class="row"><label><span>振幅 $A$</span><span class="val" id="vAm"></span></label><input type="range" id="sAm" min="0.02" max="0.1" step="0.01" value="0.06"></div>
+    </div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = 'p', g = 9.8, L = 1, A0 = 10, m = 0.4, k = 20, Am = 0.06, t = 0, run = true, th = 0, om = 0, hist = [], cross = [], prevS = 0, wS, wG, hS = 320, hG = 200;
+  const rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
+  const Tth = () => kind === 'p' ? 2*Math.PI*Math.sqrt(L/g) : 2*Math.PI*Math.sqrt(m/k);
+  function reset(){ t = 0; th = rad(A0); om = 0; hist = []; cross = []; prevS = 0; draw(); }
+  function rhs(a, w){ return [w, -g/L*Math.sin(a)]; }
+  function stepP(h){ const k1 = rhs(th, om), k2 = rhs(th + h/2*k1[0], om + h/2*k1[1]), k3 = rhs(th + h/2*k2[0], om + h/2*k2[1]), k4 = rhs(th + h*k3[0], om + h*k3[1]);
+    th += h/6*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]); om += h/6*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]); }
+  const xv = tt => Am*Math.cos(2*Math.PI*tt/Tth());   // 鉛直ばね：つりあいの位置からの変位(下向き正)
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function drawP(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const cx = W*0.4, cy = 24, sc = (H - 70)/2.0, Lp = L*sc;
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, cx - 50, cy, cx + 50, cy); x.lineWidth = 1; for (let q = cx - 50; q < cx + 50; q += 8) line(x, q, cy, q + 6, cy - 6);
+    x.setLineDash([3, 4]); x.strokeStyle = '#bbb'; line(x, cx, cy, cx, cy + Lp + 20); x.setLineDash([]);
+    // 単振動とみなしたとき(近似)のおもり
+    const ap = rad(A0)*Math.cos(2*Math.PI*t/Tth()); x.globalAlpha = 0.3; x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.5; line(x, cx, cy, cx + Lp*Math.sin(ap), cy + Lp*Math.cos(ap)); x.fillStyle = '#1f5fbf'; x.beginPath(); x.arc(cx + Lp*Math.sin(ap), cy + Lp*Math.cos(ap), 11, 0, 2*Math.PI); x.fill(); x.globalAlpha = 1;
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; const bx = cx + Lp*Math.sin(th), by = cy + Lp*Math.cos(th); line(x, cx, cy, bx, by); x.fillStyle = '#c0392b'; x.beginPath(); x.arc(bx, by, 11, 0, 2*Math.PI); x.fill();
+    x.strokeStyle = '#999'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, 40, Math.PI/2 - rad(A0), Math.PI/2 + rad(A0)); x.stroke(); label(x, 'θ₀', cx + 46*Math.sin(rad(A0)/2) + 4, cy + 46*Math.cos(rad(A0)/2) + 10, '#5b6470', 'left', 'italic 13px serif');
+    label(x, '赤：実際の振り子　うすい青：単振動とみなした場合(近似)', 10, H - 8, '#5b6470', 'left', '12px sans-serif');
+    info(x, W, H); }
+  function spring(x, cx, y1, y2){ const n = 14, w = 12; x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx, y1); x.lineTo(cx, y1 + 8);
+    for (let i = 1; i <= n; i++){ const yy = y1 + 8 + (y2 - y1 - 16)*i/n; x.lineTo(cx + (i % 2 ? w : -w), yy - (y2 - y1 - 16)/(2*n)); } x.lineTo(cx, y2 - 8); x.lineTo(cx, y2); x.stroke(); }
+  function drawV(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const cx = W*0.4, cy = 20, nat = 50, d0 = m*g/k, sc = Math.min(900, (H - 60 - nat)/(d0 + Am)), ye = cy + nat + d0*sc, X = xv(t), yb = ye + X*sc;
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, cx - 50, cy, cx + 50, cy); x.lineWidth = 1; for (let q = cx - 50; q < cx + 50; q += 8) line(x, q, cy, q + 6, cy - 6);
+    spring(x, cx, cy, yb - 16); x.fillStyle = '#c0392b'; x.fillRect(cx - 18, yb - 16, 36, 32); label(x, 'm', cx, yb + 5, '#fff', 'center', 'bold italic 14px serif');
+    x.setLineDash([4, 4]); x.strokeStyle = '#1f5fbf'; x.lineWidth = 1; line(x, cx + 30, cy + nat, cx + 150, cy + nat); x.strokeStyle = '#0b7a5a'; line(x, cx + 30, ye, cx + 150, ye); x.setLineDash([]);
+    label(x, '自然長の位置', cx + 156, cy + nat + 4, '#1f5fbf', 'left', '12px sans-serif'); label(x, 'つりあいの位置(振動の中心)', cx + 156, ye + 4, '#0b7a5a', 'left', '12px sans-serif');
+    arrow(x, cx + 120, cy + nat, cx + 120, ye, '#1f5fbf', false, 1.2); label(x, 'mg/k', cx + 116, (cy + nat + ye)/2 + 4, '#1f5fbf', 'right', 'italic 12px serif');
+    x.setLineDash([2, 3]); x.strokeStyle = '#999'; line(x, cx - 90, ye - Am*sc, cx - 30, ye - Am*sc); line(x, cx - 90, ye + Am*sc, cx - 30, ye + Am*sc); x.setLineDash([]); label(x, 'A', cx - 94, ye + 4, '#5b6470', 'right', 'italic 13px serif');
+    
+    info(x, W, H); }
+  function info(x, W, H){ const per = cross.length >= 2 ? (cross[cross.length - 1] - cross[0])/(cross.length - 1) : NaN;
+    label(x, `t = ${t.toFixed(2)} s`, 10, 32, '#1f2328', 'left', 'bold 13px sans-serif');
+    label(x, `周期(計測)：${isNaN(per) ? '計測中…' : per.toFixed(3) + ' s'}`, 10, 54, '#c0392b', 'left', '13px sans-serif');
+    label(x, `公式 ${kind === 'p' ? '2π√(ℓ/g)' : '2π√(m/k)'}：${Tth().toFixed(3)} s`, 10, 74, '#1f5fbf', 'left', '13px sans-serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 40, x1 = W - 14, yc = H/2, tm = 3*Tth(), X = v => x0 + (v % tm)/tm*(x1 - x0);
+    arrow(x, x0, yc, x1 + 6, yc, '#555', false, 1); arrow(x, x0, H - 6, x0, 8, '#555', false, 1); label(x, 't', x1, yc + 16, '#333', 'right', 'italic 14px serif');
+    for (let q = 1; q <= 3; q++){ x.setLineDash([2, 3]); x.strokeStyle = '#ccc'; line(x, x0 + q/3*(x1 - x0), 10, x0 + q/3*(x1 - x0), H - 8); x.setLineDash([]); label(x, q + 'T', x0 + q/3*(x1 - x0), yc + 16, '#5b6470', 'center', 'italic 12px serif'); }
+    const amp = kind === 'p' ? rad(A0) : Am, Y = v => yc - v/amp*(H/2 - 16);
+    x.strokeStyle = 'rgba(31,95,191,0.45)'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= 300; i++){ const v = tm*i/300, y = amp*Math.cos(2*Math.PI*v/Tth()); i ? x.lineTo(x0 + v/tm*(x1 - x0), Y(y)) : x.moveTo(x0, Y(y)); } x.stroke();
+    const cyc = Math.floor(t/tm); x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath(); let st = false; hist.forEach(h => { if (Math.floor(h[0]/tm) !== cyc) return; st ? x.lineTo(X(h[0]), Y(h[1])) : x.moveTo(X(h[0]), Y(h[1])); st = true; }); x.stroke();
+    label(x, kind === 'p' ? 'θ' : 'x', x0 + 6, 16, '#333', 'left', 'italic 14px serif'); }
+  function draw(){ if (!wS) return; kind === 'p' ? drawP() : drawV(); drawG(); }
+  function sync(){ L = +$('sL').value; A0 = +$('sA').value; m = +$('sm').value; k = +$('sk').value; Am = +$('sAm').value;
+    $('vL').textContent = L.toFixed(1) + ' m'; $('vA').textContent = A0 + '°'; $('vm').textContent = m.toFixed(2) + ' kg'; $('vk').textContent = k + ' N/m'; $('vAm').textContent = Am.toFixed(2) + ' m';
+    $('pp').style.display = kind === 'p' ? '' : 'none'; $('pv').style.display = kind === 'v' ? '' : 'none';
+    $('hG').innerHTML = kind === 'p' ? '振れ角 $\\theta$ と時間 $t$(赤：実際，青：単振動の近似)' : 'つりあいの位置からの変位 $x$ と時間 $t$';
+    if (kind === 'p'){ $('eq').innerHTML = `<p>振れ角が小さいとき：$T=2\\pi\\sqrt{\\dfrac{\\ell}{g}}=${Tth().toFixed(3)}$ s</p><p>おもりの質量・振れ角(小さいとき)によらない(<b>振り子の等時性</b>)</p>`;
+      $('why').innerHTML = '<p>・おもりにはたらく重力の，円周にそった成分 $mg\\sin\\theta$ が復元力。振れ角が小さいと $\\sin\\theta\\fallingdotseq\\theta=\\dfrac x\\ell$ なので，$F=-\\dfrac{mg}{\\ell}x$ の単振動になる。</p><p>・$m$ が式から消えるので，周期は質量によらない。$g$ が小さい月では周期が長くなる。</p><p>・振れ角を大きくする($30^\\circ$ 以上)と，実際の周期は公式より少し長くなる。赤と青がずれていくのを見よう。</p>'; }
+    else { $('eq').innerHTML = `<p>$T=2\\pi\\sqrt{\\dfrac mk}=${Tth().toFixed(3)}$ s，つりあいでののび $\\dfrac{mg}{k}=${(m*g/k*100).toFixed(1)}$ cm</p><p>周期は $g$ によらない(月でも同じ)</p>`;
+      $('why').innerHTML = '<p>・つりあいの位置(のび $\\dfrac{mg}k$)から $x$ ずれると，合力は $-k\\left(\\dfrac{mg}k+x\\right)+mg=-kx$。重力がつりあいの位置をずらすだけで，復元力は水平ばね振り子と同じ。</p><p>・だから周期は $2\\pi\\sqrt{\\dfrac mk}$ で，$g$ によらない。振動の中心はつりあいの位置。</p><p>・月にすると，つりあいの位置は上にずれるが，周期は変わらない。</p>'; }
+    reset(); }
+  ['sL','sA','sm','sk','sAm'].forEach(id => $(id).oninput = sync);
+  segs('segK', k2 => { kind = k2; sync(); });
+  segs('segG', v => { g = +v; sync(); });
+  $('bGo').onclick = () => { run = !run; $('bGo').textContent = run ? '一時停止' : '再生'; };
+  $('bR').onclick = reset;
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ const n = 20, h = dt/n; for (let i = 0; i < n; i++){ if (kind === 'p') stepP(h); t += h; const s = kind === 'p' ? om : -Math.sin(2*Math.PI*t/Tth());
+        if (prevS > 0 && s <= 0){ cross.push(t); if (cross.length > 6) cross.shift(); } prevS = s; }
+      hist.push([t, kind === 'p' ? th : xv(t)]); if (hist.length > 2000) hist.shift(); draw(); }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'単振り子の糸の長さを4倍にすると，周期は？', opts:['2倍','4倍','変わらない'], a:'2倍', ex:'$T=2\\pi\\sqrt{\\dfrac\\ell g}$ なので $\\sqrt4=2$ 倍。'}),
+    () => ({q:'単振り子のおもりの質量を2倍にすると，周期は？', opts:['変わらない','$\\sqrt2$ 倍','2倍'], a:'変わらない', ex:'周期の式に $m$ はふくまれない。'}),
+    () => ({q:'月面($g$ は地球の約 $\\dfrac16$)で単振り子の周期は？', opts:['約 2.4 倍','約 $\\dfrac16$ 倍','変わらない'], a:'約 2.4 倍', ex:'$\\sqrt6\\fallingdotseq2.4$ 倍。'}),
+    () => ({q:'月面で鉛直ばね振り子の周期は？', opts:['変わらない','長くなる','短くなる'], a:'変わらない', ex:'$T=2\\pi\\sqrt{\\dfrac mk}$ は $g$ によらない。'}),
+    () => ({q:'鉛直ばね振り子の振動の中心は？', opts:['つりあいの位置','自然長の位置','いちばん下の位置'], a:'つりあいの位置', ex:'つりあいの位置からの変位 $x$ に対して合力が $-kx$ になる。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

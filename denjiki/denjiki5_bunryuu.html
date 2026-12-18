@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分流器と倍率器(電磁気 直流回路)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>分流器と倍率器 ― メーターの測定範囲を広げる</h1>
+  <p>電磁気「電流計と電圧計」「分流器と倍率器」：電流計に並列に小さい抵抗，電圧計に直列に大きい抵抗をつないで，測定範囲を $n$ 倍にする</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="a" class="on">分流器(電流計の範囲を広げる)</button><button data-k="v">倍率器(電圧計の範囲を広げる)</button></div>
+    <canvas id="cS"></canvas>
+    <canvas id="cG" style="margin-top:6px"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <p class="hint" id="spec"></p>
+    <div class="row"><label><span>測定範囲を何倍にするか $n$</span><span class="val" id="vN"></span></label><input type="range" id="sN" min="1" max="10" step="1" value="5"></div>
+    <div class="row"><label><span id="lX"></span><span class="val" id="vX"></span></label><input type="range" id="sX" min="0" max="1" step="0.01" value="0.6"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = 'a', n = 5, q = 0.6, ph = 0, wS, wG, hS = 250, hG = 170;
+  const rA = 0.20, IA = 1.0, rV = 3000, VV = 3.0;    // 電流計：内部抵抗 0.20 Ω，最大目盛り 1.0 A　電圧計：3000 Ω，3.0 V
+  const meas = () => q*n*(kind === 'a' ? IA : VV);    // 測る量(電流 or 電圧)
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function res(x, cx, cy, w, txt){ x.fillStyle = '#fff'; x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.fillRect(cx - w/2, cy - 9, w, 18); x.strokeRect(cx - w/2, cy - 9, w, 18); label(x, txt, cx, cy + 28, '#1f2328', 'center', '13px serif'); }
+  function meter(x, cx, cy, s){ x.fillStyle = '#fff'; x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 18, 0, 2*Math.PI); x.fill(); x.stroke(); label(x, s, cx, cy + 6, '#1f2328', 'center', 'bold 16px serif'); }
+  function dots(x, pts, I, col, k0){ const L = []; let tot = 0; for (let i = 1; i < pts.length; i++){ const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; }
+    const sp = 16; x.fillStyle = col; for (let s = (ph*I*60 + k0) % sp; s < tot; s += sp){ let r = s, i = 0; while (r > L[i]){ r -= L[i]; i++; } const f = r/L[i]; x.beginPath(); x.arc(pts[i][0] + (pts[i + 1][0] - pts[i][0])*f, pts[i][1] + (pts[i + 1][1] - pts[i][1])*f, 3, 0, 2*Math.PI); x.fill(); } }
+  function drawS(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const M = meas();
+    if (kind === 'a'){ const xa = 60, xb = W - 60, y1 = 80, y2 = 160, Ia = M/n, Is = M - Ia, Rs = n > 1 ? rA/(n - 1) : Infinity;
+      x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, 10, y1, xa, y1); line(x, xb, y1, W - 10, y1); line(x, xa, y1, xb, y1); if (n > 1){ line(x, xa, y1, xa, y2); line(x, xb, y1, xb, y2); line(x, xa, y2, xb, y2); }
+      dots(x, [[10, y1], [xa, y1]], M, '#e8590c', 0); dots(x, [[xa, y1], [xb, y1]], Ia, '#e8590c', 0); if (n > 1) dots(x, [[xa, y1], [xa, y2], [xb, y2], [xb, y1]], Is, '#e8590c', 0); dots(x, [[xb, y1], [W - 10, y1]], M, '#e8590c', 0);
+      x.setLineDash([5, 4]); x.strokeStyle = '#5b6470'; x.lineWidth = 1; x.strokeRect((xa + xb)/2 - 70, y1 - 36, 140, 64); x.setLineDash([]); label(x, '電流計の中', (xa + xb)/2 - 66, y1 - 40, '#5b6470', 'left', '12px sans-serif');
+      meter(x, (xa + xb)/2 - 30, y1, 'A'); res(x, (xa + xb)/2 + 30, y1, 40, ''); label(x, 'r = 0.20 Ω', (xa + xb)/2 + 30, y1 + 24, '#1f2328', 'center', '12px serif');
+      if (n > 1){ res(x, (xa + xb)/2, y2, 60, ''); label(x, `分流器 R = ${Rs.toFixed(3)} Ω`, (xa + xb)/2, y2 + 30, '#c0392b', 'center', 'bold 13px serif'); }
+      label(x, `I = ${M.toFixed(2)} A`, 14, y1 - 12, '#e8590c', 'left', 'bold 13px serif'); label(x, `${Ia.toFixed(2)} A`, (xa + xb)/2 - 76, y1 - 8, '#e8590c', 'right', 'bold 12px serif');
+      if (n > 1) label(x, `${Is.toFixed(2)} A`, xb - 8, y2 - 12, '#e8590c', 'right', 'bold 12px serif'); }
+    else { const xa = 70, xb = W - 70, y1 = 90, Rm = (n - 1)*rV, Vm = M/n;
+      x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, xa, y1, xb, y1); x.fillStyle = '#1f2328'; [xa, xb].forEach(px => { x.beginPath(); x.arc(px, y1, 5, 0, 2*Math.PI); x.fill(); });
+      x.setLineDash([5, 4]); x.strokeStyle = '#5b6470'; x.lineWidth = 1; const mx = n > 1 ? xa + (xb - xa)*0.68 : (xa + xb)/2; x.strokeRect(mx - 60, y1 - 34, 120, 62); x.setLineDash([]); label(x, '電圧計の中', mx - 56, y1 - 38, '#5b6470', 'left', '12px sans-serif');
+      meter(x, mx - 25, y1, 'V'); res(x, mx + 30, y1, 36, ''); label(x, 'r = 3000 Ω', mx + 30, y1 + 24, '#1f2328', 'center', '12px serif');
+      if (n > 1){ const rx = xa + (xb - xa)*0.25; res(x, rx, y1, 70, ''); label(x, `倍率器 R = ${Rm} Ω`, rx, y1 + 30, '#c0392b', 'center', 'bold 13px serif');
+        const vr = M - Vm; arrow(x, rx - 35, y1 + 50, rx + 35, y1 + 50, '#1f5fbf', false, 1.2); arrow(x, rx + 35, y1 + 50, rx - 35, y1 + 50, '#1f5fbf', false, 1.2); label(x, `${vr.toFixed(2)} V`, rx, y1 + 66, '#1f5fbf', 'center', 'bold 12px serif'); }
+      arrow(x, mx - 60, y1 + 50, mx + 60, y1 + 50, '#1f5fbf', false, 1.2); arrow(x, mx + 60, y1 + 50, mx - 60, y1 + 50, '#1f5fbf', false, 1.2); label(x, `${Vm.toFixed(2)} V`, mx, y1 + 66, '#1f5fbf', 'center', 'bold 12px serif');
+      arrow(x, xa, y1 + 100, xb, y1 + 100, '#c0392b', false, 1.5); arrow(x, xb, y1 + 100, xa, y1 + 100, '#c0392b', false, 1.5); label(x, `測りたい電圧 V = ${M.toFixed(2)} V`, (xa + xb)/2, y1 + 120, '#c0392b', 'center', 'bold 13px serif');
+      const I = M/(Rm + rV); label(x, `流れる電流 ${(I*1000).toFixed(3)} mA(とても小さい)`, (xa + xb)/2, 24, '#e8590c', 'center', '12px sans-serif'); } }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const cx = W/2, cy = H - 18, R = Math.min(W/2 - 40, H - 44), full = kind === 'a' ? IA : VV, f = Math.min(1, q);
+    x.fillStyle = '#fffdf5'; x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, R + 26, Math.PI, 0); x.closePath(); x.fill(); x.stroke();
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, R, Math.PI*1.1, Math.PI*1.9); x.stroke();
+    for (let k = 0; k <= 10; k++){ const a = Math.PI*(1.1 + 0.8*k/10), L = k % 5 ? 6 : 11; line(x, cx + R*Math.cos(a), cy + R*Math.sin(a), cx + (R - L)*Math.cos(a), cy + (R - L)*Math.sin(a));
+      if (k % 5 === 0){ label(x, (full*k/10).toFixed(1), cx + (R - 22)*Math.cos(a), cy + (R - 22)*Math.sin(a) + 4, '#5b6470', 'center', '11px serif'); if (n > 1) label(x, (full*n*k/10).toFixed(n*full*k/10 >= 10 ? 0 : 1), cx + (R + 8)*Math.cos(a), cy + (R + 8)*Math.sin(a) - 2, '#c0392b', 'center', 'bold 12px serif'); } }
+    const a = Math.PI*(1.1 + 0.8*f); arrow(x, cx, cy, cx + (R - 4)*Math.cos(a), cy + (R - 4)*Math.sin(a), '#1f2328', false, 2);
+    label(x, kind === 'a' ? 'A' : 'V', cx - R*0.45, cy - 6, '#1f2328', 'center', 'bold 16px serif'); label(x, `灰：もとの目盛り　赤：${n} 倍の目盛り`, 8, 14, '#5b6470', 'left', '12px sans-serif'); }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ n = +$('sN').value; q = +$('sX').value; const M = meas();
+    $('spec').innerHTML = kind === 'a' ? '電流計：内部抵抗 $r=0.20$ Ω，最大目盛り $1.0$ A' : '電圧計：内部抵抗 $r=3000$ Ω，最大目盛り $3.0$ V';
+    $('lX').innerHTML = kind === 'a' ? '測りたい電流 $I$' : '測りたい電圧 $V$'; $('vN').textContent = n + ' 倍'; $('vX').textContent = M.toFixed(2) + (kind === 'a' ? ' A' : ' V');
+    if (kind === 'a'){ $('eq').innerHTML = n > 1 ? `<p>電流計に $\\dfrac In$，分流器に $\\dfrac{(n-1)I}{n}$ を流す。並列なので電圧が等しい：</p><p>$r\\cdot\\dfrac In=R\\cdot\\dfrac{(n-1)I}n$ → $R=\\dfrac{r}{n-1}=${(rA/(n - 1)).toFixed(3)}$ Ω</p>` : '<p>$n=1$：分流器なし</p>';
+      $('why').innerHTML = '<p>・電流計は回路に<b>直列</b>につなぐ。電流計がそのまま測れるのは最大目盛りまで。</p><p>・電流計に<b>並列</b>に小さい抵抗(分流器)をつなぐと，電流の大部分が分流器を流れ，電流計には $\\dfrac1n$ だけが流れる。目盛りを $n$ 倍に読めばよい。</p><p>・分流器をつけると電流計全体の抵抗はさらに小さくなる(回路への影響が小さい)。</p>'; }
+    else { $('eq').innerHTML = n > 1 ? `<p>電圧計に $\\dfrac Vn$，倍率器に $\\dfrac{(n-1)V}{n}$ をかける。直列なので電流が等しい：</p><p>$\\dfrac{V/n}{r}=\\dfrac{(n-1)V/n}{R}$ → $R=(n-1)r=${(n - 1)*rV}$ Ω</p>` : '<p>$n=1$：倍率器なし</p>';
+      $('why').innerHTML = '<p>・電圧計は測りたい部分に<b>並列</b>につなぐ。</p><p>・電圧計に<b>直列</b>に大きい抵抗(倍率器)をつなぐと，電圧の大部分が倍率器にかかり，電圧計には $\\dfrac1n$ だけがかかる。目盛りを $n$ 倍に読めばよい。</p><p>・倍率器をつけると電圧計全体の抵抗はさらに大きくなり，電流がほとんど流れこまない(回路への影響が小さい)。</p>'; }
+    draw(); }
+  ['sN','sX'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; sync(); });
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; ph += dt; if (kind === 'a') draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'内部抵抗 $0.90$ Ω の電流計の測定範囲を 10 倍にする分流器の抵抗は？', opts:['$0.10$ Ω','$9.0$ Ω','$0.090$ Ω'], a:'$0.10$ Ω', ex:'$R=\\dfrac{r}{n-1}=\\dfrac{0.90}{9}=0.10$ Ω。'}),
+    () => ({q:'内部抵抗 $1000$ Ω の電圧計の測定範囲を 5 倍にする倍率器の抵抗は？', opts:['$4000$ Ω','$5000$ Ω','$250$ Ω'], a:'$4000$ Ω', ex:'$R=(n-1)r=4\\times1000$ Ω。'}),
+    () => ({q:'分流器は電流計にどうつなぐ？', opts:['並列','直列','どちらでもよい'], a:'並列', ex:'電流を分けて流すので並列。'}),
+    () => ({q:'倍率器は電圧計にどうつなぐ？', opts:['直列','並列','どちらでもよい'], a:'直列', ex:'電圧を分けてかけるので直列。'}),
+    () => ({q:'理想的な電圧計の内部抵抗は？', opts:['無限大','0','回路の抵抗と同じ'], a:'無限大', ex:'電流が流れこまないほど，回路への影響が小さい。電流計は 0 が理想。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

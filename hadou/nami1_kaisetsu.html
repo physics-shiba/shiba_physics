@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回折(波動 波の性質)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>回折 ― すき間を通った波の広がり</h1>
+  <p>波動「回折」：すき間の幅と波長の関係で，波がかげの部分にどれだけ回りこむかが変わる(水面波を上から見た図)</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">一時停止</button></div>
+    <h2>右はしでの波の強さ(振幅の2乗)</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="seg" id="segK"><button data-k="1" class="on">すき間</button><button data-k="e">障害物の端</button></div>
+    <div class="row"><label><span>波長 $\lambda$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="12" max="40" step="1" value="20"></div>
+    <div class="row" id="rA"><label><span>すき間の幅 $a$</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="10" max="160" step="2" value="40"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・波がすき間や障害物の端を通ると，そのうしろ(かげの部分)にも回りこんで広がる。これを<b>回折</b>という。</p>
+      <p>・ホイヘンスの原理で考えると，すき間の各点から出る素元波が重なって，うしろの波ができる。</p>
+      <p>・<b>すき間の幅が波長と同じくらいか小さいほど，回折が目立つ</b>(大きく広がる)。すき間が波長よりずっと広いと，波はほぼまっすぐ進み，かげがはっきりする。</p>
+      <p>・音は波長が長い(約 1 m)ので，へいの向こうにも聞こえる。光は波長がとても短いので，ふつうは回折が目立たない。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = '1', lam = 20, a = 40, run = true, t = 0, wS, wG, hS = 330, hG = 170, GW, GH, amp, phs, img, off, offx;
+  const CELL = 3, XB = 0.28;   // 障害物の位置(画面の幅に対する割合)
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); GW = Math.ceil(wS/CELL); GH = Math.ceil(hS/CELL);
+    off = document.createElement('canvas'); off.width = GW; off.height = GH; offx = off.getContext('2d'); img = offx.createImageData(GW, GH); compute(); }
+  function compute(){ amp = new Float32Array(GW*GH); phs = new Float32Array(GW*GH); const k = 2*Math.PI/lam, xb = wS*XB, cy = hS/2;
+    let y1, y2; if (kind === '1'){ y1 = cy - a/2; y2 = cy + a/2; } else { y1 = -600; y2 = cy; }
+    const ds = Math.min(lam/8, 2), N = Math.max(2, Math.ceil((y2 - y1)/ds)), dy = (y2 - y1)/N, nrm = dy*Math.sqrt(k/(2*Math.PI));
+    const ys = []; for (let j = 0; j < N; j++) ys.push(y1 + (j + 0.5)*dy);
+    for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++){ const px = (gx + 0.5)*CELL, py = (gy + 0.5)*CELL, i = gy*GW + gx;
+      if (px < xb){ amp[i] = 1; phs[i] = k*(px - xb); continue; }
+      let re = 0, im = 0; const dx = px - xb;
+      for (const sy of ys){ const r = Math.hypot(dx, py - sy) + 0.5, f = nrm/Math.sqrt(r)*(dx/r*0.5 + 0.5), p = k*r - Math.PI/4; re += f*Math.cos(p); im += f*Math.sin(p); }
+      amp[i] = Math.hypot(re, im); phs[i] = Math.atan2(im, re); }
+    draw(); }
+  function drawS(){ const x = xS, W = wS, H = hS, w = 2*Math.PI*t/1.2, d = img.data;
+    for (let i = 0; i < GW*GH; i++){ const v = Math.max(-1.4, Math.min(1.4, amp[i]*Math.cos(phs[i] - w)))/1.4; const j = 4*i;
+      if (v >= 0){ d[j] = 255 - 200*v; d[j + 1] = 255 - 140*v; d[j + 2] = 255; } else { d[j] = 255 + 200*v; d[j + 1] = 255 + 200*v; d[j + 2] = 255 + 120*v; } d[j + 3] = 255; }
+    offx.putImageData(img, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(off, 0, 0, GW*CELL, GH*CELL);
+    const xb = W*XB, cy = H/2; x.fillStyle = '#3d3d3d';
+    if (kind === '1'){ x.fillRect(xb - 4, 0, 8, cy - a/2); x.fillRect(xb - 4, cy + a/2, 8, H - cy - a/2);
+      x.strokeStyle = '#e8590c'; x.lineWidth = 1.5; arrow(x, xb - 16, cy - a/2 - 14, xb - 16, cy - a/2, '#e8590c', false, 1.5); arrow(x, xb - 16, cy + a/2 + 14, xb - 16, cy + a/2, '#e8590c', false, 1.5); label(x, 'a', xb - 22, cy + 5, '#e8590c', 'right', 'italic 15px serif'); }
+    else x.fillRect(xb - 4, cy, 8, H - cy);
+    x.strokeStyle = 'rgba(0,0,0,0.35)'; x.setLineDash([4, 4]); x.lineWidth = 1;
+    if (kind === '1'){ line(x, xb, cy - a/2, W, cy - a/2); line(x, xb, cy + a/2, W, cy + a/2); } else line(x, xb, cy, W, cy); x.setLineDash([]);
+    label(x, '点線：まっすぐ進んだときのかげの境目', W - 8, H - 8, '#1f2328', 'right', '12px sans-serif');
+    // 波長のものさし
+    arrow(x, 20, 22, 20 + lam, 22, '#1f2328', false, 1.2); arrow(x, 20 + lam, 22, 20, 22, '#1f2328', false, 1.2); label(x, 'λ', 20 + lam/2, 16, '#1f2328', 'center', 'italic 14px serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const gx = GW - 2, y0 = H - 22, y1 = 12, X = py => 30 + py/hS*(W - 50);
+    let mx = 0; const I = []; for (let gy = 0; gy < GH; gy++){ const v = amp[gy*GW + gx]**2; I.push(v); mx = Math.max(mx, v); }
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, 30, y0, W - 20, y0);
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; x.beginPath(); I.forEach((v, gy) => { const px = X((gy + 0.5)*CELL), py = y0 - v/Math.max(mx, 1e-9)*(y0 - y1); gy ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+    const cy = hS/2; x.setLineDash([4, 4]); x.strokeStyle = '#999';
+    if (kind === '1'){ line(x, X(cy - a/2), y0, X(cy - a/2), y1); line(x, X(cy + a/2), y0, X(cy + a/2), y1); } else line(x, X(cy), y0, X(cy), y1); x.setLineDash([]);
+    label(x, '上', 30, y0 + 16, '#5b6470', 'center', '12px sans-serif'); label(x, '下', W - 20, y0 + 16, '#5b6470', 'center', '12px sans-serif'); label(x, '点線：かげの境目', W/2, y0 + 16, '#5b6470', 'center', '12px sans-serif'); }
+  function draw(){ if (!wS || !amp) return; drawS(); drawG(); }
+  function sync(){ lam = +$('sL').value; a = +$('sA').value; $('vL').textContent = lam; $('vA').textContent = a; $('rA').style.display = kind === '1' ? '' : 'none';
+    $('eq').innerHTML = kind === '1' ? `<p>$\\dfrac a\\lambda=${(a/lam).toFixed(1)}$：${a/lam < 1.5 ? 'すき間が波長と同じくらい → <b>大きく回折する</b>' : a/lam < 4 ? 'ある程度回折する' : 'すき間が波長よりずっと広い → ほぼまっすぐ進む'}</p><p>(長さは画面の点の数で表している)</p>` : '<p>障害物の端でも，波はかげの部分に回りこむ。波長が長いほど深く回りこむ。</p>';
+    if (wS) compute(); }
+  ['sL','sA'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; sync(); });
+  $('bGo').onclick = () => { run = !run; $('bGo').textContent = run ? '一時停止' : '再生'; };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (run){ t += dt; draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  sync(); resize();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'回折が目立つのはどんなとき？', opts:['すき間の幅が波長と同じくらいか小さいとき','すき間の幅が波長よりずっと大きいとき','波の振幅が大きいとき'], a:'すき間の幅が波長と同じくらいか小さいとき', ex:'$\\dfrac a\\lambda$ が小さいほど大きく広がる。'}),
+    () => ({q:'へいの向こうの音は聞こえるのに，向こうの人は見えないのはなぜ？', opts:['音の波長は長く，光の波長は短いから','音は縦波だから','光は速いから'], a:'音の波長は長く，光の波長は短いから', ex:'音は約 1 m，光は約 $5\\times10^{-7}$ m。'}),
+    () => ({q:'回折はどの原理で説明できる？', opts:['ホイヘンスの原理','重ね合わせの原理だけ','エネルギー保存'], a:'ホイヘンスの原理', ex:'すき間の各点から出る素元波の重なりで説明する。'}),
+    () => ({q:'すき間の幅を変えずに波長を長くすると，回折は？', opts:['目立つようになる','目立たなくなる','変わらない'], a:'目立つようになる', ex:'$\\dfrac a\\lambda$ が小さくなる。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

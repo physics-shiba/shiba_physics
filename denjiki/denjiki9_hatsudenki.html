@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交流発電機(電磁気 交流)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>交流発電機 ― 回るコイルと交流の発生</h1>
+  <p>電磁気「交流の発生」：磁場の中でコイルを回すと，貫く磁束 $BS\cos\omega t$ が変化して，起電力 $BS\omega\sin\omega t$ の交流が生まれる</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">一時停止</button><button id="bR">はじめから</button></div>
+    <h2>磁束 $\varPhi$ と誘導起電力 $V$</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>角速度 $\omega$</span><span class="val" id="vW"></span></label><input type="range" id="sW" min="0.5" max="4" step="0.1" value="1.5"></div>
+    <div class="row"><label><span>磁束密度 $B$</span><span class="val" id="vB"></span></label><input type="range" id="sB" min="0.2" max="1" step="0.1" value="0.5"></div>
+    <div class="row"><label><span>コイルの面積 $S$</span><span class="val" id="vS"></span></label><input type="range" id="sS" min="0.02" max="0.1" step="0.01" value="0.06"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・磁場 $B$ の中で面積 $S$ のコイルを角速度 $\omega$ で回す。コイルの面の法線と磁場のなす角を $\omega t$ とすると，コイルを貫く磁束は $\varPhi=BS\cos\omega t$。</p>
+      <p>・ファラデーの電磁誘導の法則 $V=-\dfrac{\mathrm{d}\varPhi}{\mathrm{d}t}=BS\omega\sin\omega t$。磁束が 0 の瞬間に起電力が最大，磁束が最大の瞬間に起電力は 0(グラフは $\dfrac T4$ ずれる)。</p>
+      <p>・別の見方：辺 ab・cd が磁場を横切るときの $vB\ell$ の起電力。辺が磁場に垂直に動くとき(コイルの面が磁場と平行)に最大。</p>
+      <p>・速く回すと，周期が短くなるだけでなく，起電力の最大値 $BS\omega$ も大きくなる。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let om = 1.5, B = 0.5, S = 0.06, t = 0, run = true, wS, wG, hS = 300, hG = 230;
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function drawS(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const ph = om*t, cxL = W*0.27, cy = H/2 + 6, cxR = W*0.75;
+    // 左：横から(回転軸を手前に向けて)見た図
+    const Rm = Math.min(110, W*0.2); x.fillStyle = '#c0392b'; x.fillRect(cxL - Rm - 34, cy - 60, 26, 120); x.fillStyle = '#1f5fbf'; x.fillRect(cxL + Rm + 8, cy - 60, 26, 120);
+    label(x, 'N', cxL - Rm - 21, cy + 6, '#fff', 'center', 'bold 17px KaTeX_Main'); label(x, 'S', cxL + Rm + 21, cy + 6, '#fff', 'center', 'bold 17px KaTeX_Main');
+    x.strokeStyle = 'rgba(31,95,191,0.35)'; x.lineWidth = 1; for (let k = -3; k <= 3; k++) arrow(x, cxL - Rm - 4, cy + k*17, cxL + Rm + 4, cy + k*17, 'rgba(31,95,191,0.35)', false, 1);
+    label(x, 'B', cxL + Rm - 6, cy - 60, '#1f5fbf', 'center', 'bold italic 15px serif');
+    const a = Rm*0.72, ex = Math.sin(ph), ey = -Math.cos(ph);   // コイルの断面(線分)の向き
+    const p1 = [cxL + a*ex, cy + a*ey], p2 = [cxL - a*ex, cy - a*ey]; x.strokeStyle = '#1f2328'; x.lineWidth = 3; line(x, p1[0], p1[1], p2[0], p2[1]);
+    const V = B*S*om*Math.sin(ph);  // 辺 a(p1) の電流の向き：手前向き(⊙)か奥向き(⊗)
+    const sym = (p, out) => { x.fillStyle = '#fff'; x.strokeStyle = '#e8590c'; x.lineWidth = 2; x.beginPath(); x.arc(p[0], p[1], 9, 0, 2*Math.PI); x.fill(); x.stroke();
+      if (Math.abs(V) < 0.02*B*S*om*4){ return; } if (out){ x.fillStyle = '#e8590c'; x.beginPath(); x.arc(p[0], p[1], 3, 0, 2*Math.PI); x.fill(); } else { line(x, p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5); line(x, p[0] - 5, p[1] + 5, p[0] + 5, p[1] - 5); } };
+    sym(p1, V > 0); sym(p2, V < 0); label(x, 'a', p1[0] + 13*ex + 4, p1[1] + 13*ey + 4, '#1f2328', 'center', 'italic 13px serif'); label(x, 'b', p2[0] - 13*ex, p2[1] - 13*ey + 4, '#1f2328', 'center', 'italic 13px serif');
+    const nv = [Math.cos(ph), Math.sin(ph)]; arrow(x, cxL, cy, cxL + 46*nv[0], cy + 46*nv[1], '#0b7a5a', false, 2); label(x, '法線', cxL + 60*nv[0], cy + 60*nv[1] + 4, '#0b7a5a', 'center', '12px sans-serif');
+    // 辺 a の速度
+    arrow(x, p1[0], p1[1], p1[0] + 30*(-ey), p1[1] + 30*ex, '#5b6470', false, 1.5); x.fillStyle = '#1f2328'; x.beginPath(); x.arc(cxL, cy, 3, 0, 2*Math.PI); x.fill();
+    x.strokeStyle = '#999'; x.lineWidth = 1; x.beginPath(); x.arc(cxL, cy, 18, 0, ph % (2*Math.PI)); x.stroke(); label(x, 'ωt', cxL + 24, cy - 8, '#5b6470', 'left', 'italic 12px serif');
+    label(x, '回転軸の方向から見た図(⊙ 手前向き，⊗ 奥向きの電流)', 8, H - 8, '#5b6470', 'left', '12px sans-serif');
+    // 右：磁場の方向から見た図(コイルの見かけの面積＝貫く磁束)
+    const wq = Math.min(90, W*0.14), hq = 80, cs = Math.cos(ph); x.fillStyle = `rgba(31,95,191,${0.08 + 0.3*Math.abs(cs)})`; x.fillRect(cxR - wq*Math.abs(cs), cy - hq, 2*wq*Math.abs(cs), 2*hq);
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2.5; x.strokeRect(cxR - wq*Math.abs(cs), cy - hq, 2*wq*Math.abs(cs), 2*hq); x.setLineDash([3, 3]); x.lineWidth = 1; x.strokeStyle = '#aaa'; x.strokeRect(cxR - wq, cy - hq, 2*wq, 2*hq); x.setLineDash([]);
+    line(x, cxR, cy - hq - 16, cxR, cy + hq + 16); label(x, '磁場の向きから見たコイル', cxR, 20, '#1f2328', 'center', 'bold 12px sans-serif');
+    label(x, `貫く磁束 Φ = BS cos ωt = ${(B*S*cs*1000).toFixed(1)} mWb`, cxR, cy + hq + 34, '#1f5fbf', 'center', '12px serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 40, x1 = W - 14, T = 2*Math.PI/om, tm = 2*T, ph = (H - 20)/2;
+    const pnl = (i, nm, amp, f, col) => { const yc = 10 + ph*i + ph/2 - 4, Y = v => yc - v/amp*(ph/2 - 14), X = v => x0 + v/tm*(x1 - x0);
+      arrow(x, x0, yc, x1 + 6, yc, '#555', false, 1); arrow(x, x0, yc + ph/2 - 6, x0, yc - ph/2 + 6, '#555', false, 1); label(x, nm, x0 - 6, yc - ph/2 + 18, col, 'right', 'italic bold 15px serif');
+      for (let q = 1; q <= 8; q++){ const v = q*T/4; x.setLineDash([2, 3]); x.strokeStyle = '#ddd'; line(x, X(v), yc - ph/2 + 8, X(v), yc + ph/2 - 8); x.setLineDash([]); if (i === 1) label(x, q % 4 === 0 ? `${q/4}T` : (q % 2 === 0 ? `${q/4}T` : ''), X(v), yc + ph/2 - 2, '#5b6470', 'center', 'italic 11px serif'); }
+      x.strokeStyle = col; x.lineWidth = 2.5; x.beginPath(); for (let k = 0; k <= 300; k++){ const v = tm*k/300; k ? x.lineTo(X(v), Y(f(v))) : x.moveTo(X(v), Y(f(v))); } x.stroke();
+      const tt = t % tm; x.fillStyle = col; x.beginPath(); x.arc(X(tt), Y(f(tt)), 5, 0, 2*Math.PI); x.fill(); x.setLineDash([3, 3]); x.strokeStyle = '#999'; x.lineWidth = 1; line(x, X(tt), 6, X(tt), H - 6); x.setLineDash([]); return amp; };
+    pnl(0, 'Φ', B*S, v => B*S*Math.cos(om*v), '#1f5fbf'); pnl(1, 'V', B*S*om, v => B*S*om*Math.sin(om*v), '#e8590c');
+    label(x, `最大値 BS = ${(B*S*1000).toFixed(0)} mWb`, x1, 22, '#1f5fbf', 'right', '12px serif'); label(x, `最大値 BSω = ${(B*S*om*1000).toFixed(0)} mV`, x1, 22 + ph, '#e8590c', 'right', '12px serif'); }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ om = +$('sW').value; B = +$('sB').value; S = +$('sS').value; $('vW').textContent = om.toFixed(1) + ' rad/s'; $('vB').textContent = B.toFixed(1) + ' T'; $('vS').textContent = S.toFixed(2) + ' m²';
+    $('eq').innerHTML = `<p>$\\varPhi=BS\\cos\\omega t$，$V=-\\dfrac{\\mathrm{d}\\varPhi}{\\mathrm{d}t}=BS\\omega\\sin\\omega t$</p><p>最大値 $BS\\omega=${(B*S*om*1000).toFixed(0)}$ mV，周期 $T=\\dfrac{2\\pi}{\\omega}=${(2*Math.PI/om).toFixed(2)}$ s</p>`; draw(); }
+  ['sW','sB','sS'].forEach(id => $(id).oninput = sync);
+  $('bGo').onclick = () => { run = !run; $('bGo').textContent = run ? '一時停止' : '再生'; };
+  $('bR').onclick = () => { t = 0; draw(); };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (run){ t += dt; draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'コイルを貫く磁束が最大の瞬間，誘導起電力は？', opts:['0','最大','最大値の半分'], a:'0', ex:'$V=-\\dfrac{\\mathrm{d}\\varPhi}{\\mathrm{d}t}$。$\\varPhi$ のグラフの山の頂上で傾きは 0。'}),
+    () => ({q:'コイルの回転を2倍の速さにすると，起電力の最大値は？', opts:['2倍','変わらない','4倍'], a:'2倍', ex:'最大値 $BS\\omega$ は $\\omega$ に比例。'}),
+    () => ({q:'コイルの面が磁場と平行になった瞬間，起電力は？', opts:['最大','0','わからない'], a:'最大', ex:'このとき磁束は 0 だが，変化の速さ(グラフの傾き)が最大。辺は磁場に垂直に動いている。'}),
+    () => ({q:'$B=0.50$ T，$S=0.020$ m²，$\\omega=100$ rad/s のとき，起電力の最大値は？', opts:['$1.0$ V','$0.010$ V','$100$ V'], a:'$1.0$ V', ex:'$BS\\omega=0.50\\times0.020\\times100=1.0$ V。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>
