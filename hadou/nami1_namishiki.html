@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>波の式(波動 波の要素)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>波の式 ― $y$-$x$ グラフと $y$-$t$ グラフ</h1>
+  <p>波動「波の反射と波の式」：原点の振動が $\dfrac xv$ おくれて点 P に届くことから，波の式 $y=A\sin2\pi\left(\dfrac tT-\dfrac x\lambda\right)$ を見る</p>
+</header>
+<main>
+  <section class="card">
+    <h2>波形($y$-$x$ グラフ)</h2>
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">一時停止</button><button id="bStep">$\dfrac T4$ だけ進める</button><button id="b0">$t=0$ にもどす</button></div>
+    <h2>原点 O と点 P の振動($y$-$t$ グラフ)</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="seg" id="segD"><button data-k="1" class="on">$x$ 軸の正の向きに進む</button><button data-k="-1">負の向きに進む</button></div>
+    <div class="row"><label><span>波長 $\lambda$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="0.6" max="2.4" step="0.1" value="1.2"></div>
+    <div class="row"><label><span>周期 $T$</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="1" max="4" step="0.5" value="2"></div>
+    <div class="row"><label><span>点 P の位置 $x$</span><span class="val" id="vX"></span></label><input type="range" id="sX" min="0" max="3" step="0.05" value="0.3"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・原点 O の振動が $y=A\sin\dfrac{2\pi}{T}t$ のとき，波が $x$ 軸の正の向きに速さ $v$ で進むと，O の振動は $\dfrac xv$ だけおくれて点 P(位置 $x$)に届く。</p>
+      <p>・だから P の変位は，O の式の $t$ を $t-\dfrac xv$ におきかえたもの：$y=A\sin\dfrac{2\pi}{T}\left(t-\dfrac xv\right)=A\sin2\pi\left(\dfrac tT-\dfrac x\lambda\right)$。</p>
+      <p>・負の向きに進むときは，P の振動が O より $\dfrac xv$ だけ<b>先</b>なので $t+\dfrac xv$ になる。</p>
+      <p>・$\sin$ の中身(位相)は無次元。$\dfrac tT$ も $\dfrac x\lambda$ も「何周期分・何波長分か」を表す。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let dir = 1, lam = 1.2, T = 2, xp = 0.3, t = 0, run = true, wS, wG, hS = 230, hG = 210;
+  const A = 1, XM = 3;
+  const yv = (x, tt) => A*Math.sin(2*Math.PI*(tt/T - dir*x/lam));
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function drawS(){ const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H); const x0 = 34, x1 = w - 16, yc = H/2 + 6, sy = 62, X = v => x0 + v/XM*(x1 - x0);
+    x.strokeStyle = '#555'; x.lineWidth = 1; arrow(x, x0 - 6, yc, x1 + 8, yc, '#555', false, 1); arrow(x, x0, yc + sy + 18, x0, yc - sy - 22, '#555', false, 1);
+    label(x, 'x', x1 + 4, yc + 18, '#333', 'right', 'italic 15px serif'); label(x, 'y', x0 + 8, yc - sy - 10, '#333', 'left', 'italic 15px serif'); label(x, 'O', x0 - 5, yc + 16, '#333', 'right', '14px serif');
+    label(x, 'A', x0 - 5, yc - sy + 5, '#5b6470', 'right', 'italic 13px serif'); x.setLineDash([3, 3]); x.strokeStyle = '#ccc'; line(x, x0, yc - sy, x1, yc - sy); line(x, x0, yc + sy, x1, yc + sy); x.setLineDash([]);
+    for (let k = 1; k*lam <= XM + 1e-6; k++){ x.strokeStyle = '#999'; line(x, X(k*lam), yc - 4, X(k*lam), yc + 4); x.setLineDash([2, 3]); x.strokeStyle = '#ccc'; line(x, X(k*lam), yc + 4, X(k*lam), yc + sy + 18); x.setLineDash([]); label(x, k === 1 ? 'λ' : k + 'λ', X(k*lam), yc + sy + 32, '#5b6470', 'center', 'italic 13px serif'); }
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 400; i++){ const v = XM*i/400, py = yc - sy*yv(v, t); i ? x.lineTo(X(v), py) : x.moveTo(X(v), py); } x.stroke();
+    // 進む向き
+    const ax = dir > 0 ? x1 - 120 : x1 - 40; arrow(x, ax, 18, ax + dir*80, 18, '#e8590c', false, 2.5); label(x, `v = λ/T = ${(lam/T).toFixed(2)} m/s`, x1 - 80, 38, '#e8590c', 'center', '13px serif');
+    // O と P
+    x.fillStyle = '#1f2328'; x.beginPath(); x.arc(X(0), yc - sy*yv(0, t), 6, 0, 2*Math.PI); x.fill();
+    const py = yc - sy*yv(xp, t); x.strokeStyle = '#c0392b'; x.setLineDash([3, 3]); x.lineWidth = 1; line(x, X(xp), yc, X(xp), yc + sy + 14); x.setLineDash([]);
+    if (Math.abs(py - yc) > 6) arrow(x, X(xp), yc, X(xp), py, '#c0392b', false, 2);
+    x.fillStyle = '#c0392b'; x.beginPath(); x.arc(X(xp), py, 6, 0, 2*Math.PI); x.fill(); label(x, 'P', X(xp) + 9, yc + sy + 14, '#c0392b', 'left', 'bold 14px serif');
+    label(x, `t = ${t.toFixed(2)} s`, x0 + 14, 20, '#1f2328', 'left', 'bold 13px sans-serif'); }
+  function drawG(){ const x = xG, w = wG, H = hG; x.clearRect(0, 0, w, H); const tm = 3*T, x0 = 34, x1 = w - 26, yc = H/2 - 4, sy = 66, X = v => x0 + v/tm*(x1 - x0);
+    arrow(x, x0 - 6, yc, x1 + 8, yc, '#555', false, 1); arrow(x, x0, yc + sy + 10, x0, yc - sy - 16, '#555', false, 1);
+    label(x, 't', x1 + 4, yc + 18, '#333', 'right', 'italic 15px serif'); label(x, 'y', x0 + 8, yc - sy - 6, '#333', 'left', 'italic 15px serif');
+    for (let k = 1; k <= 3; k++){ x.strokeStyle = '#999'; line(x, X(k*T), yc - 4, X(k*T), yc + 4); x.setLineDash([2, 3]); x.strokeStyle = '#ccc'; line(x, X(k*T), yc + 4, X(k*T), yc + sy + 6); x.setLineDash([]); label(x, k === 1 ? 'T' : k + 'T', X(k*T), yc + sy + 20, '#5b6470', 'center', 'italic 13px serif'); }
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; x.setLineDash([6, 4]); x.beginPath(); for (let i = 0; i <= 400; i++){ const v = tm*i/400, py = yc - sy*yv(0, v); i ? x.lineTo(X(v), py) : x.moveTo(X(v), py); } x.stroke(); x.setLineDash([]);
+    x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 400; i++){ const v = tm*i/400, py = yc - sy*yv(xp, v); i ? x.lineTo(X(v), py) : x.moveTo(X(v), py); } x.stroke();
+    // おくれ(進み)の矢印：O の最初の山 T/4 と，P の山
+    const d = xp/(lam/T), tp0 = T/4, tpP = ((tp0 + dir*d) % T + T) % T, ya = yc - sy - 8;
+    if (d > 0.02*T){ const a1 = tp0, a2 = dir > 0 ? (tpP >= tp0 ? tpP : tpP + T) : (tpP <= tp0 ? tpP : tpP - T);
+      if (a2 >= 0 && a2 <= tm){ arrow(x, X(a1), ya, X(a2), ya, '#e8590c', false, 1.8); label(x, dir > 0 ? 'おくれ' : '進み', (X(a1) + X(a2))/2, ya - 6, '#e8590c', 'center', '11px sans-serif'); } }
+    const tc = t % tm; x.strokeStyle = '#0b7a5a'; x.lineWidth = 1.5; line(x, X(tc), yc - sy - 2, X(tc), yc + sy + 2);
+    x.fillStyle = '#1f2328'; x.beginPath(); x.arc(X(tc), yc - sy*yv(0, t), 5, 0, 2*Math.PI); x.fill(); x.fillStyle = '#c0392b'; x.beginPath(); x.arc(X(tc), yc - sy*yv(xp, t), 5, 0, 2*Math.PI); x.fill();
+    label(x, '黒の点線：原点 O　赤：点 P', x1, 12, '#5b6470', 'right', '12px sans-serif'); }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ lam = +$('sL').value; T = +$('sT').value; xp = +$('sX').value;
+    $('vL').textContent = lam.toFixed(1) + ' m'; $('vT').textContent = T.toFixed(1) + ' s'; $('vX').textContent = xp.toFixed(2) + ' m';
+    const v = lam/T, d = xp/v, s = dir > 0 ? '-' : '+', ph = xp/lam;
+    $('eq').innerHTML = `<p>$y=A\\sin2\\pi\\left(\\dfrac tT${s}\\dfrac x\\lambda\\right)$</p><p>速さ $v=\\dfrac\\lambda T=${v.toFixed(2)}$ m/s，P は O より $\\dfrac xv=${d.toFixed(2)}$ s ${dir > 0 ? 'おくれて' : '先に'}振動する</p><p>$\\dfrac x\\lambda=${ph.toFixed(2)}$ 波長分 → 位相の差 $2\\pi\\dfrac x\\lambda$${Math.abs(ph - Math.round(ph)) < 1e-6 ? '：<b>同位相</b>' : Math.abs(ph - Math.round(ph) - 0.5) < 1e-6 || Math.abs(ph - Math.round(ph) + 0.5) < 1e-6 ? '：<b>逆位相</b>' : ''}</p>`;
+    draw(); }
+  ['sL','sT','sX'].forEach(id => $(id).oninput = sync);
+  segs('segD', k => { dir = +k; sync(); });
+  $('bGo').onclick = () => { run = !run; $('bGo').textContent = run ? '一時停止' : '再生'; };
+  $('bStep').onclick = () => { run = false; $('bGo').textContent = '再生'; t += T/4; draw(); };
+  $('b0').onclick = () => { t = 0; draw(); };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (run){ t += dt*0.5; draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'$y=A\\sin2\\pi\\left(\\dfrac tT-\\dfrac x\\lambda\\right)$ の波で，$x=\\dfrac\\lambda2$ の点の振動は原点と比べて？', opts:['逆位相','同位相','$\\dfrac T4$ 進んでいる'], a:'逆位相', ex:'位相の差は $2\\pi\\cdot\\dfrac12=\\pi$。'}),
+    () => ({q:'$x$ 軸の<b>負</b>の向きに進む波の式は？(原点の振動 $y=A\\sin\\dfrac{2\\pi}Tt$)', opts:['$A\\sin2\\pi\\left(\\dfrac tT+\\dfrac x\\lambda\\right)$','$A\\sin2\\pi\\left(\\dfrac tT-\\dfrac x\\lambda\\right)$','$-A\\sin2\\pi\\left(\\dfrac tT-\\dfrac x\\lambda\\right)$'], a:'$A\\sin2\\pi\\left(\\dfrac tT+\\dfrac x\\lambda\\right)$', ex:'点 P の振動が原点より $\\dfrac xv$ だけ先なので $t+\\dfrac xv$。'}),
+    () => ({q:'波の式の $t-\\dfrac xv$ の $\\dfrac xv$ は何を表す？', opts:['原点の振動が位置 $x$ に届くまでの時間','1回振動する時間','波が1波長進む距離'], a:'原点の振動が位置 $x$ に届くまでの時間', ex:'だから位置 $x$ の点は原点より $\\dfrac xv$ おくれて同じ振動をする。'}),
+    () => ({q:'$\\lambda=2.0$ m，$T=0.50$ s の波の速さは？', opts:['$4.0$ m/s','$1.0$ m/s','$0.25$ m/s'], a:'$4.0$ m/s', ex:'$v=\\dfrac\\lambda T=4.0$ m/s。'}),
+    () => ({q:'$\\sin$ の中身 $2\\pi\\left(\\dfrac tT-\\dfrac x\\lambda\\right)$ の単位は？', opts:['無次元(rad)','m','s'], a:'無次元(rad)', ex:'$\\dfrac tT$ も $\\dfrac x\\lambda$ も同じ単位どうしの比。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

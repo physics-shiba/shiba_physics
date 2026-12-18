@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全反射と光ファイバー(波動 光)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>全反射と光ファイバー</h1>
+  <p>波動「全反射」：屈折率の大きい物質から小さい物質へ進む光は，入射角が臨界角をこえるとすべて反射する。光ファイバーのしくみ</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="z" class="on">全反射</button><button data-k="f">光ファイバー</button></div>
+    <canvas id="cS"></canvas>
+    <h2 id="hG"></h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div id="pz">
+      <div class="seg" id="segN"><button data-k="1.33">水 $n=1.33$</button><button data-k="1.5" class="on">ガラス $n=1.50$</button><button data-k="2.42">ダイヤモンド $n=2.42$</button></div>
+      <div class="row"><label><span>入射角 $i$</span><span class="val" id="vI"></span></label><input type="range" id="sI" min="0" max="89" step="0.5" value="30"></div>
+    </div>
+    <div id="pf" style="display:none">
+      <div class="row"><label><span>端面への入射角 $\alpha$(空気中)</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="0" max="80" step="1" value="20"></div>
+      <div class="row"><label><span>クラッド(外側)の屈折率 $n_2$</span><span class="val" id="vN2"></span></label><input type="range" id="sN2" min="1" max="1.49" step="0.01" value="1.40"></div>
+      <p class="hint">コア(中心)の屈折率は $n_1=1.50$。</p>
+    </div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = 'z', n1 = 1.5, ia = 30, al = 20, n2 = 1.40, ph = 0, wS, wG, hS = 320, hG = 200;
+  const NC = 1.5, rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
+  function fres(na, nb, i){ const s = na*Math.sin(i)/nb; if (s >= 1) return 1; const t = Math.asin(s), ci = Math.cos(i), ct = Math.cos(t);
+    const rs = ((na*ci - nb*ct)/(na*ci + nb*ct))**2, rp = ((na*ct - nb*ci)/(na*ct + nb*ci))**2; return (rs + rp)/2; }
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function ray(x, x1, y1, x2, y2, a, w){ x.strokeStyle = `rgba(230,60,40,${Math.max(0.08, a)})`; x.lineWidth = 1 + 5*a; line(x, x1, y1, x2, y2);
+    const mx = (x1 + x2)/2, my = (y1 + y2)/2, L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1)/L, uy = (y2 - y1)/L; x.fillStyle = x.strokeStyle; x.beginPath(); x.moveTo(mx + ux*8, my + uy*8); x.lineTo(mx - ux*4 - uy*6, my - uy*4 + ux*6); x.lineTo(mx - ux*4 + uy*6, my - uy*4 - ux*6); x.fill(); }
+  function drawZ(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const cx = W/2, cy = H/2, L = Math.min(W/2, H/2) - 14, i = rad(ia), Rf = fres(n1, 1, i), s = n1*Math.sin(i);
+    x.fillStyle = n1 > 2 ? '#e3e9f7' : n1 > 1.4 ? '#dff0f2' : '#d6eaf8'; x.fillRect(0, 0, W, cy); x.fillStyle = '#fafafa'; x.fillRect(0, cy, W, H - cy);
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; line(x, 0, cy, W, cy);
+    label(x, `${n1 === 1.5 ? 'ガラス' : n1 === 1.33 ? '水' : 'ダイヤモンド'}  n₁ = ${n1.toFixed(2)}`, 10, 20, '#1f2328', 'left', '13px sans-serif'); label(x, '空気  n₂ = 1.00', 10, H - 10, '#1f2328', 'left', '13px sans-serif');
+    x.setLineDash([4, 4]); x.strokeStyle = '#888'; x.lineWidth = 1; line(x, cx, 10, cx, H - 10); x.setLineDash([]);
+    ray(x, cx - L*Math.sin(i), cy - L*Math.cos(i), cx, cy, 1);
+    ray(x, cx, cy, cx + L*Math.sin(i), cy - L*Math.cos(i), Rf);
+    if (s < 1){ const t = Math.asin(s); ray(x, cx, cy, cx + L*Math.sin(t), cy + L*Math.cos(t), 1 - Rf);
+      x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.2; x.beginPath(); x.arc(cx, cy, 46, Math.PI/2 - t, Math.PI/2); x.stroke(); label(x, `r = ${deg(t).toFixed(1)}°`, cx + 8, cy + 64, '#1f5fbf', 'left', '13px serif'); }
+    else label(x, '全反射：空気中へ出ていく光がない', cx + 12, cy + 40, '#c0392b', 'left', 'bold 14px sans-serif');
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.2; x.beginPath(); x.arc(cx, cy, 40, -Math.PI/2 - i, -Math.PI/2); x.stroke(); label(x, `i = ${ia.toFixed(1)}°`, cx - 10, cy - 50, '#1f5fbf', 'right', '13px serif');
+    const ic = Math.asin(1/n1); x.setLineDash([2, 4]); x.strokeStyle = '#0b7a5a'; line(x, cx, cy, cx - L*Math.sin(ic), cy - L*Math.cos(ic)); x.setLineDash([]);
+    label(x, `臨界角 ${deg(ic).toFixed(1)}°`, cx - L*Math.sin(ic) - 4, cy - L*Math.cos(ic) + 14, '#0b7a5a', 'right', '12px serif');
+    label(x, `反射光の強さ ${(Rf*100).toFixed(0)} %`, W - 10, 20, '#c0392b', 'right', 'bold 13px sans-serif'); }
+  function drawF(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const x0 = 90, x1 = W - 10, cy = H/2, hc = 24, hk = 18, a = rad(al), b = Math.asin(Math.sin(a)/NC), inc = Math.PI/2 - b, tot = NC*Math.sin(inc) >= n2;
+    x.fillStyle = '#eef3f8'; x.fillRect(x0, cy - hc - hk, x1 - x0, 2*(hc + hk)); x.fillStyle = '#d6eaf8'; x.fillRect(x0, cy - hc, x1 - x0, 2*hc);
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1; x.strokeRect(x0, cy - hc - hk, x1 - x0, 2*(hc + hk)); line(x, x0, cy - hc, x1, cy - hc); line(x, x0, cy + hc, x1, cy + hc);
+    label(x, `コア n₁ = ${NC.toFixed(2)}`, x1 - 6, cy + 5, '#1f5fbf', 'right', '12px sans-serif'); label(x, `クラッド n₂ = ${n2.toFixed(2)}`, x1 - 6, cy - hc - hk/2 + 4, '#5b6470', 'right', '12px sans-serif');
+    x.setLineDash([4, 4]); x.strokeStyle = '#888'; line(x, x0 - 70, cy, x0 + 30, cy); x.setLineDash([]);
+    const Lin = 70; ray(x, x0 - Lin*Math.cos(a), cy + Lin*Math.sin(a), x0, cy, 1);
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.2; x.beginPath(); x.arc(x0, cy, 34, Math.PI, Math.PI - a, true); x.stroke(); label(x, 'α', x0 - 44, cy + 16, '#1f5fbf', 'center', 'italic 14px serif');
+    let px = x0, py = cy, dirY = -1, I = 1, n = 0;
+    while (px < x1 && n < 200 && I > 0.004){ const dy = dirY < 0 ? (py - (cy - hc)) : ((cy + hc) - py), dx = Math.abs(b) < 1e-4 ? x1 - px : dy/Math.tan(b);
+      let nx = px + dx, ny = py + dirY*dy; if (nx > x1){ ny = py + dirY*(x1 - px)*Math.tan(b); nx = x1; ray(x, px, py, nx, ny, I); break; }
+      ray(x, px, py, nx, ny, I);
+      if (!tot){ const Rf = fres(NC, n2, inc), t = Math.asin(NC*Math.sin(inc)/n2); const lx = nx + 30*Math.sin(t), ly = ny + dirY*30*Math.cos(t); ray(x, nx, ny, Math.min(x1, lx), ly, I*(1 - Rf)); I *= Rf; }
+      px = nx; py = ny; dirY = -dirY; n++; }
+    label(x, tot ? 'コアとクラッドの境界で全反射をくり返して進む' : '境界で一部が外へもれて，光が弱くなる', 10, 20, tot ? '#0b7a5a' : '#c0392b', 'left', 'bold 14px sans-serif');
+    label(x, `境界への入射角 ${deg(inc).toFixed(1)}°(臨界角 ${deg(Math.asin(Math.min(1, n2/NC))).toFixed(1)}°)`, 10, H - 10, '#1f2328', 'left', '12px serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const x0 = 44, x1 = W - 14, y0 = H - 28, y1 = 16;
+    arrow(x, x0, y0, x1 + 6, y0, '#555', false, 1); arrow(x, x0, y0, x0, y1 - 6, '#555', false, 1);
+    if (kind === 'z'){ const X = v => x0 + v/90*(x1 - x0), Y = v => y0 - v*(y0 - y1);
+      [0, 30, 60, 90].forEach(v => label(x, v + '°', X(v), y0 + 15, '#5b6470', 'center', '11px sans-serif')); ['0', '50', '100'].forEach((t, k) => label(x, t + ' %', x0 - 4, Y(k/2) + 4, '#5b6470', 'right', '11px sans-serif'));
+      label(x, 'i', x1, y0 - 6, '#333', 'right', 'italic 14px serif');
+      x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath(); for (let k = 0; k <= 900; k++){ const v = 90*k/900, R = fres(n1, 1, rad(v)); k ? x.lineTo(X(v), Y(R)) : x.moveTo(X(v), Y(R)); } x.stroke();
+      const ic = deg(Math.asin(1/n1)); x.setLineDash([3, 3]); x.strokeStyle = '#0b7a5a'; x.lineWidth = 1; line(x, X(ic), y0, X(ic), y1); x.setLineDash([]); label(x, '臨界角', X(ic) + 4, y1 + 26, '#0b7a5a', 'left', '12px sans-serif');
+      x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(ia), Y(fres(n1, 1, rad(ia))), 6, 0, 2*Math.PI); x.fill(); }
+    else { const X = v => x0 + v/90*(x1 - x0), Y = v => y0 - v/90*(y0 - y1), ic = deg(Math.asin(Math.min(1, n2/NC)));
+      [0, 30, 60, 90].forEach(v => { label(x, v + '°', X(v), y0 + 15, '#5b6470', 'center', '11px sans-serif'); label(x, v + '°', x0 - 4, Y(v) + 4, '#5b6470', 'right', '11px sans-serif'); });
+      label(x, 'α', x1, y0 - 6, '#333', 'right', 'italic 14px serif'); label(x, '境界への入射角', x0 + 6, y1 + 4, '#333', 'left', '12px sans-serif');
+      x.fillStyle = 'rgba(11,122,90,0.12)'; x.fillRect(x0, y1, x1 - x0, Y(ic) - y1); label(x, '全反射する', x1 - 6, y1 + 16, '#0b7a5a', 'right', 'bold 12px sans-serif');
+      x.setLineDash([3, 3]); x.strokeStyle = '#0b7a5a'; x.lineWidth = 1; line(x, x0, Y(ic), x1, Y(ic)); x.setLineDash([]); label(x, '臨界角', x1 - 6, Y(ic) + 14, '#0b7a5a', 'right', '12px sans-serif');
+      x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; x.beginPath(); for (let k = 0; k <= 90; k++){ const v = 90 - deg(Math.asin(Math.sin(rad(k))/NC)); k ? x.lineTo(X(k), Y(v)) : x.moveTo(X(k), Y(v)); } x.stroke();
+      const v = 90 - deg(Math.asin(Math.sin(rad(al))/NC)); x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(al), Y(v), 6, 0, 2*Math.PI); x.fill(); } }
+  function draw(){ if (!wS) return; kind === 'z' ? drawZ() : drawF(); drawG(); }
+  function sync(){ ia = +$('sI').value; al = +$('sA').value; n2 = +$('sN2').value;
+    $('vI').textContent = ia.toFixed(1) + '°'; $('vA').textContent = al + '°'; $('vN2').textContent = n2.toFixed(2);
+    $('pz').style.display = kind === 'z' ? '' : 'none'; $('pf').style.display = kind === 'f' ? '' : 'none';
+    $('hG').innerHTML = kind === 'z' ? '反射光の強さ(反射率)と入射角 $i$' : '境界への入射角と端面への入射角 $\\alpha$';
+    if (kind === 'z'){ const s = n1*Math.sin(rad(ia)), ic = deg(Math.asin(1/n1));
+      $('eq').innerHTML = `<p>屈折の法則：$n_1\\sin i=n_2\\sin r$ → $\\sin r=${s.toFixed(3)}$${s >= 1 ? '(1 をこえる → 屈折光なし)' : ''}</p><p>臨界角 $\\sin i_{\\mathrm c}=\\dfrac{n_2}{n_1}=\\dfrac{1}{${n1.toFixed(2)}}$ → $i_{\\mathrm c}=${ic.toFixed(1)}^\\circ$</p>`;
+      $('why').innerHTML = '<p>・屈折率の大きい物質から小さい物質へ光が進むとき，屈折角は入射角より大きい。入射角を大きくすると，屈折角が先に $90^\\circ$ になる。そのときの入射角が<b>臨界角</b>。</p><p>・臨界角をこえると屈折光がなくなり，光はすべて反射する(<b>全反射</b>)。臨界角に近づくと屈折光が弱くなり，反射光が強くなる。</p><p>・ダイヤモンドは屈折率が大きく臨界角が小さい($24^\\circ$)ので，中で全反射をくり返してよく輝く。</p>'; }
+    else { const b = deg(Math.asin(Math.sin(rad(al))/NC)), inc = 90 - b, ic = deg(Math.asin(n2/NC)), NA = Math.sqrt(NC*NC - n2*n2);
+      $('eq').innerHTML = `<p>端面：$\\sin\\alpha=n_1\\sin\\beta$ → $\\beta=${b.toFixed(1)}^\\circ$，境界への入射角 $90^\\circ-\\beta=${inc.toFixed(1)}^\\circ$</p><p>全反射の条件 $n_1\\sin(90^\\circ-\\beta)\\geqq n_2$ → $\\sin\\alpha\\leqq\\sqrt{n_1^2-n_2^2}=${NA > 1 ? '1 以上(どの角でも全反射)' : NA.toFixed(3) + '$，$\\alpha\\leqq' + deg(Math.asin(NA)).toFixed(1) + '^\\circ'}$</p>`;
+      $('why').innerHTML = '<p>・光ファイバーは，屈折率の大きいコアを屈折率の小さいクラッドで包んだ細いガラスの線。光はコアとクラッドの境界で全反射をくり返して進むので，曲がっていても遠くまで弱まらずに届く。</p><p>・端面に斜めに入れすぎると，境界への入射角が臨界角より小さくなり，光がクラッドへもれる。</p><p>・インターネットの通信や，胃カメラ(内視鏡)に使われている。</p>'; }
+    draw(); }
+  ['sI','sA','sN2'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; sync(); });
+  segs('segN', k => { n1 = +k; sync(); });
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'全反射が起こるのは，光がどちらへ進むとき？', opts:['屈折率の大きい物質 → 小さい物質','屈折率の小さい物質 → 大きい物質','どちらでも起こる'], a:'屈折率の大きい物質 → 小さい物質', ex:'このとき屈折角が入射角より大きくなり，先に $90^\\circ$ に達する。'}),
+    () => ({q:'屈折率 $\\sqrt2$ のガラスから空気へ進む光の臨界角は？', opts:['$45^\\circ$','$30^\\circ$','$60^\\circ$'], a:'$45^\\circ$', ex:'$\\sin i_{\\mathrm c}=\\dfrac1{\\sqrt2}$。'}),
+    () => ({q:'臨界角を表す式は？(屈折率 $n_1$ の物質から $n_2$ の物質へ，$n_1&gt;n_2$)', opts:['$\\sin i_{\\mathrm c}=\\dfrac{n_2}{n_1}$','$\\sin i_{\\mathrm c}=\\dfrac{n_1}{n_2}$','$\\tan i_{\\mathrm c}=\\dfrac{n_2}{n_1}$'], a:'$\\sin i_{\\mathrm c}=\\dfrac{n_2}{n_1}$', ex:'$n_1\\sin i_{\\mathrm c}=n_2\\sin90^\\circ$。'}),
+    () => ({q:'屈折率が大きい物質ほど，空気との境界での臨界角は？', opts:['小さい','大きい','変わらない'], a:'小さい', ex:'$\\sin i_{\\mathrm c}=\\dfrac1n$。ダイヤモンドは約 $24^\\circ$。'}),
+    () => ({q:'光ファイバーで，コアとクラッドの屈折率の関係は？', opts:['コアのほうが大きい','クラッドのほうが大きい','同じ'], a:'コアのほうが大きい', ex:'コアからクラッドへ向かう光が全反射するため。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

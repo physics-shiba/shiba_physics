@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電池の内部抵抗と非直線抵抗(電磁気 直流回路)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>電池の内部抵抗と非直線抵抗</h1>
+  <p>電磁気「電池の内部抵抗」「非直線抵抗」：端子電圧 $V=E-rI$ と，電球の特性曲線を使って電流を求める方法</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="r" class="on">電池の内部抵抗</button><button data-k="n">非直線抵抗(電球)</button></div>
+    <canvas id="cS"></canvas>
+    <canvas id="cG" style="margin-top:8px"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>電池の起電力 $E$</span><span class="val" id="vE"></span></label><input type="range" id="sE" min="1" max="10" step="0.5" value="6"></div>
+    <div id="pr">
+      <div class="row"><label><span>内部抵抗 $r$</span><span class="val" id="vr"></span></label><input type="range" id="sr" min="0.5" max="5" step="0.5" value="2"></div>
+      <div class="row"><label><span>外部抵抗 $R$</span><span class="val" id="vR"></span></label><input type="range" id="sR" min="0" max="20" step="0.5" value="4"></div>
+    </div>
+    <div id="pn" style="display:none">
+      <div class="row"><label><span>電球と直列の抵抗 $R$</span><span class="val" id="vR0"></span></label><input type="range" id="sR0" min="2" max="30" step="1" value="10"></div>
+    </div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = 'r', E = 6, r = 2, R = 4, R0 = 10, ph = 0, wS, wG, hS = 260, hG = 230;
+  const bulbI = V => 0.5*(1 - Math.exp(-V/2.5));        // 電球の特性曲線 I〔A〕-V〔V〕
+  function op(){ if (kind === 'r'){ const I = E/(R + r); return {I, V:E - r*I}; }
+    let lo = 0, hi = E; for (let k = 0; k < 60; k++){ const m = (lo + hi)/2; if (bulbI(m) > (E - m)/R0) hi = m; else lo = m; } const V = (lo + hi)/2; return {I:bulbI(V), V}; }
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function battery(x, cx, cy){ x.fillStyle = '#fff'; x.fillRect(cx - 18, cy - 6, 36, 12); x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, cx - 16, cy - 4, cx + 16, cy - 4); x.lineWidth = 5; line(x, cx - 8, cy + 4, cx + 8, cy + 4); x.lineWidth = 2; label(x, '+', cx + 20, cy - 6, '#c0392b', 'left', 'bold 13px sans-serif'); }
+  function resV(x, cx, cy, h, col){ x.fillStyle = col || '#fff'; x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.fillRect(cx - 9, cy - h/2, 18, h); x.strokeRect(cx - 9, cy - h/2, 18, h); }
+  function bulb(x, cx, cy, P){ const gl = Math.min(1, P/2); if (gl > 0.02){ const gr = x.createRadialGradient(cx, cy, 2, cx, cy, 40); gr.addColorStop(0, `rgba(255,210,60,${gl})`); gr.addColorStop(1, 'rgba(255,210,60,0)'); x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, 40, 0, 2*Math.PI); x.fill(); }
+    x.fillStyle = '#fff'; x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 15, 0, 2*Math.PI); x.fill(); x.stroke(); const d = 15/Math.SQRT2; line(x, cx - d, cy - d, cx + d, cy + d); line(x, cx - d, cy + d, cx + d, cy - d); }
+  function drawS(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const L = 110, Rr = Math.min(W - 70, 430), T = 40, B = H - 40, o = op();
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.strokeRect(L, T, Rr - L, B - T);
+    // 電流の点
+    const per = 2*((Rr - L) + (B - T)); x.fillStyle = '#e8590c';
+    for (let k = 0; k < 18; k++){ let s = ((k/18)*per + ph) % per; let px, py;
+      if (s < B - T){ px = L; py = B - s; } else if ((s -= B - T) < Rr - L){ px = L + s; py = T; } else if ((s -= Rr - L) < B - T){ px = Rr; py = T + s; } else { s -= B - T; px = Rr - s; py = B; }
+      x.beginPath(); x.arc(px, py, 3, 0, 2*Math.PI); x.fill(); }
+    const my = (T + B)/2;
+    if (kind === 'r'){ x.setLineDash([5, 4]); x.strokeStyle = '#5b6470'; x.lineWidth = 1.2; x.strokeRect(L - 34, my - 70, 68, 140); x.setLineDash([]); label(x, '電池', L - 38, my - 74, '#5b6470', 'left', '12px sans-serif');
+      battery(x, L, my - 30); label(x, 'E', L + 22, my - 26, '#1f2328', 'left', 'italic 15px serif');
+      resV(x, L, my + 30, 34); label(x, 'r', L + 14, my + 35, '#1f2328', 'left', 'italic 15px serif');
+      resV(x, Rr, my, 60); label(x, 'R', Rr + 14, my + 5, '#1f2328', 'left', 'italic 15px serif');
+      // 電圧計(端子電圧)
+      x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; line(x, L, my - 70, 40, my - 70); line(x, 40, my - 70, 40, my - 16); line(x, L, my + 70, 40, my + 70); line(x, 40, my + 70, 40, my + 16);
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(40, my, 16, 0, 2*Math.PI); x.fill(); x.stroke(); label(x, 'V', 40, my + 5, '#1f2328', 'center', 'bold 14px serif');
+      label(x, `端子電圧 ${o.V.toFixed(2)} V`, 6, B + 26, '#1f5fbf', 'left', 'bold 13px sans-serif');
+      label(x, `電流 I = ${o.I.toFixed(2)} A`, (L + Rr)/2, T - 12, '#e8590c', 'center', 'bold 13px sans-serif');
+      if (Rr + 60 < W) label(x, `${(R*o.I).toFixed(2)} V`, Rr + 14, my + 26, '#5b6470', 'left', '12px serif'); }
+    else { battery(x, L, my); label(x, 'E', L + 22, my + 4, '#1f2328', 'left', 'italic 15px serif');
+      x.fillStyle = '#fff'; x.fillRect((L + Rr)/2 - 30, T - 9, 60, 18); x.strokeRect((L + Rr)/2 - 30, T - 9, 60, 18); label(x, 'R', (L + Rr)/2, T - 14, '#1f2328', 'center', 'italic 15px serif');
+      bulb(x, Rr, my, o.V*o.I); label(x, '電球', Rr + 20, my + 5, '#1f2328', 'left', '13px sans-serif');
+      label(x, `電流 I = ${o.I.toFixed(3)} A`, (L + Rr)/2, B + 26, '#e8590c', 'center', 'bold 13px sans-serif');
+      label(x, `電球の電圧 ${o.V.toFixed(2)} V，消費電力 ${(o.V*o.I).toFixed(2)} W`, (L + Rr)/2, my + 5, '#1f5fbf', 'center', '13px sans-serif'); } }
+  function axes(x, x0, y0, x1, y1, lx, ly){ arrow(x, x0, y0, x1 + 6, y0, '#555', false, 1); arrow(x, x0, y0, x0, y1 - 6, '#555', false, 1); label(x, lx, x1 + 4, y0 + 16, '#333', 'right', 'italic 14px serif'); label(x, ly, x0 + 6, y1 + 2, '#333', 'left', 'italic 14px serif'); label(x, 'O', x0 - 4, y0 + 14, '#333', 'right', '13px serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const o = op();
+    if (kind === 'r'){ const hw = W/2; // 左：V-I グラフ
+      { const x0 = 40, y0 = H - 30, x1 = hw - 20, y1 = 26, Im = Math.max(2, E/r*1.2), X = v => x0 + v/Im*(x1 - x0), Y = v => y0 - v/10*(y0 - y1);
+        axes(x, x0, y0, x1, y1, 'I', 'V'); label(x, '端子電圧と電流', (x0 + x1)/2, 14, '#1f2328', 'center', 'bold 12px sans-serif');
+        x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; line(x, X(0), Y(E), X(Math.min(Im, E/r)), Y(E - r*Math.min(Im, E/r)));
+        label(x, 'E', x0 - 4, Y(E) + 4, '#1f5fbf', 'right', 'italic 13px serif'); if (E/r <= Im) label(x, 'E/r', X(E/r), y0 + 15, '#1f5fbf', 'center', 'italic 12px serif');
+        x.setLineDash([3, 3]); x.strokeStyle = '#999'; x.lineWidth = 1; line(x, X(o.I), Y(o.V), X(o.I), y0); line(x, X(o.I), Y(o.V), x0, Y(o.V)); x.setLineDash([]);
+        x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(o.I), Y(o.V), 6, 0, 2*Math.PI); x.fill(); label(x, '傾き −r', X(Math.min(Im, E/r)*0.55) + 8, Y(E - r*Math.min(Im, E/r)*0.55) - 8, '#1f5fbf', 'left', '12px serif'); }
+      // 右：P-R グラフ
+      { const x0 = hw + 30, y0 = H - 30, x1 = W - 20, y1 = 26, Rm = 20, Pm = E*E/(4*r)*1.15, X = v => x0 + v/Rm*(x1 - x0), Y = v => y0 - v/Pm*(y0 - y1);
+        axes(x, x0, y0, x1, y1, 'R', 'P'); label(x, '外部抵抗の消費電力', (x0 + x1)/2, 14, '#1f2328', 'center', 'bold 12px sans-serif');
+        x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 200; i++){ const v = Rm*i/200, p = E*E*v/((v + r)**2); i ? x.lineTo(X(v), Y(p)) : x.moveTo(X(v), Y(p)); } x.stroke();
+        x.setLineDash([3, 3]); x.strokeStyle = '#999'; x.lineWidth = 1; line(x, X(r), Y(E*E/(4*r)), X(r), y0); x.setLineDash([]); label(x, 'R = r', X(r), y0 + 15, '#c0392b', 'center', 'italic 12px serif');
+        const p = E*E*R/((R + r)**2); x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(R), Y(p), 6, 0, 2*Math.PI); x.fill(); label(x, `${p.toFixed(2)} W`, X(R) + 8, Y(p) - 6, '#e8590c', 'left', '12px serif'); } }
+    else { const x0 = 46, y0 = H - 30, x1 = W - 20, y1 = 22, Vm = 10, Imx = 0.6, X = v => x0 + v/Vm*(x1 - x0), Y = v => y0 - v/Imx*(y0 - y1);
+      axes(x, x0, y0, x1, y1, 'V', 'I'); for (let v = 2; v <= 10; v += 2) label(x, v + ' V', X(v), y0 + 15, '#5b6470', 'center', '11px serif'); [0.2, 0.4].forEach(v => label(x, v.toFixed(1) + ' A', x0 - 4, Y(v) + 4, '#5b6470', 'right', '11px serif'));
+      x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 200; i++){ const v = Vm*i/200; i ? x.lineTo(X(v), Y(bulbI(v))) : x.moveTo(X(v), Y(bulbI(v))); } x.stroke(); label(x, '電球の特性曲線', X(8.5), Y(bulbI(8.5)) - 10, '#c0392b', 'center', '12px sans-serif');
+      x.strokeStyle = '#1f5fbf'; x.lineWidth = 2; const i0 = Math.min(Imx, E/R0), v0 = E - R0*i0; line(x, X(v0), Y(i0), X(E), Y(0)); label(x, 'V + RI = E', X(E) + 6, y0 - 10, '#1f5fbf', 'left', 'italic 12px serif');
+      x.setLineDash([3, 3]); x.strokeStyle = '#999'; x.lineWidth = 1; line(x, X(o.V), Y(o.I), X(o.V), y0); line(x, X(o.V), Y(o.I), x0, Y(o.I)); x.setLineDash([]);
+      x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(o.V), Y(o.I), 6, 0, 2*Math.PI); x.fill(); label(x, '交点が実際の電流・電圧', X(o.V) + 10, Y(o.I) - 12, '#e8590c', 'left', 'bold 12px sans-serif'); } }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ E = +$('sE').value; r = +$('sr').value; R = +$('sR').value; R0 = +$('sR0').value;
+    $('vE').textContent = E.toFixed(1) + ' V'; $('vr').textContent = r.toFixed(1) + ' Ω'; $('vR').textContent = R.toFixed(1) + ' Ω'; $('vR0').textContent = R0 + ' Ω';
+    $('pr').style.display = kind === 'r' ? '' : 'none'; $('pn').style.display = kind === 'n' ? '' : 'none'; const o = op();
+    if (kind === 'r'){ $('eq').innerHTML = `<p>キルヒホッフ：$E=RI+rI$ → $I=\\dfrac{E}{R+r}=${o.I.toFixed(2)}$ A</p><p>端子電圧 $V=E-rI=${o.V.toFixed(2)}$ V</p><p>$R$ の消費電力 $P=RI^2=${(R*o.I*o.I).toFixed(2)}$ W(最大は $R=r$ のとき $\\dfrac{E^2}{4r}=${(E*E/4/r).toFixed(2)}$ W)</p>`;
+      $('why').innerHTML = '<p>・電池の中にも抵抗($r$)があり，電流が流れると電池の中で $rI$ だけ電位が下がる。だから電池の両端の電圧(端子電圧)は $E-rI$ で，電流が大きいほど小さくなる。</p><p>・$V$-$I$ グラフは傾き $-r$ の直線。$V$ 切片が起電力 $E$，$I$ 切片 $\\dfrac Er$ はショートしたときの電流。</p><p>・$R$ を大きくすると電流が減り，小さくすると電圧が減る。外部の消費電力は $R=r$ のとき最大。</p>'; }
+    else { $('eq').innerHTML = `<p>キルヒホッフ：$E=RI+V$($V$ は電球の電圧)</p><p>電球は $I$ と $V$ が比例しないので，<b>特性曲線と直線 $V+RI=E$ の交点</b>を読む</p><p>$I=${o.I.toFixed(3)}$ A，$V=${o.V.toFixed(2)}$ V(電球の抵抗 $\\dfrac VI=${(o.V/o.I).toFixed(1)}$ Ω)</p>`;
+      $('why').innerHTML = '<p>・電球のフィラメントは，電流が大きくなると温度が上がり，抵抗が大きくなる。だから $I$-$V$ グラフは直線にならない(非直線抵抗)。</p><p>・式が1本(キルヒホッフ)では未知数 $I$，$V$ の2つが決まらない。もう1本の関係が特性曲線なので，<b>グラフの交点</b>で求める。</p><p>・$R$ を変えると直線の傾き，$E$ を変えると直線の位置が変わる。</p>'; }
+    draw(); }
+  ['sE','sr','sR','sR0'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; sync(); });
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; ph += dt*op().I*(kind === 'r' ? 40 : 300); draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'起電力 $6.0$ V，内部抵抗 $1.0$ Ω の電池に $5.0$ Ω の抵抗をつなぐ。端子電圧は？', opts:['$5.0$ V','$6.0$ V','$1.0$ V'], a:'$5.0$ V', ex:'$I=\\dfrac{6.0}{6.0}=1.0$ A，$V=6.0-1.0\\times1.0=5.0$ V。'}),
+    () => ({q:'電池の $V$-$I$ グラフの傾きは何を表す？', opts:['$-r$(内部抵抗)','起電力','外部抵抗'], a:'$-r$(内部抵抗)', ex:'$V=E-rI$ なので傾き $-r$，切片 $E$。'}),
+    () => ({q:'外部抵抗 $R$ の消費電力が最大になるのは？', opts:['$R=r$','$R=0$','$R$ が大きいほど大きい'], a:'$R=r$', ex:'$P=\\dfrac{E^2R}{(R+r)^2}$ は $R=r$ で最大 $\\dfrac{E^2}{4r}$。'}),
+    () => ({q:'電球の $I$-$V$ グラフが直線にならないのはなぜ？', opts:['温度が上がると抵抗が大きくなるから','電圧が一定だから','電流が一定だから'], a:'温度が上がると抵抗が大きくなるから', ex:'フィラメントの抵抗率は温度とともに大きくなる。'}),
+    () => ({q:'電球と抵抗 $R$ を直列にして電池 $E$ につないだ。電流を求めるには？', opts:['特性曲線と $V+RI=E$ の交点を読む','$I=\\dfrac ER$','$I=\\dfrac{E}{2R}$'], a:'特性曲線と $V+RI=E$ の交点を読む', ex:'未知数が2つなので，キルヒホッフの式と特性曲線を連立する。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

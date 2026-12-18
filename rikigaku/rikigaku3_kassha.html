@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滑車と束縛条件(力学 運動の法則)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>滑車と束縛条件 ― 糸の長さが一定だから</h1>
+  <p>力学「伸縮しない糸」：糸の長さが変わらないことから，つながった物体の加速度の関係(束縛条件)が決まる</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="a" class="on">定滑車(2つのおもり)</button><button data-k="d">動滑車</button><button data-k="t">台の上の物体</button></div>
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">手をはなす</button><button id="bR">もとにもどす</button><label><input type="checkbox" id="cF" checked> 力の矢印</label></div>
+    <h2>糸の長さ(各部分の和はいつも一定)</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span id="l1">左のおもりの質量 $m_1$</span><span class="val" id="v1"></span></label><input type="range" id="s1" min="0.5" max="5" step="0.5" value="1"></div>
+    <div class="row"><label><span id="l2">右のおもりの質量 $m_2$</span><span class="val" id="v2"></span></label><input type="range" id="s2" min="0.5" max="5" step="0.5" value="2"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  const g = 9.8, PX = 110;
+  let kind = 'a', m1 = 1, m2 = 2, t = 0, run = false, wS, wG, hS = 330, hG = 110;
+  // a1：物体1の加速度，a2：物体2の加速度(向きは各モードの説明どおり)
+  function solve(){ if (kind === 'a'){ const a = (m2 - m1)*g/(m1 + m2); return {a1:-a, a2:a, T:m1*(g + a)}; }   // 下向きを正
+    if (kind === 'd'){ const aM = (m1 - 2*m2)*g/(m1 + 4*m2), am = -2*aM; return {a1:aM, a2:am, T:m2*(g - am)}; } // m1=動滑車のおもり M，m2=m，下向き正
+    const a = m2*g/(m1 + m2); return {a1:a, a2:a, T:m1*a}; }                                                     // 台の上 M(右向き正)，つるした m(下向き正)
+  function disp(){ const s = solve(); return {d1:0.5*s.a1*t*t, d2:0.5*s.a2*t*t}; }
+  function limitHit(){ const {d1, d2} = disp(); if (kind === 'a') return Math.abs(d2) > 0.85; if (kind === 'd') return d1 < -0.4 || d1 > 0.3 || d2 < -0.5 || d2 > 0.8; return d1 > 1.3; }
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function pulley(x, cx, cy, r){ x.fillStyle = '#fff'; x.strokeStyle = '#1f2328'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r, 0, 2*Math.PI); x.fill(); x.stroke(); x.fillStyle = '#1f2328'; x.beginPath(); x.arc(cx, cy, 3, 0, 2*Math.PI); x.fill(); }
+  function box(x, cx, cy, s, col, txt){ x.fillStyle = col; x.fillRect(cx - s/2, cy - s/2, s, s); x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; x.strokeRect(cx - s/2, cy - s/2, s, s); label(x, txt, cx, cy + 5, '#fff', 'center', 'bold 13px serif'); }
+  function ceil(x, x1, x2, y){ x.save(); x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, x1, y, x2, y); x.lineWidth = 1; for (let k = x1; k < x2; k += 8) line(x, k, y, k + 6, y - 6); x.restore(); }
+  function forces(x, cx, top, cy, bot, T, mg, a, sa, side){ side = side || 1; if (!$('cF').checked) return; const fs = 24/g;
+    arrow(x, cx - 8, top, cx - 8, top - T*fs, '#c0392b', false, 2); label(x, 'T', cx - 14, top - T*fs + 10, '#c0392b', 'right', 'italic 14px serif');
+    arrow(x, cx + 8, cy, cx + 8, cy + mg*fs, '#1f5fbf', false, 2); label(x, sa, cx + 13, cy + mg*fs + 4, '#1f5fbf', 'left', 'italic 13px serif');
+    if (Math.abs(a) > 0.05){ const L = Math.max(14, Math.abs(a)*9), ax = cx + side*(bot - cy + 22); accel(x, ax, cy - Math.sign(a)*L/2, ax, cy + Math.sign(a)*L/2, '#0b7a5a'); label(x, `${Math.abs(a).toFixed(2)} m/s²`, ax + side*8, cy + 4, '#0b7a5a', side > 0 ? 'left' : 'right', '12px serif'); } }
+  function drawA(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const cx = W/2, cy = 52, r = 26, s = solve(), {d2} = disp();
+    ceil(x, cx - 60, cx + 60, 14); x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, cx, 14, cx, cy);
+    const L0 = 1.25, y1 = cy + (L0 - d2)*PX, y2 = cy + (L0 + d2)*PX, b1 = 20 + m1*5, b2 = 20 + m2*5;
+    x.strokeStyle = '#8a5a2b'; x.lineWidth = 2; line(x, cx - r, cy, cx - r, y1 - b1/2); line(x, cx + r, cy, cx + r, y2 - b2/2); x.beginPath(); x.arc(cx, cy, r, Math.PI, 0); x.stroke();
+    pulley(x, cx, cy, r);
+    box(x, cx - r, y1, b1, '#1f5fbf', 'm₁'); box(x, cx + r, y2, b2, '#c0392b', 'm₂');
+    forces(x, cx - r, y1 - b1/2, y1, y1 + b1/2, s.T, m1*g, s.a1, 'm₁g', -1); forces(x, cx + r, y2 - b2/2, y2, y2 + b2/2, s.T, m2*g, s.a2, 'm₂g', 1);
+    label(x, '左右の糸の長さの和 ℓ₁ + ℓ₂ が一定 → 加速度は同じ大きさで逆向き', 10, H - 8, '#5b6470', 'left', '12px sans-serif'); }
+  function drawD(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const r = 22, cxM = W/2 - 60, cxF = cxM + 2*r, yF = 62, yc = 14, s = solve(), {d1, d2} = disp();
+    ceil(x, cxM - 70, cxF + 60, yc);
+    const yM = yF + (0.95 + d1)*PX, ym = yF + (0.75 + d2)*PX, bM = 20 + m1*5, bm = 20 + m2*5;
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, cxF, yc, cxF, yF);
+    x.strokeStyle = '#8a5a2b'; line(x, cxM - r, yc, cxM - r, yM); line(x, cxM + r, yM, cxF - r, yF); line(x, cxF + r, yF, cxF + r, ym - bm/2);
+    x.beginPath(); x.arc(cxM, yM, r, 0, Math.PI); x.stroke(); x.beginPath(); x.arc(cxF, yF, r, Math.PI, 0); x.stroke();
+    x.strokeStyle = '#1f2328'; x.lineWidth = 2; line(x, cxM, yM, cxM, yM + r + 14); pulley(x, cxF, yF, r); pulley(x, cxM, yM, r);
+    box(x, cxM, yM + r + 14 + bM/2, bM, '#1f5fbf', 'M'); box(x, cxF + r, ym, bm, '#c0392b', 'm');
+    label(x, '動滑車', cxM - r - 8, yM + 4, '#5b6470', 'right', '12px sans-serif'); label(x, '定滑車', cxF + r + 8, yF - 8, '#5b6470', 'left', '12px sans-serif');
+    if ($('cF').checked){ const fs = 24/g, cyM = yM + r + 14 + bM/2;
+      arrow(x, cxM - r, yM - 6, cxM - r, yM - 6 - s.T*fs, '#c0392b', false, 2); arrow(x, cxM + r, yM - 6, cxM + r, yM - 6 - s.T*fs, '#c0392b', false, 2); label(x, 'T', cxM - r - 6, yM - 10 - s.T*fs/2, '#c0392b', 'right', 'italic 14px serif'); label(x, 'T', cxM + r + 6, yM - 10 - s.T*fs/2, '#c0392b', 'left', 'italic 14px serif');
+      arrow(x, cxM + 8, cyM, cxM + 8, cyM + m1*g*fs, '#1f5fbf', false, 2); label(x, 'Mg', cxM + 13, cyM + m1*g*fs + 4, '#1f5fbf', 'left', 'italic 13px serif');
+      if (Math.abs(s.a1) > 0.05){ const L = Math.max(14, Math.abs(s.a1)*9); accel(x, cxM - bM/2 - 20, cyM - Math.sign(s.a1)*L/2, cxM - bM/2 - 20, cyM + Math.sign(s.a1)*L/2, '#0b7a5a'); label(x, `${Math.abs(s.a1).toFixed(2)} m/s²`, cxM - bM/2 - 28, cyM + 4, '#0b7a5a', 'right', '12px serif'); }
+      forces(x, cxF + r, ym - bm/2, ym, ym + bm/2, s.T, m2*g, s.a2, 'mg', 1); }
+    label(x, '2ℓ₁ + ℓ₂ が一定 → m の加速度は M の 2 倍(逆向き)', 10, H - 8, '#5b6470', 'left', '12px sans-serif'); }
+  function drawT(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const r = 18, yt = 130, ex = W*0.72, s = solve(), {d1} = disp();
+    x.fillStyle = '#efe6d8'; x.fillRect(20, yt, ex - 20, 14); x.strokeStyle = '#1f2328'; x.lineWidth = 1.5; x.strokeRect(20, yt, ex - 20, 14); x.fillRect(30, yt + 14, 10, H - yt - 44); x.fillRect(ex - 18, yt + 14, 10, H - yt - 44);
+    const bM = 26 + m1*6, bm = 20 + m2*5, xb = 60 + bM/2 + d1*PX, ym = yt + 30 + (0.5 + d1)*PX, yr = yt - bM/2, px = ex + r - 4, py = yr + r;
+    x.strokeStyle = '#1f2328'; x.lineWidth = 3; line(x, ex - 4, yt + 6, px, py);
+    x.strokeStyle = '#8a5a2b'; line(x, xb + bM/2, yr, px, yr); line(x, px + r, py, px + r, ym - bm/2); x.beginPath(); x.arc(px, py, r, -Math.PI/2, 0); x.stroke();
+    pulley(x, px, py, r);
+    x.fillStyle = '#1f5fbf'; x.fillRect(xb - bM/2, yt - bM, bM, bM); x.strokeRect(xb - bM/2, yt - bM, bM, bM); label(x, 'M', xb, yt - bM/2 + 5, '#fff', 'center', 'bold 14px serif');
+    box(x, px + r, ym, bm, '#c0392b', 'm');
+    if ($('cF').checked){ const fs = 24/g; arrow(x, xb + bM/2, yt - bM/2 + 8, xb + bM/2 + s.T*fs, yt - bM/2 + 8, '#c0392b', false, 2); label(x, 'T', xb + bM/2 + s.T*fs + 4, yt - bM/2 + 13, '#c0392b', 'left', 'italic 14px serif');
+      if (s.a1 > 0.05){ const L = Math.max(14, s.a1*9); accel(x, xb - L/2, yt - bM - 14, xb + L/2, yt - bM - 14, '#0b7a5a'); label(x, `${s.a1.toFixed(2)} m/s²`, xb, yt - bM - 22, '#0b7a5a', 'center', '12px serif'); }
+      forces(x, px + r, ym - bm/2, ym, ym + bm/2, s.T, m2*g, s.a2, 'mg', -1); }
+    label(x, 'なめらかな台。ℓ₁ + ℓ₂ が一定 → M と m の加速度の大きさは等しい', 10, H - 8, '#5b6470', 'left', '12px sans-serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H); const {d1, d2} = disp(); let segsL;
+    if (kind === 'a') segsL = [['ℓ₁', 1.25 - d2, '#1f5fbf'], ['ℓ₂', 1.25 + d2, '#c0392b']];
+    else if (kind === 'd') segsL = [['ℓ₁', 0.95 + d1, '#1f5fbf'], ['ℓ₁', 0.95 + d1, '#4a7fd0'], ['ℓ₂', 0.75 + d2, '#c0392b']];
+    else segsL = [['ℓ₁', 1.6 - d1, '#1f5fbf'], ['ℓ₂', 0.5 + d1, '#c0392b']];
+    const tot = segsL.reduce((a, b) => a + b[1], 0), sc = (W - 40)/tot; let px = 20;
+    segsL.forEach(sg => { const L = sg[1]*sc; x.fillStyle = sg[2]; x.fillRect(px, 30, L, 26); x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(px, 30, L, 26); if (L > 24) label(x, sg[0], px + L/2, 48, '#fff', 'center', 'bold 14px serif'); px += L; });
+    label(x, `合計 ${tot.toFixed(2)} m(一定)`, W/2, 80, '#1f2328', 'center', 'bold 13px sans-serif');
+    label(x, kind === 'd' ? '動滑車の左右に ℓ₁ が 2 本あるので，2ℓ₁ + ℓ₂ = 一定' : 'ℓ₁ が縮んだぶんだけ ℓ₂ がのびる', W/2, 100, '#5b6470', 'center', '12px sans-serif');
+    label(x, `t = ${t.toFixed(2)} s`, 20, 18, '#5b6470', 'left', '12px sans-serif'); }
+  function draw(){ if (!wS) return; kind === 'a' ? drawA() : kind === 'd' ? drawD() : drawT(); drawG(); }
+  function sync(){ m1 = +$('s1').value; m2 = +$('s2').value; const s = solve();
+    $('l1').innerHTML = kind === 'a' ? '左のおもりの質量 $m_1$' : kind === 'd' ? '動滑車につるしたおもり $M$' : '台の上の物体 $M$';
+    $('l2').innerHTML = kind === 'a' ? '右のおもりの質量 $m_2$' : 'つるしたおもり $m$';
+    $('v1').textContent = m1.toFixed(1) + ' kg'; $('v2').textContent = m2.toFixed(1) + ' kg';
+    if (kind === 'a'){ $('eq').innerHTML = `<p>右のおもりの加速度を下向きに $a$ とすると，左は上向きに $a$(束縛条件)</p><p>右：$m_2a=m_2g-T$　左：$m_1a=T-m_1g$</p><p>$a=\\dfrac{m_2-m_1}{m_1+m_2}g=${s.a2.toFixed(2)}$ m/s²，$T=\\dfrac{2m_1m_2}{m_1+m_2}g=${s.T.toFixed(1)}$ N</p>`;
+      $('why').innerHTML = '<p>・糸がのび縮みしないので，左の糸 $\\ell_1$ と右の糸 $\\ell_2$ の和が一定。$\\ell_1$ が縮んだぶんだけ $\\ell_2$ がのびる。</p><p>・だから2つのおもりの<b>加速度は大きさが等しく向きが逆</b>。これが束縛条件。</p><p>・軽い糸・なめらかな滑車なら，糸の張力はどこでも同じ $T$。</p>'; }
+    else if (kind === 'd'){ $('eq').innerHTML = `<p>束縛条件：$2\\ell_1+\\ell_2=$ 一定 → $m$ の加速度は $M$ の $2$ 倍で逆向き</p><p>$M$(下向き $a$)：$Ma=Mg-2T$　$m$(上向き $2a$)：$m\\cdot2a=T-mg$</p><p>$a=\\dfrac{M-2m}{M+4m}g=${s.a1.toFixed(2)}$ m/s²，$T=${s.T.toFixed(1)}$ N</p>`;
+      $('why').innerHTML = '<p>・動滑車をつるす糸は左右に2本ある。動滑車が $\\Delta y$ 下がると，左右の糸が $\\Delta y$ ずつのびるので，反対側の $m$ は $2\\Delta y$ 上がる。</p><p>・位置の関係を時間で2回微分すると，加速度も同じ関係($a_m=-2a_M$)になる。</p><p>・動滑車は $2T$ で引き上げられるので，$M=2m$ のときつりあう。</p>'; }
+    else { $('eq').innerHTML = `<p>束縛条件：$M$ が右へ進んだぶんだけ $m$ が下がる → 加速度の大きさは等しい</p><p>$M$：$Ma=T$　$m$：$ma=mg-T$</p><p>$a=\\dfrac{m}{M+m}g=${s.a1.toFixed(2)}$ m/s²，$T=\\dfrac{Mm}{M+m}g=${s.T.toFixed(1)}$ N</p>`;
+      $('why').innerHTML = '<p>・水平な糸の長さ $\\ell_1$ と鉛直な糸の長さ $\\ell_2$ の和が一定。</p><p>・向きはちがっても，糸にそって測った加速度の大きさは等しい。</p><p>・$T&lt;mg$：張力は $m$ の重さより小さい($m$ も加速しているから)。</p>'; }
+    t = 0; run = false; $('bGo').textContent = '手をはなす'; draw(); }
+  ['s1','s2'].forEach(id => $(id).oninput = sync);
+  $('cF').onchange = draw;
+  segs('segK', k => { kind = k; if (k === 'd'){ $('s1').value = 3; $('s2').value = 1; } else if (k === 'a'){ $('s1').value = 1; $('s2').value = 2; } else { $('s1').value = 2; $('s2').value = 1; } sync(); });
+  $('bGo').onclick = () => { if (limitHit()) t = 0; run = !run; $('bGo').textContent = run ? '止める' : '手をはなす'; };
+  $('bR').onclick = () => { t = 0; run = false; $('bGo').textContent = '手をはなす'; draw(); };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ t += dt*0.6; if (limitHit()){ t -= dt*0.6; run = false; $('bGo').textContent = 'もう一度'; } draw(); }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'定滑車に 1 kg と 3 kg のおもりをつるす。加速度の大きさは？($g=9.8$ m/s²)', opts:['$4.9$ m/s²','$9.8$ m/s²','$2.45$ m/s²'], a:'$4.9$ m/s²', ex:'$a=\\dfrac{3-1}{1+3}g=\\dfrac g2$。'}),
+    () => ({q:'動滑車が $0.10$ m 下がると，定滑車の反対側のおもりは？', opts:['$0.20$ m 上がる','$0.10$ m 上がる','$0.05$ m 上がる'], a:'$0.20$ m 上がる', ex:'動滑車の左右の糸が $0.10$ m ずつのびるので，合わせて $0.20$ m。'}),
+    () => ({q:'動滑車につるした $M$ と，反対側の $m$ がつりあう条件は？', opts:['$M=2m$','$M=m$','$2M=m$'], a:'$M=2m$', ex:'動滑車は2本の糸で $2T$ で引かれ，$T=mg$。'}),
+    () => ({q:'なめらかな台の上の $M$ と，糸でつるした $m$ が動くとき，糸の張力 $T$ と $mg$ の関係は？', opts:['$T&lt;mg$','$T=mg$','$T&gt;mg$'], a:'$T&lt;mg$', ex:'$m$ は下向きに加速しているので $mg-T=ma&gt;0$。'}),
+    () => ({q:'束縛条件とは何から決まる関係？', opts:['糸の長さが変わらないこと','エネルギー保存','運動量保存'], a:'糸の長さが変わらないこと', ex:'糸がのび縮みしない(面が変形しない)ことを式にしたもの。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>相対速度(力学 運動の表し方)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>相対速度 ― 見る立場を変えると</h1>
+  <p>力学「相対速度(一直線上・平面上)」：同じ運動を，地面から見たときと動いている人から見たときで比べる。相対速度＝(相手の速度)$-$(見ている人の速度)</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="1" class="on">一直線上(2台の車)</button><button data-k="r">雨と電車</button><button data-k="b">川を渡る船</button></div>
+    <div class="seg" id="segV"><button data-k="g" class="on">地面(岸)から見る</button><button data-k="a" id="bvA">A から見る</button></div>
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">一時停止</button><button id="bR">はじめにもどす</button></div>
+    <h2>速度の関係(ベクトル)</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div id="p1">
+      <div class="row"><label><span>A(青)の速度 $v_{\mathrm A}$</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="-20" max="20" step="1" value="10"></div>
+      <div class="row"><label><span>B(赤)の速度 $v_{\mathrm B}$</span><span class="val" id="vB"></span></label><input type="range" id="sB" min="-20" max="20" step="1" value="15"></div>
+    </div>
+    <div id="pr" style="display:none">
+      <div class="row"><label><span>雨の落ちる速さ $u$(地面から見て鉛直)</span><span class="val" id="vU"></span></label><input type="range" id="sU" min="2" max="12" step="1" value="6"></div>
+      <div class="row"><label><span>電車の速さ $v$</span><span class="val" id="vV"></span></label><input type="range" id="sV" min="0" max="20" step="1" value="8"></div>
+    </div>
+    <div id="pb" style="display:none">
+      <div class="row"><label><span>川の流れの速さ $w$</span><span class="val" id="vW"></span></label><input type="range" id="sW" min="0" max="3" step="0.1" value="1.5"></div>
+      <div class="row"><label><span>水に対する船の速さ $V$</span><span class="val" id="vS"></span></label><input type="range" id="sS" min="1" max="4" step="0.1" value="2.5"></div>
+      <div class="row"><label><span>船首の向き(真向かいからの角 $\phi$，＋は下流側)</span><span class="val" id="vP"></span></label><input type="range" id="sP" min="-70" max="70" step="5" value="0"></div>
+    </div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = '1', view = 'g', run = true, t = 0, wS, wG, hS = 260, hG = 190;
+  let HY = 20, vA = 10, vB = 15, u = 6, vT = 8, w = 1.5, V = 2.5, phi = 0, drops = [], trail = [];
+  const WL = 120;          // 一直線上の世界の長さ〔m〕(はしがつながっている)
+  const mod = (a, m) => ((a % m) + m) % m, rad = d => d*Math.PI/180;
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function reset(){ t = 0; trail = []; drops = Array.from({length:70}, () => ({x:Math.random()*60, y:Math.random()*HY})); draw(); }
+  function car(x, cx, cy, col, name){ x.fillStyle = col; x.fillRect(cx - 22, cy - 16, 44, 16); x.fillRect(cx - 12, cy - 27, 24, 12);
+    x.fillStyle = '#333'; [-12, 12].forEach(d => { x.beginPath(); x.arc(cx + d, cy, 5, 0, 2*Math.PI); x.fill(); }); label(x, name, cx, cy - 32, col, 'center', 'bold 14px serif'); }
+  function vlabel(x, v, px, py, col, name){ const L = v*4; if (Math.abs(L) > 3) arrow(x, px, py, px + L, py, col, false, 2.5); else { x.fillStyle = col; x.beginPath(); x.arc(px, py, 3, 0, 2*Math.PI); x.fill(); }
+    label(x, `${name} = ${v > 0 ? '+' : ''}${v.toFixed(0)} m/s`, px + L/2, py - 8, col, 'center', '13px serif'); }
+  function draw1(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const sc = W/WL, cam = view === 'a' ? vA*t - WL/2 + 20 : 0, yr = 170;
+    x.fillStyle = '#e9ecef'; x.fillRect(0, yr, W, 40); x.strokeStyle = '#fff'; x.lineWidth = 3; x.setLineDash([]);
+    for (let k = 0; k < WL; k += 10){ const sx = mod(k - cam, WL)*sc; line(x, sx, yr + 20, sx + 4*sc, yr + 20); }
+    x.fillStyle = '#0b7a5a'; for (let k = 5; k < WL; k += 30){ const sx = mod(k - cam, WL)*sc; x.beginPath(); x.moveTo(sx, yr - 4); x.lineTo(sx - 8, yr - 4); x.lineTo(sx, yr - 30); x.lineTo(sx + 8, yr - 4); x.fill(); }
+    const xa = mod(20 + vA*t - cam, WL)*sc, xb = mod(45 + vB*t - cam, WL)*sc;
+    car(x, xa, yr + 12, '#1f5fbf', 'A'); car(x, xb, yr + 34, '#c0392b', 'B');
+    const ra = view === 'a' ? 0 : vA, rb = view === 'a' ? vB - vA : vB;
+    vlabel(x, ra, 80, 40, '#1f5fbf', view === 'a' ? 'A(自分)' : 'A の速度'); vlabel(x, rb, W*0.62, 40, '#c0392b', view === 'a' ? 'A から見た B の速度' : 'B の速度');
+    label(x, view === 'a' ? 'A といっしょに動きながら見ている(木や道路がうしろへ流れる)' : '地面に立って見ている', 10, H - 8, '#5b6470', 'left', '12px sans-serif'); }
+  function drawR(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const sc = W/60, cam = view === 'a' ? vT*t : 0, yg = H - 30;
+    x.fillStyle = '#e9ecef'; x.fillRect(0, yg, W, 30);
+    const tx = view === 'a' ? W/2 : mod(vT*t, 60 + 20)*sc - 10*sc, ty = yg - 70;
+    x.fillStyle = '#dbe7f5'; x.strokeStyle = '#1f5fbf'; x.lineWidth = 2; x.fillRect(tx - 90, ty, 180, 64); x.strokeRect(tx - 90, ty, 180, 64);
+    x.fillStyle = '#fff'; for (let k = -2; k <= 1; k++){ x.fillRect(tx + k*42 + 6, ty + 10, 30, 26); x.strokeRect(tx + k*42 + 6, ty + 10, 30, 26); }
+    x.fillStyle = '#333'; [-60, 60].forEach(d => { x.beginPath(); x.arc(tx + d, yg - 3, 6, 0, 2*Math.PI); x.fill(); });
+    // 雨つぶ：見ている人に対する速度の向きに線を引く
+    const rvx = view === 'a' ? -vT : 0, rvy = u, L = 0.12;
+    x.strokeStyle = '#4a90d9'; x.lineWidth = 1.6;
+    HY = (yg - 20)/sc; drops.forEach(d => { const sx = mod(d.x - cam, 60)*sc, sy = 10 + mod(d.y, HY)*sc; line(x, sx, sy, sx - rvx*L*sc, sy - rvy*L*sc); });
+    const lab = view === 'a' ? '電車の中から見ると，雨は斜めに降ってくる' : '地面から見ると，雨は鉛直に降る';
+    label(x, lab, 10, 22, '#1f2328', 'left', 'bold 13px sans-serif');
+    if (view === 'a' && vT > 0){ const th = Math.atan2(vT, u)*180/Math.PI; label(x, `鉛直から ${th.toFixed(0)}° 傾いて見える`, 10, 42, '#c0392b', 'left', '13px sans-serif'); } }
+  function drawB(){ const x = xS, W = wS, H = hS; x.clearRect(0, 0, W, H); const D = 60, sc = (H - 70)/D, y0 = H - 30, y1 = y0 - D*sc, cam = view === 'a' ? w*t : 0, sx0 = W*0.3;
+    x.fillStyle = '#d6eaf8'; x.fillRect(0, y1, W, y0 - y1); x.fillStyle = '#cfe3c5'; x.fillRect(0, y0, W, 30); x.fillRect(0, 0, W, y1);
+    x.strokeStyle = '#4a90d9'; x.lineWidth = 1.5; for (let k = 0; k < 14; k++){ const fx = mod(k*12 + w*t - cam, W/sc + 20)*sc - 10, fy = y1 + (k*37 % (D - 6) + 3)*sc; if (w > 0) arrow(x, fx, fy, fx + 14, fy, '#7fb3e0', false, 1.2); }
+    // 岸の目印(出発点の真向かい)
+    const mk = sx0 - cam*sc; x.fillStyle = '#0b7a5a'; x.beginPath(); x.arc(mk, y1 - 6, 5, 0, 2*Math.PI); x.fill(); label(x, '出発点の真向かい', mk + 9, y1 - 2, '#0b7a5a', 'left', '12px sans-serif');
+    x.fillStyle = '#0b7a5a'; x.beginPath(); x.arc(mk, y0 + 6, 5, 0, 2*Math.PI); x.fill(); label(x, '出発点', mk, y0 + 22, '#0b7a5a', 'center', '12px sans-serif');
+    const p = rad(phi), vx = V*Math.sin(p) + w, vy = V*Math.cos(p), tc = D/vy, tt = Math.min(t, tc);
+    const bx = sx0 + ((vx*tt) - cam)*sc, by = y0 - vy*tt*sc;
+    x.strokeStyle = '#c0392b'; x.setLineDash([4, 4]); x.lineWidth = 1.5; x.beginPath(); trail.forEach((q, i) => { const qx = sx0 + (q[0] - (view === 'a' ? w*q[2] : 0))*sc, qy = y0 - q[1]*sc; i ? x.lineTo(qx, qy) : x.moveTo(qx, qy); }); x.stroke(); x.setLineDash([]);
+    x.save(); x.translate(bx, by); x.rotate(p); x.fillStyle = '#c0392b'; x.beginPath(); x.moveTo(0, -14); x.lineTo(6, 2); x.lineTo(6, 10); x.lineTo(-6, 10); x.lineTo(-6, 2); x.closePath(); x.fill(); x.restore();
+    label(x, view === 'a' ? '水といっしょに流れながら見ている' : '岸に立って見ている', W - 10, 16, '#1f2328', 'right', 'bold 13px sans-serif');
+    if (t >= tc) label(x, `到着：${tc.toFixed(1)} s 後，${(vx*tc) >= 0 ? '下流' : '上流'}へ ${Math.abs(vx*tc).toFixed(1)} m`, W - 10, H - 8, '#c0392b', 'right', 'bold 13px sans-serif'); }
+  function drawG(){ const x = xG, W = wG, H = hG; x.clearRect(0, 0, W, H);
+    if (kind === '1'){ const yc = H/2 + 10, cx = W/2, s = Math.min(6, (W/2 - 30)/20); arrow(x, 20, yc, W - 20, yc, '#999', false, 1); label(x, '+', W - 18, yc - 8, '#999', 'center', '14px sans-serif');
+      x.strokeStyle = '#999'; line(x, cx, yc - 5, cx, yc + 5); label(x, '0', cx, yc + 18, '#5b6470', 'center', '12px serif');
+      const row = (v, yy, col, nm) => { if (Math.abs(v) > 0.4) arrow(x, cx, yy, cx + v*s, yy, col, false, 3); label(x, nm, cx + v*s + (v >= 0 ? 6 : -6), yy + 5, col, v >= 0 ? 'left' : 'right', '13px serif'); };
+      row(vA, yc - 50, '#1f5fbf', 'A の速度'); row(vB, yc - 25, '#c0392b', 'B の速度'); row(vB - vA, yc + 40, '#e8590c', '(B の速度) − (A の速度)'); }
+    else if (kind === 'r'){ const s = Math.min(9, (H - 40)/Math.max(u, 1)), ox = W/2 + 40, oy = 20;
+      arrow(x, ox, oy, ox, oy + u*s, '#4a90d9', false, 3); label(x, '雨の速度(地面から)', ox + 8, oy + u*s/2, '#4a90d9', 'left', '12px sans-serif');
+      if (vT > 0){ arrow(x, ox, oy + u*s, ox - vT*s, oy + u*s, '#1f5fbf', false, 2.5); label(x, '−(電車の速度)', ox - vT*s/2, oy + u*s + 16, '#1f5fbf', 'center', '12px sans-serif');
+        arrow(x, ox, oy, ox - vT*s, oy + u*s, '#c0392b', false, 3); label(x, '電車から見た雨の速度', ox - vT*s/2 - 10, oy + u*s/2, '#c0392b', 'right', '12px sans-serif'); } }
+    else { const s = Math.min(26, (H - 40)/Math.max(V, 0.1)), ox = W/2 - 20, oy = H - 20, p = rad(phi);
+      const ex = ox + V*Math.sin(p)*s, ey = oy - V*Math.cos(p)*s; arrow(x, ox, oy, ex, ey, '#1f5fbf', false, 2.5); label(x, '水に対する船の速度', ex - 6, ey - 6, '#1f5fbf', 'right', '12px sans-serif');
+      if (w > 0){ arrow(x, ex, ey, ex + w*s, ey, '#4a90d9', false, 2.5); label(x, '流れ', ex + w*s/2, ey - 6, '#4a90d9', 'center', '12px sans-serif'); }
+      arrow(x, ox, oy, ex + w*s, ey, '#c0392b', false, 3); label(x, '岸から見た船の速度', ex + w*s + 6, (oy + ey)/2 + 10, '#c0392b', 'left', '12px sans-serif'); } }
+  function draw(){ if (!wS) return; kind === '1' ? draw1() : kind === 'r' ? drawR() : drawB(); drawG(); }
+  function sync(){ vA = +$('sA').value; vB = +$('sB').value; u = +$('sU').value; vT = +$('sV').value; w = +$('sW').value; V = +$('sS').value; phi = +$('sP').value;
+    $('vA').textContent = (vA > 0 ? '+' : '') + vA + ' m/s'; $('vB').textContent = (vB > 0 ? '+' : '') + vB + ' m/s'; $('vU').textContent = u + ' m/s'; $('vV').textContent = vT + ' m/s';
+    $('vW').textContent = w.toFixed(1) + ' m/s'; $('vS').textContent = V.toFixed(1) + ' m/s'; $('vP').textContent = phi + '°';
+    ['1','r','b'].forEach(k => $('p' + k).style.display = k === kind ? '' : 'none');
+    $('bvA').textContent = kind === '1' ? 'A(青い車)から見る' : kind === 'r' ? '電車から見る' : '水(流れ)から見る';
+    if (kind === '1'){ $('eq').innerHTML = `<p>A から見た B の相対速度：$v_{\\mathrm{AB}}=v_{\\mathrm B}-v_{\\mathrm A}=${vB - vA}$ m/s</p><p>${vB - vA > 0 ? 'A から見ると B は前(＋の向き)へ進む' : vB - vA < 0 ? 'A から見ると B は−の向きへ進む(近づく・遠ざかる)' : 'A から見ると B は止まって見える'}</p>`;
+      $('why').innerHTML = '<p>・相対速度＝(相手の速度)$-$(見ている人の速度)。「見ている人の速度を引く」とおぼえる。</p><p>・A から見ると，自分は止まっていて，まわりの景色は $-v_{\\mathrm A}$ で動いて見える。だから B の速度にも $-v_{\\mathrm A}$ が加わる。</p><p>・「A から見る」に切りかえて，B の動きが相対速度どおりになることを確かめよう。</p>'; }
+    else if (kind === 'r'){ const th = Math.atan2(vT, u)*180/Math.PI, s = Math.hypot(vT, u);
+      $('eq').innerHTML = `<p>電車から見た雨の速度 $=$(雨の速度)$-$(電車の速度)</p><p>速さ $\\sqrt{u^2+v^2}=${s.toFixed(1)}$ m/s，鉛直から $\\tan\\theta=\\dfrac vu$ → $\\theta=${th.toFixed(0)}^\\circ$</p>`;
+      $('why').innerHTML = '<p>・平面上でも相対速度は <b>ベクトルの引き算</b>：$\\vec v_{\\text{相対}}=\\vec v_{\\text{雨}}-\\vec v_{\\text{電車}}$。</p><p>・$-\\vec v_{\\text{電車}}$ を足すと考えると，下向きの雨の速度に後ろ向きの速度が加わり，雨は後ろへ斜めに降って見える。</p><p>・電車が速いほど，雨の線は大きく傾く。</p>'; }
+    else { const p = rad(phi), vx = V*Math.sin(p) + w, vy = V*Math.cos(p), tc = 60/vy;
+      $('eq').innerHTML = `<p>岸から見た船の速度 $=$(水に対する船の速度)$+$(流れの速度)</p><p>川を渡る時間 $\\dfrac{D}{V\\cos\\phi}=${tc.toFixed(1)}$ s(川幅 $D=60$ m)，流される距離 $${Math.abs(vx*tc).toFixed(1)}$ m</p>`;
+      $('why').innerHTML = '<p>・水から見ると，船は船首の向きに $V$ で進むだけ。岸から見ると，それに流れの速度 $w$ が加わる。</p><p>・渡る時間は，川を横切る向きの成分 $V\\cos\\phi$ だけで決まる。<b>真向かいに船首を向けたとき</b>($\\phi=0$)がいちばん早い。</p><p>・真向かいの岸に着くには，上流側に $\\sin\\phi=-\\dfrac wV$ だけ向ければよい($V&gt;w$ のとき)。</p>'; }
+    draw(); }
+  ['sA','sB','sU','sV','sW','sS','sP'].forEach(id => $(id).oninput = () => { sync(); if (kind === 'b') reset(); });
+  segs('segK', k => { kind = k; sync(); reset(); });
+  segs('segV', k => { view = k; trail = []; draw(); });
+  $('bGo').onclick = () => { run = !run; $('bGo').textContent = run ? '一時停止' : '再生'; };
+  $('bR').onclick = reset;
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ t += dt; if (kind === 'r') drops.forEach(d => { d.y += u*dt; if (d.y > HY){ d.y -= HY; d.x = Math.random()*60; } });
+      if (kind === 'b'){ const p = rad(phi), vy = V*Math.cos(p), tc = 60/vy; if (t <= tc + dt) trail.push([(V*Math.sin(p) + w)*Math.min(t, tc), vy*Math.min(t, tc), Math.min(t, tc)]); if (t > tc + 3) reset(); }
+      draw(); }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync(); reset();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'東向きに 20 m/s の車 A から，東向きに 15 m/s の車 B を見ると？(東向きを正)', opts:['$-5$ m/s','$+5$ m/s','$+35$ m/s'], a:'$-5$ m/s', ex:'$v_{\\mathrm B}-v_{\\mathrm A}=15-20=-5$ m/s。A から見ると B は西へ遠ざかる(後ろへ下がる)。'}),
+    () => ({q:'向かい合って 10 m/s と 15 m/s で走る2台の車。一方から見た他方の速さは？', opts:['25 m/s','5 m/s','15 m/s'], a:'25 m/s', ex:'向きが逆なので $15-(-10)=25$ m/s。'}),
+    () => ({q:'雨が鉛直に 6 m/s で降っている。8 m/s で走る電車の中から見た雨の速さは？', opts:['10 m/s','14 m/s','2 m/s'], a:'10 m/s', ex:'$\\sqrt{6^2+8^2}=10$ m/s(ベクトルの引き算)。'}),
+    () => ({q:'流れのある川を，いちばん短い時間で渡るには船首をどちらに向ける？', opts:['真向かい','少し上流側','少し下流側'], a:'真向かい', ex:'渡る時間は横切る向きの成分 $V\\cos\\phi$ で決まり，$\\phi=0$ で最大。'}),
+    () => ({q:'相対速度「A から見た B」の式は？', opts:['$\\vec v_{\\mathrm B}-\\vec v_{\\mathrm A}$','$\\vec v_{\\mathrm A}-\\vec v_{\\mathrm B}$','$\\vec v_{\\mathrm A}+\\vec v_{\\mathrm B}$'], a:'$\\vec v_{\\mathrm B}-\\vec v_{\\mathrm A}$', ex:'(相手)$-$(見ている人)。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>
