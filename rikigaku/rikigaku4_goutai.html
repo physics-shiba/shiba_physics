@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剛体のつりあい(力学 剛体)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>剛体のつりあい ― 力のモーメント</h1>
+  <p>力学「剛体」：大きさのある物体が静止するには，力のつりあいに加えて，力のモーメントのつりあいが必要。棒とおもり(てこ)と，壁に立てかけたはしごで確かめる</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="a" class="on">棒とおもり(てこ)</button><button data-k="b">壁に立てかけたはしご</button></div>
+    <canvas id="cS"></canvas>
+    <div class="eq" id="eq"></div>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div id="pA">
+      <div class="row"><label><span>支点の位置(左はしから)</span><span class="val" id="vP"></span></label><input type="range" id="sP" min="0.1" max="0.9" step="0.05" value="0.5"></div>
+      <div class="row"><label><span>おもりの位置(左はしから)</span><span class="val" id="vQ"></span></label><input type="range" id="sQ" min="0" max="1" step="0.05" value="0.9"></div>
+      <div class="row"><label><span>おもりの質量 $m$</span><span class="val" id="vm"></span></label><input type="range" id="sm" min="0" max="3" step="0.25" value="0.5"></div>
+      <p class="hint">棒は長さ $1.0$ m，質量 $M=1.0$ kg で一様(重心は真ん中)。</p>
+    </div>
+    <div id="pB" style="display:none">
+      <div class="row"><label><span>はしごの傾き $\theta$(床から)</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="30" max="80" step="1" value="60"></div>
+      <div class="row"><label><span>人の位置(下から，はしごの長さとの比)</span><span class="val" id="vR"></span></label><input type="range" id="sR" min="0" max="1" step="0.05" value="0.3"></div>
+      <div class="row"><label><span>床との静止摩擦係数 $\mu$</span><span class="val" id="vU"></span></label><input type="range" id="sU" min="0.1" max="0.8" step="0.05" value="0.4"></div>
+      <p class="hint">はしご：長さ $4$ m，質量 $10$ kg(一様)。人：$50$ kg。壁はなめらか(摩擦なし)，床はあらい。</p>
+    </div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), xS = cS.getContext('2d'), g = 9.8;
+  let kind = 'a', P = 0.5, Q = 0.9, m = 0.5, M = 1, phi = 0, th = 60, R = 0.3, U = 0.4, wS, hS = 330;
+  const rad = d => d*Math.PI/180;
+  function resize(){ wS = setup(cS, hS); draw(); }
+  function tauA(){ return M*g*(0.5 - P) + m*g*(Q - P); }      // 支点まわり，時計回りを正
+  function ladder(){ const Ml = 10, mp = 50, L = 4, t = rad(th);
+    const N1 = (Ml + mp)*g, N2 = g*Math.cos(t)*(Ml/2 + mp*R)/Math.sin(t); return {Ml, mp, L, t, N1, N2, f:N2, fmax:U*N1, slip:N2 > U*N1}; }
+  function drawA(){
+    const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const L = Math.min(w - 60, 520), x0 = (w - L)/2, yR = 150, px = L, fx = x0 + P*L, c = Math.cos(phi), s = Math.sin(phi);
+    const pt = u => [fx + (u - P)*px*c, yR + (u - P)*px*s];
+    x.fillStyle = '#eef0f2'; x.fillRect(0, H - 30, w, 8); x.strokeStyle = '#555'; x.lineWidth = 1.5; line(x, 0, H - 30, w, H - 30);
+    x.fillStyle = '#bbb'; x.beginPath(); x.moveTo(fx, yR + 6); x.lineTo(fx - 22, H - 30); x.lineTo(fx + 22, H - 30); x.closePath(); x.fill(); x.stroke();
+    const a = pt(0), b = pt(1); x.strokeStyle = '#8a6a3a'; x.lineWidth = 10; x.lineCap = 'round'; line(x, a[0], a[1], b[0], b[1]); x.lineCap = 'butt';
+    for (let u = 0; u <= 1.001; u += 0.1){ const p = pt(u); x.strokeStyle = '#fff'; x.lineWidth = 1; line(x, p[0], p[1] - 3, p[0], p[1] + 3); }
+    const F = 22/g;
+    const G1 = pt(0.5); arrow(x, G1[0], G1[1], G1[0], G1[1] + M*g*F*3, '#c0392b'); label(x, 'Mg', G1[0] + 5, G1[1] + M*g*F*3 + 2, '#c0392b', 'left');
+    if (m > 0){ const q = pt(Q), hy = q[1] + 40; x.strokeStyle = '#555'; x.lineWidth = 1; line(x, q[0], q[1], q[0], hy); const sz = 10 + 6*Math.sqrt(m);
+      x.fillStyle = '#7fb3e6'; x.strokeStyle = '#333'; x.fillRect(q[0] - sz/2, hy, sz, sz); x.strokeRect(q[0] - sz/2, hy, sz, sz);
+      arrow(x, q[0], hy + sz/2, q[0], hy + sz/2 + m*g*F*3, '#c0392b'); label(x, 'mg', q[0] + sz/2 + 3, hy + sz/2 + m*g*F*3, '#c0392b', 'left'); }
+    const bal = Math.abs(tauA()) < 0.05;
+    if (bal){ const N = (M + m)*g; arrow(x, fx, yR - 4, fx, yR - 4 - N*F*3, '#1f5fbf'); label(x, 'N', fx + 6, yR - 4 - N*F*3 + 8, '#1f5fbf', 'left'); }
+    // 重心 G
+    const xg = (M*0.5 + m*Q)/(M + m), gp = pt(xg), gr = 6; x.fillStyle = '#fff'; x.beginPath(); x.arc(gp[0], gp[1], gr, 0, 2*Math.PI); x.fill();
+    x.fillStyle = '#0b7a5a'; [[-Math.PI/2, 0], [Math.PI/2, Math.PI]].forEach(([a0, a1]) => { x.beginPath(); x.moveTo(gp[0], gp[1]); x.arc(gp[0], gp[1], gr, a0, a1); x.closePath(); x.fill(); });
+    x.strokeStyle = '#0b7a5a'; x.lineWidth = 1.2; x.beginPath(); x.arc(gp[0], gp[1], gr, 0, 2*Math.PI); x.stroke();
+    label(x, '全体の重心', gp[0], gp[1] - 12, '#0b7a5a', 'center', '11px sans-serif');
+    // 腕の長さ
+    const arm = (u, col, yy, txt) => { const d = (u - P)*L; if (Math.abs(d) < 4) return; x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([3, 3]); line(x, fx, yy, fx + d, yy); x.setLineDash([]);
+      line(x, fx + d, yy - 4, fx + d, yy + 4); label(x, txt, fx + d/2, yy - 5, col, 'center', '12px sans-serif'); };
+    arm(0.5, '#c0392b', H - 60, `${Math.abs(0.5 - P).toFixed(2)} m`); if (m > 0) arm(Q, '#1f5fbf', H - 44, `${Math.abs(Q - P).toFixed(2)} m`);
+    label(x, bal ? 'つりあっている' : tauA() > 0 ? '時計回りに回る' : '反時計回りに回る', 10, 20, bal ? '#0b7a5a' : '#e8590c', 'left', 'bold 14px sans-serif');
+  }
+  function drawB(){
+    const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const d = ladder(), yF = H - 52, xW = w - 60, S = Math.min((H - 60)/4, (w - 120)/4), bx = xW - 4*S*Math.cos(d.t), tx = xW, ty = yF - 4*S*Math.sin(d.t);
+    x.fillStyle = '#eef0f2'; x.fillRect(0, yF, xW, 8); x.fillRect(xW, 10, 14, yF - 2); x.strokeStyle = '#555'; x.lineWidth = 1.5; line(x, 0, yF, xW, yF); line(x, xW, 10, xW, yF);
+    x.strokeStyle = '#8a6a3a'; x.lineWidth = 7; x.lineCap = 'round'; line(x, bx, yF, tx, ty); x.lineCap = 'butt';
+    const P2 = u => [bx + (tx - bx)*u, yF + (ty - yF)*u], F = 150/((d.Ml + d.mp)*g);
+    const gp = P2(0.5); arrow(x, gp[0], gp[1], gp[0], gp[1] + d.Ml*g*F, '#c0392b'); label(x, 'Mg', gp[0] + 5, gp[1] + d.Ml*g*F, '#c0392b', 'left');
+    const hp = P2(R); x.fillStyle = '#f0a868'; x.strokeStyle = '#333'; x.lineWidth = 1; x.beginPath(); x.arc(hp[0] - 10, hp[1] - 22, 7, 0, 2*Math.PI); x.fill(); x.stroke(); x.fillRect(hp[0] - 16, hp[1] - 15, 12, 14);
+    arrow(x, hp[0] - 10, hp[1] - 8, hp[0] - 10, hp[1] - 8 + d.mp*g*F, '#c0392b'); label(x, 'mg', hp[0] - 16, hp[1] - 8 + d.mp*g*F, '#c0392b', 'right');
+    arrow(x, bx, yF, bx, yF - d.N1*F, '#1f5fbf'); label(x, 'N₁', bx - 6, yF - d.N1*F + 10, '#1f5fbf', 'right');
+    arrow(x, xW, ty, xW - d.N2*F, ty, '#1f5fbf'); label(x, 'N₂', xW - d.N2*F - 4, ty - 6, '#1f5fbf', 'right');
+    arrow(x, bx, yF + 2, bx + d.f*F, yF + 2, '#0b7a5a'); label(x, d.slip ? '必要な摩擦力(足りない)' : '静止摩擦力 f', bx - 8, yF + 18, '#0b7a5a', 'right', '12px sans-serif');
+    x.strokeStyle = '#0b7a5a'; x.setLineDash([3, 3]); x.lineWidth = 1.5; line(x, bx, yF + 8, bx + d.fmax*F, yF + 8); x.setLineDash([]); line(x, bx + d.fmax*F, yF + 4, bx + d.fmax*F, yF + 12);
+    label(x, '点線：μN₁(最大摩擦力)', bx - 8, yF + 36, '#0b7a5a', 'right', '11px serif');
+    x.strokeStyle = '#333'; x.lineWidth = 1; x.beginPath(); x.arc(bx, yF, 26, -d.t, 0); x.stroke(); label(x, 'θ', bx + 32, yF - 8, '#333', 'left', '14px serif');
+    label(x, d.slip ? 'すべってしまう！' : 'つりあっている', 10, 20, d.slip ? '#c0392b' : '#0b7a5a', 'left', 'bold 14px sans-serif');
+  }
+  function draw(){ if (!wS) return; kind === 'a' ? drawA() : drawB(); }
+  function sync(){
+    P = +$('sP').value; Q = +$('sQ').value; m = +$('sm').value; th = +$('sT').value; R = +$('sR').value; U = +$('sU').value;
+    $('vP').textContent = P.toFixed(2) + ' m'; $('vQ').textContent = Q.toFixed(2) + ' m'; $('vm').textContent = m.toFixed(2) + ' kg';
+    $('vT').textContent = th + '°'; $('vR').textContent = R.toFixed(2); $('vU').textContent = U.toFixed(2);
+    $('pA').style.display = kind === 'a' ? '' : 'none'; $('pB').style.display = kind === 'b' ? '' : 'none';
+    if (kind === 'a'){
+      const cw = M*g*Math.max(0, 0.5 - P) + m*g*Math.max(0, Q - P), ccw = M*g*Math.max(0, P - 0.5) + m*g*Math.max(0, P - Q);
+      $('eq').innerHTML = `<p>支点のまわりの力のモーメント：時計回り $${cw.toFixed(2)}$ N·m，反時計回り $${ccw.toFixed(2)}$ N·m</p><p>${Math.abs(cw - ccw) < 0.05 ? '等しいので<b>つりあう</b>(全体の重心が支点の真上)。' : '等しくないので回り出す。'}</p>`;
+      $('why').innerHTML = '<p>・<b>力のモーメント</b>＝(力の大きさ)×(うでの長さ)。うでの長さは回転の軸から力の作用線までの距離。</p><p>・剛体が静止するには，<b>力のつりあい</b>(支点からの力 $N=(M+m)g$)と<b>力のモーメントのつりあい</b>(時計回りの和＝反時計回りの和)の両方が必要。</p><p>・モーメントのつりあいは，全体の重心の真下で支えることと同じ。</p>';
+    } else {
+      const d = ladder();
+      $('eq').innerHTML = `<p>$N_1=(M+m)g=${d.N1.toFixed(0)}$ N，$N_2=f=${d.N2.toFixed(0)}$ N</p><p>最大摩擦力 $\\mu N_1=${d.fmax.toFixed(0)}$ N → ${d.slip ? '<b class="r">足りないのですべる</b>' : '<b class="g">足りるので静止</b>'}</p>`;
+      $('why').innerHTML = '<p>・鉛直：$N_1=(M+m)g$，水平：$f=N_2$(力のつりあい)。</p><p>・はしごの下の端のまわりのモーメント：$N_2L\\sin\\theta=Mg\\dfrac L2\\cos\\theta+mg\\,rL\\cos\\theta$。下の端を軸にすると $N_1$ と $f$ のモーメントが $0$ になり，式が簡単になる。</p><p>・人が上に登るほど，はしごが寝ているほど $N_2$(つまり必要な摩擦力)が大きくなり，すべりやすい。</p>';
+    }
+    draw(); }
+  ['sP','sQ','sm','sT','sR','sU'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; phi = 0; sync(); });
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (kind === 'a'){ const tg = Math.abs(tauA()) < 0.05 ? 0 : Math.sign(tauA())*rad(9); if (Math.abs(tg - phi) > 1e-4){ phi += (tg - phi)*Math.min(1, dt*4); draw(); } }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'力のモーメントの大きさは？', opts:['力の大きさ × うでの長さ','力の大きさ ÷ うでの長さ','力の大きさ × 物体の長さ'], a:'力の大きさ × うでの長さ', ex:'うでの長さは軸から力の作用線までの距離。'}),
+    () => ({q:'長さ $1$ m の一様な棒(質量 $1$ kg)の右はしに $1$ kg のおもり。どこで支えるとつりあう？', opts:['左はしから $0.75$ m','左はしから $0.5$ m','左はしから $0.9$ m'], a:'左はしから $0.75$ m', ex:'全体の重心 $\\dfrac{1\\times0.5+1\\times1}{2}=0.75$ m の真下。'}),
+    () => ({q:'剛体が静止する条件は？', opts:['力のつりあいとモーメントのつりあいの両方','力のつりあいだけ','モーメントのつりあいだけ'], a:'力のつりあいとモーメントのつりあいの両方', ex:'力がつりあっても偶力があると回る。'}),
+    () => ({q:'壁に立てかけたはしごを人が登っていくと，すべりやすくなるのは？', opts:['上に行くほど','下にいるほど','位置によらない'], a:'上に行くほど', ex:'人の重力のモーメントが大きくなり，$N_2$ と必要な摩擦力が大きくなる。'}),
+    () => ({q:'はしごの問題で，モーメントの軸を下の端にとるとよい理由は？', opts:['未知の力 $N_1$，$f$ のモーメントが $0$ になるから','重心だから','壁から遠いから'], a:'未知の力 $N_1$，$f$ のモーメントが $0$ になるから', ex:'未知の力が多く集まる点を軸にすると式が簡単。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レンズの作図と像(波 光)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>レンズがつくる像 ― 作図とレンズの式</h1>
+  <p>波「光」：凸レンズ・凹レンズで，物体の位置を変えると像の位置・向き・大きさが変わる。3本の光で作図し，レンズの式 $\dfrac1a+\dfrac1b=\dfrac1f$ で確かめる</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="v" class="on">凸レンズ</button><button data-k="c">凹レンズ</button></div>
+    <canvas id="cS" style="touch-action:none;cursor:ew-resize"></canvas>
+    <p class="hint">物体(緑の矢印)を左右にドラッグして動かせる。</p>
+    <h2>物体の位置 $a$ と像の位置 $b$</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>レンズから物体までの距離 $a$</span><span class="val" id="vA"></span></label><input type="range" id="sA" min="2" max="60" step="0.5" value="30"></div>
+    <div class="row"><label><span>焦点距離 $f$</span><span class="val" id="vF"></span></label><input type="range" id="sF" min="5" max="20" step="0.5" value="12"></div>
+    <div class="btns"><label><input type="checkbox" id="c1" checked> ① 光軸に平行な光</label><label><input type="checkbox" id="c2" checked> ② レンズの中心を通る光</label><label><input type="checkbox" id="c3" checked> ③ 焦点を通る光</label></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・作図の3本の光：① 光軸に平行に入った光は，凸レンズでは後ろの焦点を通る(凹レンズでは前の焦点から出たように広がる)。② レンズの中心を通る光はまっすぐ進む。③ 前の焦点を通って入った光(凹レンズでは後ろの焦点に向かう光)は光軸に平行に出る。</p>
+      <p>・光が実際に集まってできる像が<b>実像</b>(倒立。スクリーンにうつる)。集まらず，のばした線(点線)が交わってできる像が<b>虚像</b>(正立。のぞくと見える)。</p>
+      <p>・<b>レンズの式</b>：$\dfrac1a+\dfrac1b=\dfrac1f$(凹レンズは $f$ を負にする)。$b<0$ なら虚像。倍率 $m=\left|\dfrac ba\right|$。</p>
+      <p>・凸レンズで $a<f$ のとき虚像(虫めがね)，$a=f$ のとき光は平行になって像はできない。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = 'v', A = 30, f = 12, wS, wG, hS = 340, hG = 200, drag = false;
+  const Fs = () => kind === 'v' ? f : -f, img = () => { const F = Fs(); return Math.abs(A - F) < 0.25 ? null : A*F/(A - F); };
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  let V = null;
+  function drawS(){ const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const S = Math.min(w/130, 7), cx = w*0.5, cy = H/2, PX = u => cx + u*S, PY = u => cy - u*S, h = 7, F = Fs(), b = img(); V = {S, cx};
+    x.strokeStyle = '#888'; x.lineWidth = 1; line(x, 0, cy, w, cy);
+    // レンズ
+    const LH = Math.min(H - 30, Math.max(130, 2*Math.abs(b === null ? 0 : -h*b/A)*S + 24)); x.strokeStyle = '#4a90c8'; x.fillStyle = 'rgba(120,180,230,0.25)'; x.lineWidth = 2; x.beginPath();
+    if (kind === 'v'){ x.ellipse(cx, cy, 9, LH/2, 0, 0, 2*Math.PI); } else { x.moveTo(cx - 10, cy - LH/2); x.quadraticCurveTo(cx - 2, cy, cx - 10, cy + LH/2); x.lineTo(cx + 10, cy + LH/2); x.quadraticCurveTo(cx + 2, cy, cx + 10, cy - LH/2); x.closePath(); }
+    x.fill(); x.stroke();
+    [[-f, 'F'], [f, 'F′']].forEach(([u, s]) => { x.fillStyle = '#333'; x.beginPath(); x.arc(PX(u), cy, 3.5, 0, 2*Math.PI); x.fill(); label(x, s, PX(u), cy + 18, '#333', 'center', '13px KaTeX_Main, serif'); });
+    [[-2*f, '2f'], [2*f, '2f']].forEach(([u, s]) => { if (Math.abs(PX(u) - cx) < w/2 - 6){ x.strokeStyle = '#bbb'; line(x, PX(u), cy - 4, PX(u), cy + 4); } });
+    // 物体
+    const ox = PX(-A); x.strokeStyle = '#0b7a5a'; arrow(x, ox, cy, ox, PY(h), '#0b7a5a', false, 3); label(x, '物体', ox, cy + 18, '#0b7a5a', 'center', '12px sans-serif');
+    const P = [-A, h], yI = b === null ? null : -h*b/A, rays = [[1, h, '#e8590c'], [2, 0, '#c0392b'], [3, b === null ? null : yI, '#7b3fb0']];
+    const xe = (w - cx)/S + 2, xl = -cx/S - 2;
+    rays.forEach(([k, yL, col]) => { if (!$('c' + k).checked) return; x.lineWidth = 1.6; x.strokeStyle = col;
+      let yl = yL; if (k === 3 && b === null){ yl = null; } if (k === 3 && yl === null) return;
+      line(x, PX(P[0]), PY(P[1]), PX(0), PY(yl));   // レンズまで
+      let dx, dy; if (b === null){ dx = A; dy = -h; } else if (b > 0){ dx = b; dy = yI - yl; } else { dx = -b; dy = yl - yI; }
+      const L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L, t = (xe)/Math.max(ux, 1e-6); line(x, PX(0), PY(yl), PX(ux*t), PY(yl + uy*t));
+      const mx = PX(ux*12), my = PY(yl + uy*12); arrow(x, PX(ux*8), PY(yl + uy*8), mx, my, col, false, 1.6);
+      if (b !== null && b < 0){ x.setLineDash([4, 4]); x.lineWidth = 1; line(x, PX(0), PY(yl), PX(b), PY(yI)); x.setLineDash([]); }
+      if (k === 1 && b !== null && b < 0 && kind === 'v'){} });
+    if (b !== null){ const ix = PX(b); if (ix > -20 && ix < w + 20){ if (b > 0) arrow(x, ix, cy, ix, PY(yI), '#1f5fbf', false, 3); else { x.setLineDash([5, 3]); arrow(x, ix, cy, ix, PY(yI), '#1f5fbf', false, 3); x.setLineDash([]); }
+      label(x, b > 0 ? '実像' : '虚像', ix, yI > 0 ? PY(yI) - 8 : PY(yI) + 18, '#1f5fbf', 'center', 'bold 13px sans-serif'); } else label(x, '像は画面の外', w - 8, 20, '#1f5fbf', 'right', '12px sans-serif'); }
+    else label(x, '光が平行になり，像はできない', w - 8, 20, '#c0392b', 'right', 'bold 13px sans-serif');
+  }
+  function drawG(){ const x = xG, w = wG, H = hG; x.clearRect(0, 0, w, H);
+    const x0 = 46, x1 = w - 12, y0 = H/2, ym = 14, X = a => x0 + a/60*(x1 - x0), Y = b => y0 - b/80*(y0 - ym);
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y0, x1, y0); line(x, x0, ym, x0, H - ym);
+    for (let a = 0; a <= 60; a += 10) label(x, String(a), X(a), y0 + 14, '#5b6470', 'center', '11px sans-serif');
+    [-80, -40, 40, 80].forEach(b => label(x, String(b), x0 - 6, Y(b) + 4, '#5b6470', 'right', '11px sans-serif'));
+    label(x, 'b〔cm〕', x0 + 4, ym + 4, '#5b6470', 'left', '12px sans-serif'); label(x, 'a〔cm〕', x1, y0 - 6, '#5b6470', 'right', '12px sans-serif');
+    const F = Fs(); x.strokeStyle = '#1f5fbf'; x.lineWidth = 2; x.beginPath(); let pen = false;
+    for (let a = 0.5; a <= 60; a += 0.1){ const b = a*F/(a - F); if (Math.abs(b) > 85 || Math.abs(a - F) < 0.2){ pen = false; continue; } pen ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b)); pen = true; } x.stroke();
+    if (kind === 'v'){ x.setLineDash([3, 3]); x.strokeStyle = '#aaa'; line(x, X(f), ym, X(f), H - ym); x.setLineDash([]); label(x, 'a = f', X(f) + 3, H - ym - 2, '#888', 'left', '11px serif'); }
+    label(x, '実像(b > 0)', x1, ym + 14, '#5b6470', 'right', '11px sans-serif'); label(x, '虚像(b < 0)', x1, H - ym, '#5b6470', 'right', '11px sans-serif');
+    const b = img(); if (b !== null && Math.abs(b) <= 85){ x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(A), Y(b), 5, 0, 2*Math.PI); x.fill(); } }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ A = +$('sA').value; f = +$('sF').value; $('vA').textContent = A.toFixed(1) + ' cm'; $('vF').textContent = f.toFixed(1) + ' cm';
+    const b = img(), F = Fs();
+    $('eq').innerHTML = b === null ? '<p>$a=f$：レンズを出た光が平行になり，像はできない。</p>' :
+      `<p>$\\dfrac1{${A.toFixed(1)}}+\\dfrac1b=\\dfrac1{${F.toFixed(1)}}$ より $b=${f1(b)}$ cm</p><p>${b > 0 ? '<b>実像</b>(倒立)：レンズの後ろ' : '<b>虚像</b>(正立)：レンズの前(物体と同じ側)'}　倍率 $\\left|\\dfrac ba\\right|=${Math.abs(b/A).toFixed(2)}$ 倍${Math.abs(b/A) > 1 ? '(拡大)' : '(縮小)'}</p>`;
+    draw(); }
+  ['sA','sF'].forEach(id => $(id).oninput = sync); ['c1','c2','c3'].forEach(id => $(id).onchange = draw);
+  segs('segK', k => { kind = k; sync(); });
+  const setA = ev => { const r = cS.getBoundingClientRect(), px = ev.clientX - r.left; const a = Math.max(2, Math.min(60, Math.round((V.cx - px)/V.S*2)/2)); $('sA').value = a; sync(); };
+  cS.addEventListener('pointerdown', ev => { if (!V) return; drag = true; cS.setPointerCapture(ev.pointerId); setA(ev); });
+  cS.addEventListener('pointermove', ev => { if (drag) setA(ev); });
+  cS.addEventListener('pointerup', () => { drag = false; });
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'焦点距離 $10$ cm の凸レンズの前 $30$ cm に物体。像の位置は？', opts:['後ろ $15$ cm(実像)','後ろ $30$ cm(実像)','前 $15$ cm(虚像)'], a:'後ろ $15$ cm(実像)', ex:'$\\dfrac1{30}+\\dfrac1b=\\dfrac1{10}$ より $b=15$ cm。'}),
+    () => ({q:'凸レンズで，物体を焦点より内側($a<f$)に置くと？', opts:['正立の虚像(拡大)','倒立の実像','像ができない'], a:'正立の虚像(拡大)', ex:'虫めがねの使い方。'}),
+    () => ({q:'凹レンズがつくる像は？', opts:['いつも正立の虚像(縮小)','いつも倒立の実像','物体の位置で変わる'], a:'いつも正立の虚像(縮小)', ex:'$f<0$ とすると，$a>0$ ならいつも $b<0$ で $|b|<a$。'}),
+    () => ({q:'凸レンズで物体を焦点距離の2倍の位置に置くと，像の大きさは？', opts:['物体と同じ(倒立)','2倍','半分'], a:'物体と同じ(倒立)', ex:'$a=2f$ なら $b=2f$，倍率 $1$。'}),
+    () => ({q:'スクリーンにうつせるのは？', opts:['実像','虚像','どちらも'], a:'実像', ex:'実像は光が実際に集まってできる。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

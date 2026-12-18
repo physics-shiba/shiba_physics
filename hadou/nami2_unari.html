@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>うなり(波 音)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>うなり ― 振動数が少しちがう2つの音</h1>
+  <p>波「音」：振動数が少しちがう2つの音を重ねると，音が大きくなったり小さくなったりをくり返す。1秒間のうなりの回数は振動数の差。音も鳴らせる</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bSnd" class="main">音を鳴らす</button><label><input type="checkbox" id="chM" checked> 時間を進める</label></div>
+    <h2>聞こえる音の大きさ</h2>
+    <canvas id="cL"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>音さ1の振動数 $f_1$</span><span class="val" id="v1"></span></label><input type="range" id="s1" min="430" max="450" step="0.5" value="440"></div>
+    <div class="row"><label><span>音さ2の振動数 $f_2$</span><span class="val" id="v2"></span></label><input type="range" id="s2" min="430" max="450" step="0.5" value="443"></div>
+    <div class="row"><label><span>グラフの時間の幅</span><span class="val" id="vW"></span></label><input type="range" id="sW" min="0.02" max="1.5" step="0.01" value="1"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・振動数が少しちがう2つの音を重ねると，強め合う時刻と弱め合う時刻がくり返し，音が大きくなったり小さくなったりする。これを<b>うなり</b>という。</p>
+      <p>・1秒間のうなりの回数：$f=|f_1-f_2|$。</p>
+      <p>・理由：時間 $T$ の間に音1は $f_1T$ 回，音2は $f_2T$ 回振動する。回数の差が1になるごとに，2つの波の山と山がそろう(強め合う)。$|f_1-f_2|T=1$ より，うなりの周期は $T=\dfrac{1}{|f_1-f_2|}$。</p>
+      <p>・式で表すと $\sin2\pi f_1t+\sin2\pi f_2t=2\cos\left(2\pi\dfrac{f_1-f_2}{2}t\right)\sin\left(2\pi\dfrac{f_1+f_2}{2}t\right)$。振動数 $\dfrac{f_1+f_2}{2}$ の音の振幅がゆっくり変わる。</p>
+      <p>・楽器のチューニングでは，うなりが消えるように合わせる。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cL = $('cL'), xS = cS.getContext('2d'), xL = cL.getContext('2d');
+  let F1 = 440, F2 = 443, W = 1, t0 = 0, move = true, wS, wL, hS = 350, hL = 70, ac = null, o1 = null, o2 = null, gn = null;
+  function resize(){ wS = setup(cS, hS); wL = setup(cL, hL); draw(); }
+  function wave(x, yc, amp, fn, col, lw, x0, x1){ x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); const n = Math.max(600, (x1 - x0)*4);
+    for (let i = 0; i <= n; i++){ const t = t0 + W*i/n, px = x0 + (x1 - x0)*i/n, py = yc - amp*fn(t); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+  function draw(){ if (!wS) return; const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const x0 = 88, x1 = w - 12, A = 26, rows = [60, 140, 250], s1 = t => Math.sin(2*Math.PI*F1*t), s2 = t => Math.sin(2*Math.PI*F2*t);
+    [['音1', '#c0392b'], ['音2', '#1f5fbf'], ['重ね合わせ', '#1f2328']].forEach((r, i) => { label(x, r[0], 8, rows[i] + 4, r[1], 'left', 'bold 13px sans-serif'); x.strokeStyle = '#eef0f2'; x.lineWidth = 1; line(x, x0, rows[i], x1, rows[i]); });
+    wave(x, rows[0], A, s1, '#c0392b', 1, x0, x1); wave(x, rows[1], A, s2, '#1f5fbf', 1, x0, x1);
+    wave(x, rows[2], A, t => s1(t) + s2(t), '#1f2328', 1, x0, x1);
+    const env = t => 2*Math.abs(Math.cos(Math.PI*(F1 - F2)*t)); x.setLineDash([5, 4]);
+    wave(x, rows[2], A, env, '#e8590c', 2, x0, x1); wave(x, rows[2], A, t => -env(t), '#e8590c', 2, x0, x1); x.setLineDash([]);
+    // うなりの周期
+    const df = Math.abs(F1 - F2);
+    if (df > 0){ const Tb = 1/df; let tk = Math.ceil(t0/Tb)*Tb; x.strokeStyle = '#0b7a5a'; x.lineWidth = 1;
+      const X = t => x0 + (t - t0)/W*(x1 - x0); const ts = []; while (tk <= t0 + W){ ts.push(tk); x.setLineDash([2, 3]); line(x, X(tk), rows[0] - 30, X(tk), rows[2] + 2*A + 4); x.setLineDash([]); tk += Tb; }
+      if (ts.length >= 2){ const a = X(ts[0]), b = X(ts[1]), y = rows[2] + 2*A + 16; arrow(x, (a + b)/2, y, a, y, '#0b7a5a', false, 1.5); arrow(x, (a + b)/2, y, b, y, '#0b7a5a', false, 1.5); label(x, `T = ${Tb.toFixed(3)} s`, (a + b)/2, y + 16, '#0b7a5a', 'center', '12px sans-serif'); } }
+    label(x, `t = ${t0.toFixed(2)} 〜 ${(t0 + W).toFixed(2)} s`, x1, 18, '#5b6470', 'right', '12px sans-serif');
+    if (W > 0.3) label(x, '(振動が細かすぎて，ぬりつぶしたように見える)', x1, 34, '#5b6470', 'right', '11px sans-serif');
+    drawL(); }
+  function drawL(){ const x = xL, w = wL, H = hL; x.clearRect(0, 0, w, H); const amp = Math.abs(Math.cos(Math.PI*(F1 - F2)*(t0 + W/2)));
+    x.fillStyle = '#eef0f2'; x.fillRect(10, 18, w - 20, 22); x.fillStyle = `hsl(${30 + 10*amp},85%,${60 - 15*amp}%)`; x.fillRect(10, 18, (w - 20)*amp*amp, 22);
+    label(x, 'グラフのまん中の時刻での音の大きさ(振幅の2乗に比例)', 10, 58, '#5b6470', 'left', '11px sans-serif'); }
+  function sync(){ F1 = +$('s1').value; F2 = +$('s2').value; W = +$('sW').value;
+    $('v1').textContent = F1.toFixed(1) + ' Hz'; $('v2').textContent = F2.toFixed(1) + ' Hz'; $('vW').textContent = W.toFixed(2) + ' s';
+    const df = Math.abs(F1 - F2);
+    $('eq').innerHTML = `<p>うなりの回数 $|f_1-f_2|=${df.toFixed(1)}$ 回/s${df > 0 ? `，周期 $T=\\dfrac{1}{|f_1-f_2|}=${(1/df).toFixed(3)}$ s` : '(うなりなし)'}</p><p>聞こえる音の高さ $\\dfrac{f_1+f_2}{2}=${((F1 + F2)/2).toFixed(1)}$ Hz</p>`;
+    if (o1){ o1.frequency.value = F1; o2.frequency.value = F2; }
+    draw(); }
+  ['s1','s2','sW'].forEach(id => $(id).oninput = sync);
+  $('chM').onchange = () => { move = $('chM').checked; };
+  $('bSnd').onclick = () => {
+    if (o1){ o1.stop(); o2.stop(); o1 = o2 = null; $('bSnd').textContent = '音を鳴らす'; return; }
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); gn = ac.createGain(); gn.gain.value = 0.12; gn.connect(ac.destination);
+    o1 = ac.createOscillator(); o2 = ac.createOscillator(); o1.frequency.value = F1; o2.frequency.value = F2; o1.connect(gn); o2.connect(gn); o1.start(); o2.start(); $('bSnd').textContent = '音を止める'; };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (move){ t0 += dt; draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'$440$ Hz と $443$ Hz の音さを同時に鳴らした。1秒間のうなりの回数は？', opts:['$3$ 回','$883$ 回','$441.5$ 回'], a:'$3$ 回', ex:'$|f_1-f_2|=3$ 回/s。'}),
+    () => ({q:'$440$ Hz の音さと，ある音さで毎秒2回のうなり。ある音さの振動数として考えられるのは？', opts:['$438$ Hz か $442$ Hz','$442$ Hz だけ','$880$ Hz'], a:'$438$ Hz か $442$ Hz', ex:'差の絶対値しかわからない。おもりをつける(振動数を下げる)などで決める。'}),
+    () => ({q:'うなりが起こるのはなぜ？', opts:['2つの波が強め合う時刻と弱め合う時刻がくり返すから','音が反射するから','ドップラー効果が起こるから'], a:'2つの波が強め合う時刻と弱め合う時刻がくり返すから', ex:'山と山がそろう時刻(強め合う)が周期的に来る。'}),
+    () => ({q:'うなりの周期 $T$ が $0.25$ s。振動数の差は？', opts:['$4$ Hz','$0.25$ Hz','$2$ Hz'], a:'$4$ Hz', ex:'$|f_1-f_2|=\\dfrac1T=4$ Hz。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

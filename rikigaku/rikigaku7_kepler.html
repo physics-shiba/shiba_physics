@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>万有引力とケプラーの法則(力学 万有引力)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>万有引力とケプラーの法則 ― だ円・面積速度・周期</h1>
+  <p>力学「万有引力」：太陽からの万有引力だけを受けて動く惑星の軌道を計算する。打ち出す速さで円・だ円・飛んでいく軌道に変わる。ケプラーの3つの法則を確かめよう</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">打ち出す</button><label><input type="checkbox" id="chA" checked> 同じ時間に通る面積をぬる</label></div>
+    <h2>ためした軌道(第3法則)</h2>
+    <div class="eq" id="tbl"></div>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>打ち出す速さ $v_0$(円軌道の速さの何倍)</span><span class="val" id="vV"></span></label><input type="range" id="sV" min="0.5" max="1.5" step="0.05" value="1.2"></div>
+    <div class="row"><label><span>時間の進み方</span><span class="val" id="vS"></span></label><input type="range" id="sS" min="0.1" max="1" step="0.1" value="0.4"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・<b>万有引力</b>：$F=G\dfrac{Mm}{r^2}$。いつも太陽の向き(中心力)。</p>
+      <p>・<b>第1法則</b>：惑星は太陽を1つの焦点とする<b>だ円</b>をえがく。$v_0$ が円軌道の速さ $\sqrt{\dfrac{GM}{r}}$ のとき円，$\sqrt2$ 倍(第2宇宙速度)以上で飛んでいってもどらない。</p>
+      <p>・<b>第2法則</b>：太陽と惑星を結ぶ線が同じ時間に通る面積は等しい(<b>面積速度一定</b>)。中心力なので角運動量が保存するから。太陽に近いほど速い。</p>
+      <p>・<b>第3法則</b>：周期 $T$ の2乗は，長半径 $a$ の3乗に比例($\dfrac{T^2}{a^3}$ が一定)。</p>
+      <p class="hint">長さは地球と太陽の距離(1 au)，時間は1年を単位にした。$v_0=1$ が地球の軌道。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), xS = cS.getContext('2d'), GM = 4*Math.PI*Math.PI;
+  let k = 1.2, sp = 0.4, run = false, p = null, wS, hS = 400, hist = [];
+  function orbit(){ const v0 = k*2*Math.PI, E = v0*v0/2 - GM, a = E < 0 ? -GM/(2*E) : Infinity, e = Math.abs(k*k - 1); return {v0, E, a, e, T: E < 0 ? Math.pow(a, 1.5) : Infinity}; }
+  function reset(){ const o = orbit(); p = {x:1, y:0, vx:0, vy:o.v0, t:0, path:[[1, 0]], marks:[[1, 0]], nextM:0, done:false}; }
+  function resize(){ wS = setup(cS, hS); draw(); }
+  function view(){ const o = orbit(); let xmin = -1, xmax = 1, ymax = 1;
+    if (o.E < 0){ const rp = o.a*(1 - o.e), ra = o.a*(1 + o.e); if (k >= 1){ xmin = -ra; xmax = 1; } else { xmin = -rp; xmax = ra; } const b = o.a*Math.sqrt(1 - o.e*o.e); ymax = b; }
+    else { xmin = -3; xmax = 1.2; ymax = 3; }
+    xmin = Math.max(xmin, -6); ymax = Math.min(ymax, 4);
+    const S = Math.min((wS - 40)/(xmax - xmin), (hS - 40)/(2*ymax)); return {S, cx: 20 + (-xmin)*S + ((wS - 40) - (xmax - xmin)*S)/2, cy: hS/2}; }
+  function draw(){ if (!wS || !p) return;
+    const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H); x.fillStyle = '#0f1630'; x.fillRect(0, 0, w, H);
+    const V = view(), PX = u => V.cx + u*V.S, PY = u => V.cy - u*V.S, o = orbit();
+    if ($('chA').checked){       const M = p.marks; for (let i = 0; i < M.length; i++){ const i0 = M[i][2] || 0, i1 = i + 1 < M.length ? M[i + 1][2] : p.path.length - 1;
+        x.fillStyle = i % 2 ? 'rgba(255,190,90,0.35)' : 'rgba(120,180,255,0.35)'; x.beginPath(); x.moveTo(PX(0), PY(0)); for (let j = i0; j <= i1; j++) x.lineTo(PX(p.path[j][0]), PY(p.path[j][1])); x.closePath(); x.fill(); } }
+    x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 1.5; x.beginPath(); p.path.forEach((q, i) => i ? x.lineTo(PX(q[0]), PY(q[1])) : x.moveTo(PX(q[0]), PY(q[1]))); x.stroke();
+    const grd = x.createRadialGradient(PX(0), PY(0), 2, PX(0), PY(0), 16); grd.addColorStop(0, '#fff6c0'); grd.addColorStop(1, 'rgba(255,170,0,0)'); x.fillStyle = grd; x.beginPath(); x.arc(PX(0), PY(0), 16, 0, 2*Math.PI); x.fill();
+    label(x, '太陽', PX(0), PY(0) + 28, '#ffd27a', 'center', '12px sans-serif');
+    const r = Math.hypot(p.x, p.y), F = GM/(r*r), fl = Math.min(70, 26*F/GM*1);
+    arrow(x, PX(p.x), PY(p.y), PX(p.x) - p.x/r*Math.min(80, 30/(r*r)), PY(p.y) + p.y/r*Math.min(80, 30/(r*r)), '#ff7b6b');
+    arrow(x, PX(p.x), PY(p.y), PX(p.x) + p.vx*6, PY(p.y) - p.vy*6, '#7fd0ff');
+    x.fillStyle = '#5fa8ff'; x.beginPath(); x.arc(PX(p.x), PY(p.y), 6, 0, 2*Math.PI); x.fill();
+    label(x, '万有引力', PX(p.x) - p.x/r*Math.min(80, 30/(r*r)), PY(p.y) + p.y/r*Math.min(80, 30/(r*r)) + 14, '#ff7b6b', 'center', '11px sans-serif');
+    label(x, '速度', PX(p.x) + p.vx*6 + 4, PY(p.y) - p.vy*6 - 4, '#7fd0ff', 'left', '11px sans-serif');
+    label(x, `t = ${p.t.toFixed(2)} 年　r = ${r.toFixed(2)} au　速さ ${(Math.hypot(p.vx, p.vy)/(2*Math.PI)).toFixed(2)}(地球=1)`, 10, 18, '#e8ecf5', 'left', '12px sans-serif');
+    if (o.E >= 0) label(x, '第2宇宙速度以上：もどってこない', 10, 36, '#ffb4a8', 'left', 'bold 12px sans-serif');
+  }
+  function step(dt){ const n = 200, h = dt/n; const o = orbit(), DT = o.E < 0 ? o.T/12 : 1/12;
+    for (let i = 0; i < n; i++){ let r = Math.hypot(p.x, p.y), a = GM/(r*r*r); p.vx -= a*p.x*h/2; p.vy -= a*p.y*h/2; p.x += p.vx*h; p.y += p.vy*h; r = Math.hypot(p.x, p.y); a = GM/(r*r*r); p.vx -= a*p.x*h/2; p.vy -= a*p.y*h/2; p.t += h;
+      if (p.t >= (p.nextM + 1)*DT - 1e-9){ p.nextM++; p.path.push([p.x, p.y]); p.marks.push([p.x, p.y, p.path.length - 1]); }
+      if (o.E < 0 && p.t >= o.T){ p.done = true; break; } if (Math.hypot(p.x, p.y) > 8){ p.done = true; break; } }
+    p.path.push([p.x, p.y]); }
+  function texts(){ const o = orbit();
+    $('vV').textContent = k.toFixed(2) + ' 倍'; $('vS').textContent = sp.toFixed(1) + ' 年/秒';
+    const h = 0.5*o.v0*1;  // 面積速度 = r v / 2(打ち出し点で速度は半径に垂直)
+    $('eq').innerHTML = o.E < 0
+      ? `<p>軌道：${Math.abs(k - 1) < 1e-6 ? '円' : 'だ円'}　長半径 $a=${o.a.toFixed(2)}$ au，離心率 $e=${o.e.toFixed(2)}$</p><p>周期 $T=${o.T.toFixed(2)}$ 年，$\\dfrac{T^2}{a^3}=${(o.T*o.T/(o.a**3)).toFixed(2)}$ 年²/au³</p><p>面積速度 $\\dfrac12rv=${(h/(2*Math.PI)).toFixed(2)}$(地球の $${k.toFixed(2)}$ 倍)で一定</p>`
+      : `<p>$v_0\\ge\\sqrt2\\,v_{\\text{円}}$：万有引力をふり切って飛んでいく(双曲線・放物線)。</p>`;
+    $('tbl').innerHTML = hist.length ? '<p>' + hist.map(q => `$v_0=${q.k.toFixed(2)}$：$a=${q.a.toFixed(2)}$，$T=${q.T.toFixed(2)}$，$\\dfrac{T^2}{a^3}=${(q.T*q.T/q.a**3).toFixed(2)}$`).join('</p><p>') + '</p><p class="hint">どの軌道でも $\\dfrac{T^2}{a^3}$ は同じ値になる。</p>' : '<p>「打ち出す」を押すと，1周したときの長半径と周期がここにたまる。</p>'; }
+  $('sV').oninput = () => { k = +$('sV').value; run = false; reset(); texts(); draw(); };
+  $('sS').oninput = () => { sp = +$('sS').value; texts(); };
+  $('chA').onchange = draw;
+  $('bGo').onclick = () => { reset(); run = true; };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run && !p.done){ step(dt*sp); if (p.done){ run = false; const o = orbit(); if (o.E < 0){ hist = hist.filter(q => Math.abs(q.k - k) > 1e-6); hist.push({k, a:o.a, T:o.T}); if (hist.length > 5) hist.shift(); texts(); } } draw(); }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  reset(); resize(); texts();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'惑星の速さがいちばん大きいのは？', opts:['太陽にいちばん近いとき','太陽からいちばん遠いとき','どこでも同じ'], a:'太陽にいちばん近いとき', ex:'面積速度一定(第2法則)。$r$ が小さいと $v$ が大きい。'}),
+    () => ({q:'ケプラーの第2法則(面積速度一定)が成り立つ理由は？', opts:['万有引力がいつも太陽の向き(中心力)だから','惑星の質量が小さいから','軌道がだ円だから'], a:'万有引力がいつも太陽の向き(中心力)だから', ex:'中心力は太陽のまわりの回転を変えない(角運動量保存)。'}),
+    () => ({q:'長半径が地球の4倍の惑星の周期は？', opts:['8年','4年','16年'], a:'8年', ex:'$T^2\\propto a^3$ より $T=4^{3/2}=8$ 年。'}),
+    () => ({q:'打ち出す速さを円軌道の速さの $\\sqrt2$ 倍以上にすると？', opts:['もどってこない','円軌道になる','太陽に落ちる'], a:'もどってこない', ex:'運動エネルギーが万有引力による位置エネルギーの深さ $\\dfrac{GMm}{r}$ 以上になる(第2宇宙速度)。'}),
+    () => ({q:'円軌道の速さより少し遅く打ち出すと，打ち出した点は？', opts:['太陽からいちばん遠い点','太陽にいちばん近い点','だ円の真ん中'], a:'太陽からいちばん遠い点', ex:'速さが足りず，内側に落ちこむだ円になる。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

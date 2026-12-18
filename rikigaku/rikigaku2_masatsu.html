@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>斜面と摩擦力(力学 運動の法則)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>斜面と摩擦力 ― 静止摩擦力と動摩擦力</h1>
+  <p>力学「運動の法則」：斜面の傾きを大きくしていくと，静止摩擦力は重力の斜面成分とつりあいながら大きくなり，最大摩擦力をこえるとすべり出す。すべり出すと動摩擦力に変わる</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">そっと置く</button><button id="bPush">下向きに軽くつつく</button><button id="bR">もとにもどす</button></div>
+    <h2>傾きと摩擦力の大きさ(重力 $mg$ との比)</h2>
+    <canvas id="cF"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>斜面の傾き $\theta$</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="0" max="60" step="1" value="20"></div>
+    <div class="grid2">
+      <div class="row"><label><span>静止摩擦係数 $\mu$</span><span class="val" id="vM"></span></label><input type="range" id="sM" min="0" max="1" step="0.05" value="0.5"></div>
+      <div class="row"><label><span>動摩擦係数 $\mu'$</span><span class="val" id="vK"></span></label><input type="range" id="sK" min="0" max="1" step="0.05" value="0.3"></div>
+    </div>
+    <div class="row"><label><span>質量 $m$</span><span class="val" id="vm"></span></label><input type="range" id="sm" min="1" max="5" step="0.5" value="2"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・重力 $mg$ を斜面に平行な成分 $mg\sin\theta$ と垂直な成分 $mg\cos\theta$ に分ける。垂直な方向のつりあいから $N=mg\cos\theta$。</p>
+      <p>・<b>静止摩擦力</b>：すべらないあいだは，つりあいから $R=mg\sin\theta$。大きさは決まっておらず，最大で $\mu N$(最大摩擦力)。</p>
+      <p>・$mg\sin\theta>\mu mg\cos\theta$，つまり $\tan\theta>\mu$ ですべり出す。すべり出す角 $\theta_0$($\tan\theta_0=\mu$)を<b>摩擦角</b>という(質量によらない)。</p>
+      <p>・<b>動摩擦力</b>：すべっているあいだは $\mu'N$(一定)。運動方程式 $ma=mg\sin\theta-\mu'mg\cos\theta$。</p>
+      <p>・$\mu'<\mu$ なので，$\tan\theta$ が $\mu'$ と $\mu$ の間なら，置いただけでは動かないが，つついて動かすとすべり続ける。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cF = $('cF'), xS = cS.getContext('2d'), xF = cF.getContext('2d'), g = 9.8;
+  let th = 20, mu = 0.5, muk = 0.3, m = 2, s = 0.6, v = 0, run = false, wS, wF, hS = 300, hF = 210;
+  const rad = d => d*Math.PI/180, SL = 2.4;
+  function state(){ const t = rad(th), sn = Math.sin(t), cs = Math.cos(t);
+    if (v > 1e-6){ const a = g*(sn - muk*cs); return {mode:'kin', a, f:muk*m*g*cs, sn, cs}; }
+    if (sn <= mu*cs + 1e-9) return {mode:'st', a:0, f:m*g*sn, sn, cs};
+    return {mode:'kin', a:g*(sn - muk*cs), f:muk*m*g*cs, sn, cs}; }
+  function resize(){ wS = setup(cS, hS); wF = setup(cF, hF); draw(); }
+  function drawS(){
+    const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const st = state(), t = rad(th), cs = st.cs, sn = st.sn, yB = H - 30, xR = w - 30;
+    const Ls = Math.min((w - 80)/Math.max(cs, 0.3), (H - 70)/Math.max(sn, 0.01), 520), xL = xR - Ls*cs, yT = yB - Ls*sn;
+    x.fillStyle = '#eef0f2'; x.fillRect(0, yB, w, 8); x.strokeStyle = '#555'; x.lineWidth = 1.5; line(x, 0, yB, w, yB);
+    x.fillStyle = '#e8e2d4'; x.strokeStyle = '#555'; x.beginPath(); x.moveTo(xL, yT); x.lineTo(xR, yB); x.lineTo(xL, yB); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.arc(xR, yB, 34, Math.PI, Math.PI + t); x.stroke(); label(x, 'θ', xR - 46, yB - 6, '#333', 'right', '15px serif');
+    const px = Ls/SL, bw = 46, bh = 30, sp = Math.min(s, SL - 0.45), cx0 = xL + sp*px*cs, cy0 = yT + sp*px*sn, nx = sn, ny = -cs, dx = cs, dy = sn;
+    const bx = cx0 + nx*bh/2, by = cy0 + ny*bh/2;
+    x.save(); x.translate(bx, by); x.rotate(t); x.fillStyle = st.mode === 'st' ? '#7fb3e6' : '#f0a868'; x.strokeStyle = '#333'; x.lineWidth = 1.5; x.fillRect(-bw/2, -bh/2, bw, bh); x.strokeRect(-bw/2, -bh/2, bw, bh); x.restore();
+    const F = 80/(m*g)*Math.min(1, m/2 + 0.5);
+    // 重力の分解(成分は細い線，先から点線)
+    const W = m*g*F; arrow(x, bx, by, bx, by + W, '#c0392b');
+    const ax = bx + dx*W*sn, ay = by + dy*W*sn, bx2 = bx - nx*W*cs, by2 = by - ny*W*cs;
+    x.strokeStyle = '#c0392b'; x.lineWidth = 1.6; line(x, bx, by, ax, ay); line(x, bx, by, bx2, by2);
+    x.setLineDash([3, 3]); x.lineWidth = 1; line(x, bx, by + W, ax, ay); line(x, bx, by + W, bx2, by2); x.setLineDash([]);
+    label(x, 'mg', bx + 6, by + W + 4, '#c0392b', 'left'); label(x, 'mg sinθ', ax + 6, ay + 2, '#c0392b', 'left', '12px serif'); label(x, 'mg cosθ', bx2 - 4, by2 + 14, '#c0392b', 'right', '12px serif');
+    const N = m*g*cs*F; arrow(x, cx0 + dx*8, cy0 + dy*8, cx0 + dx*8 + nx*(N + bh*0), cy0 + dy*8 + ny*N, '#1f5fbf'); label(x, 'N', cx0 + dx*8 + nx*N + 6, cy0 + dy*8 + ny*N, '#1f5fbf', 'left');
+    const fx = cx0 - dx*bw/2, fy = cy0 - dy*bw/2, fl = st.f*F;
+    if (fl > 1){ arrow(x, cx0 - dx*4, cy0 - dy*4, cx0 - dx*(4 + fl), cy0 - dy*(4 + fl), '#0b7a5a'); label(x, st.mode === 'st' ? 'R(静止摩擦力)' : "μ'N(動摩擦力)", cx0 - dx*(4 + fl) - 4, cy0 - dy*(4 + fl) - 6, '#0b7a5a', 'right', '13px sans-serif'); }
+    if (st.mode === 'kin' && Math.abs(st.a) > 0.01) { const ox = bx + nx*34 + dx*34, oy = by + ny*34 + dy*34; accel(x, ox, oy, ox + dx*(14 + st.a*6), oy + dy*(14 + st.a*6), '#7b3fb0'); label(x, 'a', ox + dx*(14 + st.a*6) + 6, oy + dy*(14 + st.a*6) - 4, '#7b3fb0', 'left'); }
+    label(x, st.mode === 'st' ? '静止している(静止摩擦力)' : v > 0 ? `すべっている　速さ ${v.toFixed(2)} m/s` : 'すべり出す', 10, 20, st.mode === 'st' ? '#1f5fbf' : '#e8590c', 'left', 'bold 14px sans-serif');
+  }
+  function drawF(){
+    const x = xF, w = wF, H = hF; x.clearRect(0, 0, w, H);
+    const x0 = 44, x1 = w - 14, y0 = H - 28, y1 = 14, X = d => x0 + d/60*(x1 - x0), Y = r => y0 - r/1.0*(y0 - y1);
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y0, x1, y0); line(x, x0, y0, x0, y1);
+    for (let d = 0; d <= 60; d += 10) label(x, d + '°', X(d), y0 + 15, '#5b6470', 'center', '11px sans-serif');
+    for (let r = 0; r <= 1; r += 0.5) label(x, String(r), x0 - 6, Y(r) + 4, '#5b6470', 'right', '11px sans-serif');
+    label(x, '摩擦力 / mg', x0 + 4, y1 + 4, '#5b6470', 'left', '12px sans-serif'); label(x, 'θ', x1, y0 - 6, '#5b6470', 'right', '13px serif');
+    const curve = (fn, col, lw, dash) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.beginPath(); for (let d = 0; d <= 60; d += 0.5){ const r = fn(rad(d)); d ? x.lineTo(X(d), Y(r)) : x.moveTo(X(d), Y(r)); } x.stroke(); x.setLineDash([]); };
+    curve(t => Math.sin(t), '#c0392b', 1, [3, 3]); curve(t => mu*Math.cos(t), '#1f5fbf', 1, [5, 4]);
+    const t0 = Math.atan(mu)*180/Math.PI;
+    curve(t => (t <= Math.atan(mu) ? Math.sin(t) : muk*Math.cos(t)), '#0b7a5a', 3);
+    x.setLineDash([2, 3]); x.strokeStyle = '#888'; line(x, X(t0), y0, X(t0), Y(Math.sin(rad(t0)))); x.setLineDash([]);
+    label(x, `摩擦角 ${t0.toFixed(1)}°`, X(t0) + 4, y0 - 6, '#555', 'left', '11px sans-serif');
+    label(x, 'sinθ(重力の斜面成分)', X(52), Y(Math.sin(rad(52))) - 6, '#c0392b', 'right', '11px serif');
+    label(x, 'μ cosθ(最大摩擦力)', X(8), Y(mu*Math.cos(rad(8))) - 6, '#1f5fbf', 'left', '11px serif');
+    const st = state(); x.fillStyle = '#0b7a5a'; x.beginPath(); x.arc(X(th), Y(st.f/(m*g)), 5, 0, 2*Math.PI); x.fill();
+  }
+  function draw(){ if (!wS) return; drawS(); drawF(); }
+  function sync(){ th = +$('sT').value; mu = +$('sM').value; if (+$('sK').value > mu) $('sK').value = mu; muk = +$('sK').value; m = +$('sm').value;
+    $('vT').textContent = th + '°'; $('vM').textContent = mu.toFixed(2); $('vK').textContent = muk.toFixed(2); $('vm').textContent = m + ' kg';
+    const st = state(), N = m*g*st.cs;
+    $('eq').innerHTML = `<p>$mg\\sin\\theta=${(m*g*st.sn).toFixed(1)}$ N，$N=mg\\cos\\theta=${N.toFixed(1)}$ N，最大摩擦力 $\\mu N=${(mu*N).toFixed(1)}$ N</p>` +
+      (st.mode === 'st' ? `<p><b>すべらない</b>：静止摩擦力 $R=mg\\sin\\theta=${st.f.toFixed(1)}$ N($\\le\\mu N$)</p>` : `<p><b>すべる</b>：加速度 $a=g(\\sin\\theta-\\mu'\\cos\\theta)=${f2(st.a)}$ m/s²</p>`) +
+      `<p>$\\tan\\theta=${Math.tan(rad(th)).toFixed(2)}$，摩擦角 $\\theta_0=${(Math.atan(mu)*180/Math.PI).toFixed(1)}^\\circ$</p>`;
+    draw(); }
+  ['sT','sM','sK','sm'].forEach(id => $(id).oninput = () => { if (id !== 'sm'){ v = 0; s = 0.6; run = false; } sync(); });
+  $('bGo').onclick = () => { s = 0.6; v = 0; run = true; };
+  $('bPush').onclick = () => { if (s > SL - 0.2) s = 0.6; v = 0.6; run = true; sync(); };
+  $('bR').onclick = () => { s = 0.6; v = 0; run = false; sync(); };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ const st = state(); if (st.mode === 'kin'){ v += st.a*dt; if (v <= 0){ v = 0; if (state().mode === 'st') run = false; } s += v*dt; if (s >= SL - 0.45){ s = SL - 0.45; run = false; } } else run = false; draw(); $('vT') && null; }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'あらい斜面上で物体が静止している。静止摩擦力の大きさは？', opts:['$mg\\sin\\theta$','$\\mu mg\\cos\\theta$','$\\mu mg$'], a:'$mg\\sin\\theta$', ex:'静止しているので力のつりあいから決まる。$\\mu N$ は最大値。'}),
+    () => ({q:'静止摩擦係数 $\\mu$ の斜面で，物体がすべり出す角 $\\theta_0$ は？', opts:['$\\tan\\theta_0=\\mu$','$\\sin\\theta_0=\\mu$','$\\cos\\theta_0=\\mu$'], a:'$\\tan\\theta_0=\\mu$', ex:'$mg\\sin\\theta_0=\\mu mg\\cos\\theta_0$。質量によらない。'}),
+    () => ({q:'質量を2倍にすると，すべり出す角は？', opts:['変わらない','大きくなる','小さくなる'], a:'変わらない', ex:'$\\tan\\theta_0=\\mu$ に $m$ が入らない。スライダーで確かめよう。'}),
+    () => ({q:'すべっている物体の加速度の大きさは？(下向き正)', opts:["$g(\\sin\\theta-\\mu'\\cos\\theta)$","$g\\sin\\theta$","$g(\\sin\\theta+\\mu'\\cos\\theta)$"], a:"$g(\\sin\\theta-\\mu'\\cos\\theta)$", ex:"動摩擦力 $\\mu'mg\\cos\\theta$ は運動と逆向き(斜面上向き)。"}),
+    () => ({q:"$\\mu'<\\tan\\theta<\\mu$ の斜面に物体をそっと置き，つついて動かした。その後は？", opts:['すべり続ける(加速する)','すぐ止まる','等速で動く'], a:'すべり続ける(加速する)', ex:"$mg\\sin\\theta>\\mu'mg\\cos\\theta$ なので動き出したら加速する。"}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

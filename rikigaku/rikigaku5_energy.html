@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>力学的エネルギー保存(力学 仕事とエネルギー)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>力学的エネルギー保存 ― 運動エネルギーと位置エネルギー</h1>
+  <p>力学「仕事とエネルギー」：なめらかなコースを転がる物体の，運動エネルギーと位置エネルギーの和(力学的エネルギー)は一定。摩擦があると熱に変わって減っていく</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="u" class="on">谷が1つのコース</button><button data-k="w">山が1つあるコース</button></div>
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">はなす</button><button id="bR">もとにもどす</button><label><input type="checkbox" id="chF"> 摩擦・空気抵抗あり</label></div>
+    <h2>エネルギーの内わけ</h2>
+    <canvas id="cB"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>はなす位置の高さ $h$</span><span class="val" id="vH"></span></label><input type="range" id="sH" min="0.5" max="2.9" step="0.1" value="2.4"></div>
+    <div class="row"><label><span>質量 $m$</span><span class="val" id="vm"></span></label><input type="range" id="sm" min="0.5" max="3" step="0.5" value="1"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・<b>力学的エネルギー</b>＝運動エネルギー $\dfrac12mv^2$ ＋ 位置エネルギー $mgh$。</p>
+      <p>・面からの垂直抗力は運動の向きに垂直で仕事をしない。仕事をするのが重力(保存力)だけなら，力学的エネルギーは一定(<b>力学的エネルギー保存則</b>)。</p>
+      <p>・だから，同じ高さにもどると同じ速さになり，はなした高さ(点線)より高くは上がれない。山の高さが点線より高いとこえられない。</p>
+      <p>・摩擦や空気抵抗(保存力でない力)が負の仕事をすると，その分だけ力学的エネルギーが減り，熱になる：$E_{\text{後}}-E_{\text{前}}=W_{\text{非保存力}}$。</p>
+      <p>・速さは $v=\sqrt{2g(h-y)}$ で，質量によらない。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cB = $('cB'), xS = cS.getContext('2d'), xB = cB.getContext('2d'), g = 9.8;
+  let kind = 'u', h0 = 2.4, m = 1, fr = false, X = 0, V = 0, heat = 0, run = false, wS, wB, hS = 300, hB = 150, trail = [];
+  const Y = {u: x => 0.11*(x - 5)**2, w: x => (1.5 + 1.5*Math.cos(2*Math.PI*x/5))*(1 - 0.4*Math.exp(-(((x - 5)/1.1)**2)))};
+  const yf = x => Y[kind](x), dy = x => (yf(x + 1e-3) - yf(x - 1e-3))/2e-3;
+  function startX(){ // 左側で高さ h0 になる x
+    let a = 0, b = kind === 'u' ? 5 : 2.5; for (let i = 0; i < 50; i++){ const c = (a + b)/2; if (yf(c) > h0) a = c; else b = c; } return (a + b)/2; }
+  function reset(){ X = startX(); V = 0; heat = 0; run = false; trail = []; }
+  function resize(){ wS = setup(cS, hS); wB = setup(cB, hB); draw(); }
+  function drawS(){
+    const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const x0 = 46, x1 = w - 14, yb = H - 30, S = Math.min((x1 - x0)/10, (yb - 30)/3.2), PX = v => x0 + v*S, PY = v => yb - v*S;
+    x.strokeStyle = '#eef0f2'; x.lineWidth = 1; for (let k = 0; k <= 3; k++){ line(x, x0, PY(k), x1, PY(k)); label(x, k + ' m', x0 - 6, PY(k) + 4, '#5b6470', 'right', '11px sans-serif'); }
+    x.fillStyle = '#e8e2d4'; x.beginPath(); x.moveTo(PX(0), yb + 10); for (let v = 0; v <= 10.001; v += 0.05) x.lineTo(PX(v), PY(yf(v))); x.lineTo(PX(10), yb + 10); x.closePath(); x.fill();
+    x.strokeStyle = '#555'; x.lineWidth = 2; x.beginPath(); for (let v = 0; v <= 10.001; v += 0.05){ v ? x.lineTo(PX(v), PY(yf(v))) : x.moveTo(PX(v), PY(yf(v))); } x.stroke();
+    const E = 0.5*m*V*V + m*g*yf(X), hE = E/(m*g);
+    x.setLineDash([6, 4]); x.strokeStyle = '#c0392b'; x.lineWidth = 1.5; line(x, x0, PY(h0), x1, PY(h0)); x.setLineDash([]);
+    label(x, 'はなした高さ', x1, PY(h0) - 5, '#c0392b', 'right', '12px sans-serif');
+    if (fr && heat > 0.01){ x.setLineDash([2, 3]); x.strokeStyle = '#7b3fb0'; line(x, x0, PY(hE), x1, PY(hE)); x.setLineDash([]); label(x, 'いまの力学的エネルギーで上がれる高さ', x1, PY(hE) + 14, '#7b3fb0', 'right', '11px sans-serif'); }
+    trail.forEach((p, i) => { x.fillStyle = `rgba(31,95,191,${0.08 + 0.3*i/trail.length})`; x.beginPath(); { const s2 = dy(p), q2 = Math.hypot(1, s2); x.arc(PX(p) - 9*s2/q2, PY(yf(p)) - 9/q2, 3, 0, 2*Math.PI); }; x.fill(); });
+    const sl = dy(X), nn = Math.hypot(1, sl), nx = -sl/nn, ny = 1/nn, bx = PX(X) + nx*9*0 - (-sl/nn)*0, by = PY(yf(X));
+    const cx = PX(X) - (sl/nn)*(-9), cy = by - 9/nn;
+    x.fillStyle = '#1f5fbf'; x.strokeStyle = '#123'; x.lineWidth = 1.2; x.beginPath(); x.arc(PX(X) - 9*sl/nn, by - 9/nn, 9, 0, 2*Math.PI); x.fill(); x.stroke();
+    // 高さ
+    x.strokeStyle = '#1f5fbf'; x.setLineDash([2, 3]); x.lineWidth = 1; line(x, PX(X), by, PX(X), PY(0)); x.setLineDash([]);
+    label(x, `v = ${Math.abs(V).toFixed(2)} m/s`, 10, 20, '#1f2328', 'left', 'bold 13px sans-serif');
+    label(x, `高さ ${yf(X).toFixed(2)} m`, 10, 38, '#1f2328', 'left', '13px sans-serif');
+  }
+  function drawB(){
+    const x = xB, w = wB, H = hB; x.clearRect(0, 0, w, H);
+    const E0 = m*g*h0, K = 0.5*m*V*V, U = m*g*yf(X), x0 = 96, x1 = w - 70, S = (x1 - x0)/(E0*1.02), rows = [['運動', K, '#1f5fbf'], ['位置', U, '#c0392b'], ['熱', heat, '#888']];
+    rows.forEach((r, i) => { const y = 10 + i*28; label(x, r[0] + 'エネルギー', 8, y + 14, r[2], 'left', 'bold 12px sans-serif');
+      x.fillStyle = r[2]; x.fillRect(x0, y, Math.max(0, r[1])*S, 18); label(x, r[1].toFixed(1) + ' J', x0 + Math.max(0, r[1])*S + 6, y + 14, '#1f2328', 'left', '12px sans-serif'); });
+    const y = 10 + 3*28 + 6; label(x, '合計', 8, y + 14, '#1f2328', 'left', 'bold 12px sans-serif');
+    x.fillStyle = '#1f5fbf'; x.fillRect(x0, y, K*S, 18); x.fillStyle = '#c0392b'; x.fillRect(x0 + K*S, y, U*S, 18); x.fillStyle = '#bbb'; x.fillRect(x0 + (K + U)*S, y, Math.max(0, heat)*S, 18);
+    label(x, (K + U).toFixed(1) + ' J(力学的エネルギー)', x0 + 4, y + 36, '#1f2328', 'left', '12px sans-serif');
+    x.strokeStyle = '#333'; x.setLineDash([3, 3]); line(x, x0 + E0*S, 6, x0 + E0*S, y + 22); x.setLineDash([]);
+  }
+  function draw(){ if (!wS) return; drawS(); drawB(); }
+  function sync(){ h0 = +$('sH').value; m = +$('sm').value; fr = $('chF').checked; $('vH').textContent = h0.toFixed(1) + ' m'; $('vm').textContent = m + ' kg';
+    const hill = kind === 'w' ? yf(5) : null;
+    $('eq').innerHTML = `<p>はなすときの力学的エネルギー $E=mgh=${(m*g*h0).toFixed(1)}$ J</p><p>いちばん低い点の速さ $v=\\sqrt{2gh}=${Math.sqrt(2*g*h0).toFixed(2)}$ m/s${fr ? '(摩擦がなければ)' : ''}</p>` +
+      (hill ? `<p>真ん中の山の高さ $${hill.toFixed(2)}$ m → ${h0 > hill ? 'こえられる' : '<b>こえられない</b>'}${fr ? '(摩擦がなければ)' : ''}</p>` : '');
+    draw(); }
+  ['sH','sm'].forEach(id => $(id).oninput = () => { sync(); reset(); draw(); });
+  $('chF').onchange = () => { sync(); reset(); draw(); };
+  segs('segK', k => { kind = k; if (k === 'w' && +$('sH').value > 2.9) $('sH').value = 2.8; sync(); reset(); draw(); });
+  $('bGo').onclick = () => { reset(); run = true; };
+  $('bR').onclick = () => { reset(); draw(); };
+  let last = performance.now(), tc = 0;
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ const n = 20, h = dt/n; for (let i = 0; i < n; i++){ const sl = dy(X), q = Math.sqrt(1 + sl*sl); let a = -g*sl/q; const Eb = 0.5*m*V*V;
+        if (fr) a -= 0.25*V; V += a*h; X += V/q*h; if (X < 0.02){ X = 0.02; V = Math.abs(V); } if (X > 9.98){ X = 9.98; V = -Math.abs(V); }
+        if (fr) heat = Math.max(0, m*g*h0 - 0.5*m*V*V - m*g*yf(X)); }
+      if (!fr) { const E = 0.5*m*V*V + m*g*yf(X), d = m*g*h0 - m*g*yf(X); V = Math.sign(V || 1)*Math.sqrt(Math.max(0, 2*d/m)); }
+      tc += dt; if (tc > 0.08){ tc = 0; trail.push(X); if (trail.length > 25) trail.shift(); }
+      draw(); }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  reset(); resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'なめらかな面の上で，高さ $h$ から静かにはなした物体の，高さ $0$ での速さは？', opts:['$\\sqrt{2gh}$','$2gh$','$\\sqrt{gh}$'], a:'$\\sqrt{2gh}$', ex:'$mgh=\\dfrac12mv^2$。質量によらない。'}),
+    () => ({q:'なめらかな面で，物体が上がれるいちばん高い位置は？', opts:['はなした高さと同じ','はなした高さより高い','はなした高さより低い'], a:'はなした高さと同じ', ex:'力学的エネルギーが保存し，いちばん高い点では速さ $0$。'}),
+    () => ({q:'面から受ける垂直抗力のする仕事は？', opts:['$0$','正','負'], a:'$0$', ex:'垂直抗力は運動の向きにいつも垂直。'}),
+    () => ({q:'摩擦があるとき，力学的エネルギーの減った分は？', opts:['摩擦力のした仕事(熱になる)','重力のした仕事','垂直抗力のした仕事'], a:'摩擦力のした仕事(熱になる)', ex:'$E_{\\text{後}}-E_{\\text{前}}=W_{\\text{摩擦}}$($<0$)。'}),
+    () => ({q:'質量を2倍にすると，いちばん低い点での速さは？', opts:['変わらない','$\\sqrt2$ 倍','2倍'], a:'変わらない', ex:'$\\dfrac12mv^2=mgh$ の両辺の $m$ が消える。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

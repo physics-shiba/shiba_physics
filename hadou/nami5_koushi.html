@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回折格子(波 光の干渉)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>回折格子 ― たくさんのスリットで明線が鋭くなる</h1>
+  <p>波「光の干渉」：となりあうスリットの経路差 $d\sin\theta$ が波長の整数倍の向きに，すべての光が強め合って明線ができる。スリットの数・間隔・波長を変えてみよう</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <h2>スクリーン上の明るさ(横軸は $\sin\theta$)</h2>
+    <canvas id="cI"></canvas>
+    <h2>となりのスリットからの光の経路差(1次の明線の向き)</h2>
+    <canvas id="cD"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="seg" id="segN"><button data-k="2">スリット2本</button><button data-k="3">3本</button><button data-k="6">6本</button><button data-k="40" class="on">40本(格子)</button></div>
+    <div class="row"><label><span>格子定数(スリットの間隔) $d$</span><span class="val" id="vD"></span></label><input type="range" id="sD" min="1" max="6" step="0.1" value="2"></div>
+    <div class="row"><label><span>光の波長 $\lambda$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="400" max="700" step="5" value="550"></div>
+    <div class="btns"><label><input type="checkbox" id="chW"> 白色光にする</label></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・となりあうスリットから出た光の経路差は $d\sin\theta$。これが波長の整数倍のとき，<b>すべてのスリットからの光が強め合う</b>：$d\sin\theta=m\lambda$($m=0,\pm1,\pm2,\cdots$)。</p>
+      <p>・スリットの数が多いほど，明線は<b>細く，鋭く</b>なる(明線の位置は変わらない)。少しでも角度がずれると，どこかのスリットの光どうしが打ち消し合うから。</p>
+      <p>・波長が長い(赤い)光ほど大きく曲がる。白色光を当てると，$m=0$ は白，$m\ne0$ では色に分かれる(スペクトル)。</p>
+      <p>・$d$ が小さい(1 mm あたりの本数が多い)ほど，明線の間隔は広い。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cI = $('cI'), cD = $('cD'), xS = cS.getContext('2d'), xI = cI.getContext('2d'), xD = cD.getContext('2d');
+  let N = 40, d = 2, lam = 550, white = false, wS, wI, wD, hS = 290, hI = 180, hD = 190;
+  function rgb(l){ let r = 0, g = 0, b = 0;
+    if (l < 440){ r = -(l - 440)/60; b = 1; } else if (l < 490){ g = (l - 440)/50; b = 1; } else if (l < 510){ g = 1; b = -(l - 510)/20; } else if (l < 580){ r = (l - 510)/70; g = 1; } else if (l < 645){ r = 1; g = -(l - 645)/65; } else r = 1;
+    const f = l < 420 ? 0.3 + 0.7*(l - 400)/20 : l > 680 ? 0.3 + 0.7*(700 - l)/20 : 1; return [r*f, g*f, b*f]; }
+  const css = (c, a) => `rgba(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)},${a ?? 1})`;
+  function I(s, l){ const ph = Math.PI*d*1000*s/l; const sn = Math.sin(ph); if (Math.abs(sn) < 1e-9) return 1; const v = Math.sin(N*ph)/(N*sn); return v*v; }
+  const LS = () => white ? [410, 440, 470, 500, 530, 560, 590, 620, 650, 680] : [lam];
+  function resize(){ wS = setup(cS, hS); wI = setup(cI, hI); wD = setup(cD, hD); draw(); }
+  function drawS(){ const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H); x.fillStyle = '#10131c'; x.fillRect(0, 0, w, H);
+    const gx = 60, cy = H/2, sx = w - 46, L = (H/2 - 12)/1.25;
+    // 入射光
+    for (let k = -3; k <= 3; k++){ x.strokeStyle = white ? 'rgba(255,255,255,0.5)' : css(rgb(lam), 0.6); x.lineWidth = 1.5; line(x, 4, cy + k*10, gx, cy + k*10); }
+    x.fillStyle = '#c8ccd6'; x.fillRect(gx - 3, cy - 70, 6, 140); x.fillStyle = '#10131c'; const ns = Math.min(N, 14); for (let i = 0; i < ns; i++){ const yy = cy - 60 + 120*(i + 0.5)/ns; x.fillRect(gx - 3, yy - 1.5, 6, 3); }
+    label(x, N > 14 ? '回折格子' : `スリット ${N} 本`, gx, cy + 88, '#c8ccd6', 'center', '12px sans-serif');
+    // 明線への光とスクリーン
+    x.fillStyle = '#1d2230'; x.fillRect(sx, 6, 12, H - 12);
+    const img = x.createImageData(1, 1);
+    for (let py = 6; py < H - 6; py++){ const tn = (cy - py)/L, s = tn/Math.sqrt(1 + tn*tn); let c = [0, 0, 0]; const ls = LS();
+      ls.forEach(l => { const v = I(s, l), q = rgb(l); c[0] += v*q[0]; c[1] += v*q[1]; c[2] += v*q[2]; }); const k = white ? 2.2/ls.length : 1;
+      x.fillStyle = css([Math.min(1, c[0]*k), Math.min(1, c[1]*k), Math.min(1, c[2]*k)]); x.fillRect(sx, py, 12, 1); }
+    LS().forEach(l => { for (let m = -6; m <= 6; m++){ const s = m*l/(d*1000); if (Math.abs(s) >= 1) continue; const tn = s/Math.sqrt(1 - s*s), py = cy - L*tn; if (py < 6 || py > H - 6) continue;
+      x.strokeStyle = css(white ? rgb(l) : rgb(lam), white ? 0.35 : 0.7); x.lineWidth = white ? 1 : 1.5; line(x, gx, cy, sx, py);
+      if (!white || l === 650 || m === 0) if (l === LS()[0] || !white || l === 650) label(x, m === 0 ? 'm = 0' : `m = ${m}`, sx - 6, py - 4, '#e8ecf5', 'right', '11px serif'); } });
+    label(x, '(図は縦方向を縮めてある)', 10, 18, '#8a90a0', 'left', '11px sans-serif'); label(x, 'スクリーン', sx + 6, H - 10, '#c8ccd6', 'center', '11px sans-serif');
+  }
+  function drawI(){ const x = xI, w = wI, H = hI; x.clearRect(0, 0, w, H);
+    const x0 = 30, x1 = w - 12, y0 = H - 24, y1 = 12, X = s => x0 + (s + 1)/2*(x1 - x0), Y = v => y0 - v*(y0 - y1);
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y0, x1, y0); line(x, X(0), y0, X(0), y1);
+    [-1, -0.5, 0, 0.5, 1].forEach(s => label(x, String(s), X(s), y0 + 14, '#5b6470', 'center', '11px sans-serif'));
+    const ls = white ? [450, 550, 650] : [lam];
+    ls.forEach(l => { x.strokeStyle = css(rgb(l)); x.lineWidth = 1.5; x.beginPath(); const n = 2400; for (let i = 0; i <= n; i++){ const s = -1 + 2*i/n, v = I(s, l); i ? x.lineTo(X(s), Y(v)) : x.moveTo(X(s), Y(v)); } x.stroke(); });
+    if (!white) for (let m = -6; m <= 6; m++){ const s = m*lam/(d*1000); if (Math.abs(s) >= 1) continue; label(x, String(m), X(s), y1 + 2, '#1f2328', 'center', '11px serif'); }
+    label(x, white ? '青・緑・赤の3色だけ表示' : '数字は次数 m', x1, y1 + 2, '#5b6470', 'right', '11px sans-serif');
+  }
+  function drawD(){ const x = xD, w = wD, H = hD; x.clearRect(0, 0, w, H);
+    const s1 = (white ? 550 : lam)/(d*1000); if (s1 >= 1){ label(x, '1次の明線ができない(d < λ)', 10, 30, '#c0392b', 'left', '13px sans-serif'); return; }
+    const th = Math.asin(s1), D = 70, gx = 120, cy = H/2, c = Math.cos(th), sn = Math.sin(th);
+    x.fillStyle = '#c8ccd6'; x.fillRect(gx - 3, 10, 6, H - 20); const ys = [cy - D, cy, cy + D];
+    ys.forEach(y => { x.fillStyle = '#fff'; x.fillRect(gx - 3, y - 4, 6, 8); });
+    const col = css(rgb(white ? 550 : lam));
+    ys.forEach(y => { x.strokeStyle = col; x.lineWidth = 2; line(x, gx, y, gx + 320*c, y - 320*sn); });
+    // 上のスリットから下の光線への垂線(足)
+    const A = [gx, ys[1]], B = [gx, ys[2]], foot = [B[0] + D*sn*c, B[1] - D*sn*sn];
+    x.setLineDash([4, 3]); x.strokeStyle = '#555'; x.lineWidth = 1; line(x, A[0], A[1], foot[0], foot[1]); x.setLineDash([]);
+    x.strokeStyle = '#e8590c'; x.lineWidth = 4; line(x, B[0], B[1], foot[0], foot[1]); label(x, 'd sinθ', foot[0] + 8, foot[1] + 16, '#e8590c', 'left', 'bold 13px serif');
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1; line(x, gx - 30, A[1], gx - 30, B[1]); line(x, gx - 34, A[1], gx - 26, A[1]); line(x, gx - 34, B[1], gx - 26, B[1]); label(x, 'd', gx - 38, (A[1] + B[1])/2 + 4, '#1f2328', 'right', '14px serif');
+    x.setLineDash([2, 3]); x.strokeStyle = '#999'; line(x, gx, ys[0], gx + 120, ys[0]); x.setLineDash([]); x.strokeStyle = '#555'; x.beginPath(); x.arc(gx, ys[0], 50, -th, 0); x.stroke(); label(x, 'θ', gx + 56, ys[0] - 4, '#333', 'left', '14px serif');
+    label(x, `d sinθ = ${(d*sn).toFixed(2)} µm = λ`, w - 10, 20, '#1f2328', 'right', '13px serif');
+    label(x, '→ どのとなりあうスリットでも経路差が1波長：全部強め合う', w - 10, 38, '#5b6470', 'right', '11px sans-serif'); }
+  function draw(){ if (!wS) return; drawS(); drawI(); drawD(); }
+  function sync(){ d = +$('sD').value; lam = +$('sL').value; white = $('chW').checked; $('vD').textContent = d.toFixed(1) + ' μm'; $('vL').textContent = lam + ' nm';
+    $('sL').style.accentColor = css(rgb(lam)); const ms = Math.floor(d*1000/lam);
+    $('eq').innerHTML = `<p>1 mm あたりのスリットの数 $\\dfrac{1}{d}=${(1000/d).toFixed(0)}$ 本</p>` + (white ? '<p>白色光：$m=0$ は白。$m=1$ では紫が内側，赤が外側。</p>' :
+      `<p>1次の明線：$\\sin\\theta_1=\\dfrac{\\lambda}{d}=${(lam/(d*1000)).toFixed(3)}$，$\\theta_1=${(Math.asin(Math.min(1, lam/(d*1000)))*180/Math.PI).toFixed(1)}^\\circ$</p><p>見える明線は $m=0,\\pm1,\\cdots,\\pm${ms}$ の $${2*ms + 1}$ 本($|\\sin\\theta|<1$)</p>`);
+    draw(); }
+  ['sD','sL'].forEach(id => $(id).oninput = sync); $('chW').onchange = sync;
+  segs('segN', k => { N = +k; sync(); });
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'回折格子で明線ができる条件は？', opts:['$d\\sin\\theta=m\\lambda$','$d\\sin\\theta=\\left(m+\\dfrac12\\right)\\lambda$','$d=m\\lambda$'], a:'$d\\sin\\theta=m\\lambda$', ex:'となりのスリットとの経路差が波長の整数倍。'}),
+    () => ({q:'スリットの数を増やすと明線は？', opts:['細く鋭くなる(位置は同じ)','間隔が広がる','太くなる'], a:'細く鋭くなる(位置は同じ)', ex:'「スリット2本」と「40本」で比べよう。'}),
+    () => ({q:'白色光を回折格子に当てたとき，1次の明線でいちばん外側(大きく曲がる)のは？', opts:['赤','紫','緑'], a:'赤', ex:'$\\sin\\theta=\\dfrac{\\lambda}{d}$ で，波長が長いほど $\\theta$ が大きい。'}),
+    () => ({q:'1 mm あたり 500 本の格子($d=2.0$ μm)に波長 $500$ nm の光。$\\sin\\theta_1$ は？', opts:['$0.25$','$0.5$','$4$'], a:'$0.25$', ex:'$\\dfrac{0.5}{2.0}=0.25$。'}),
+    () => ({q:'格子定数 $d$ を小さくすると明線の間隔は？', opts:['広くなる','せまくなる','変わらない'], a:'広くなる', ex:'$\\sin\\theta=\\dfrac{m\\lambda}{d}$。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>
