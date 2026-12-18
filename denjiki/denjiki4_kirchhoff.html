@@ -130,7 +130,7 @@
     x.strokeStyle = '#222'; x.lineWidth = 2;
     const wire = (a, b) => { const p = P(...a), q = P(...b); line(x, p[0], p[1], q[0], q[1]); };
     // 導線
-    wire([0,0],[2,0]); wire([0,0],[0,.43]); wire([0,.57],[0,1]); wire([2,0],[2,.43]); wire([2,.57],[2,1]);
+    wire([0,0],[2,0]); wire([0,0],[0,.475]); wire([0,.525],[0,1]); wire([2,0],[2,.475]); wire([2,.525],[2,1]);
     wire([0,1],[.3,1]); wire([.7,1],[1.3,1]); wire([1.7,1],[2,1]); wire([1,1],[1,.7]); wire([1,.3],[1,0]);
     // 抵抗(四角)
     const res = (a, b, name, horiz) => { const p = P(...a), q = P(...b); x.fillStyle = '#fff'; x.lineWidth = 2;
@@ -138,7 +138,7 @@
       else { x.fillRect(p[0] - 7, q[1], 14, p[1] - q[1]); x.strokeRect(p[0] - 7, q[1], 14, p[1] - q[1]); label(x, name, p[0] + 11, (p[1] + q[1])/2 + 5, '#222', 'left', '14px sans-serif'); } };
     res([.3,1],[.7,1],'R₁',true); res([1.3,1],[1.7,1],'R₂',true); res([1,.7],[1,.3],'R₃',false);
     // 電池(長い線＝正極が上)
-    const bat = (u, name) => { const p = P(u, .57), q = P(u, .43); x.lineWidth = 2; line(x, p[0] - 13, p[1], p[0] + 13, p[1]); x.lineWidth = 4; line(x, q[0] - 6, q[1], q[0] + 6, q[1]);
+    const bat = (u, name) => { const p = P(u, .525), q = P(u, .475); x.lineWidth = 2; line(x, p[0] - 13, p[1], p[0] + 13, p[1]); x.lineWidth = 4; line(x, q[0] - 6, q[1], q[0] + 6, q[1]);
       label(x, name, u === 0 ? p[0] - 16 : p[0] + 16, (p[1] + q[1])/2 + 5, '#222', u === 0 ? 'right' : 'left', '14px sans-serif'); };
     bat(0, 'E₁'); bat(2, 'E₂');
     // 点の名前

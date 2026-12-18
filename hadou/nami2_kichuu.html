@@ -167,7 +167,8 @@
     $('lbE').style.display = kind === 's' ? 'none' : ''; $('lL').innerHTML = kind === 's' ? '弦の長さ $\\ell$' : '管の長さ $\\ell$';
     info(); draw();
   }
-  document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { kind = b.dataset.k; sweep = false; sync(); });
+  const toBase = () => { f = fRes(1); $('sF').value = Math.round(f); };
+  document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { kind = b.dataset.k; sweep = false; toBase(); sync(); });
   $('sF').oninput = () => { f = +$('sF').value; sweep = false; sync(); };
   $('sL').oninput = () => { L = +$('sL').value/100; sync(); };
   $('chE').onchange = () => { endC = $('chE').checked; sync(); };
@@ -182,7 +183,7 @@
     draw(); requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
   window.addEventListener('resize', () => { if (cW.clientWidth !== wW && cW.clientWidth > 0) resize(); });
-  resize(); sync();
+  toBase(); resize(); sync();
   document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
 
   // ---- 確認問題 ----

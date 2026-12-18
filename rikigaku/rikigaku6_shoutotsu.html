@@ -132,8 +132,10 @@
     ball(p.xa, p.rA, '#c0392b', 'A', mA, after ? c.uA : vA);
     ball(p.xb, p.rB, '#1f5fbf', 'B', mB, after ? c.uB : vB);
     // 重心
-    const gx = X(p.xg); x.strokeStyle = '#0b7a5a'; x.lineWidth = 2; line(x, gx - 6, yF + 4, gx + 6, yF + 16); line(x, gx + 6, yF + 4, gx - 6, yF + 16);
-    label(x, 'G', gx + 9, yF + 15, '#0b7a5a', 'left', 'bold 12px KaTeX_Main, serif');
+    const gx = X(p.xg), gy = yF + 12, gr = 6; x.fillStyle = '#fff'; x.beginPath(); x.arc(gx, gy, gr, 0, 2*Math.PI); x.fill();
+    x.fillStyle = '#0b7a5a'; [[-Math.PI/2, 0], [Math.PI/2, Math.PI]].forEach(([a0, a1]) => { x.beginPath(); x.moveTo(gx, gy); x.arc(gx, gy, gr, a0, a1); x.closePath(); x.fill(); });
+    x.strokeStyle = '#0b7a5a'; x.lineWidth = 1.3; x.beginPath(); x.arc(gx, gy, gr, 0, 2*Math.PI); x.stroke(); line(x, gx - gr, gy, gx + gr, gy); line(x, gx, gy - gr, gx, gy + gr);
+    label(x, 'G', gx + 9, yF + 16, '#0b7a5a', 'left', 'bold 12px KaTeX_Main, serif');
     if (gFrame) label(x, '重心 G から見た運動', 8, 18, '#5b6470', 'left', '13px KaTeX_Main, sans-serif'); else label(x, `t = ${t.toFixed(2)} s`, 8, 18, '#5b6470', 'left', '13px sans-serif');
     if (!c.hit) label(x, 'A が B に追いつかないので衝突しない', w/2, 40, '#c0392b', 'center', 'bold 13px sans-serif');
     else if (Math.abs(t - TC) < 0.06) label(x, '衝突！', X(XC + shift), 40, '#e8590c', 'center', 'bold 15px sans-serif');

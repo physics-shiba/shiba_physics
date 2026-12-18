@@ -21,7 +21,7 @@
   .two{display:grid;gap:10px;grid-template-columns:1fr 1fr}
   @media (max-width:560px){ .two{grid-template-columns:1fr} }
   .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-  .seg button{flex:1 1 40%;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button{flex:1 1 22%;font:inherit;font-size:.95rem;font-weight:700;padding:8px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
   .seg button.on{border-color:var(--accent);background:#e6f3ee}
   .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
   .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
@@ -54,7 +54,7 @@
 </header>
 <main>
   <section class="card">
-    <div class="seg" id="segK"><button data-k="t" class="on">加速する電車とおもり</button><button data-k="e">エレベーターと体重計</button></div>
+    <div class="seg" id="segK"><button data-k="t" class="on">電車とおもり</button><button data-k="w">電車とビーカーの水</button><button data-k="b">電車と風船</button><button data-k="e">エレベーターと体重計</button></div>
     <div class="two">
       <div><h2>地面(外)から見る</h2><canvas id="cG"></canvas></div>
       <div><h2 id="hI">電車の中から見る</h2><canvas id="cI"></canvas></div>
@@ -95,6 +95,7 @@
   const F = 5.5;    // 1 N あたりの長さ(おもり 1 kg とみて)
 
   // ---- 電車 ----
+  const AIR = Array.from({length:34}, () => [Math.random(), Math.random()]);
   function train(x, inside){
     x.clearRect(0, 0, w, H);
     const yR = H - 40, tw = Math.min(w*0.72, 210), th0 = 150, sky = '#f4f8fc';
@@ -108,19 +109,51 @@
     const L = cx - tw/2, T = yR - th0 - 14;
     x.fillStyle = '#fff'; x.strokeStyle = '#333'; x.lineWidth = 2; x.fillRect(L, T, tw, th0); x.strokeRect(L, T, tw, th0);
     x.fillStyle = '#333'; [L + 30, L + tw - 30].forEach(px => { x.beginPath(); x.arc(px, yR - 7, 7, 0, 2*Math.PI); x.fill(); });
-    // おもり
-    const px0 = cx, py0 = T + 8, Ls = 72, bx = px0 + Ls*Math.sin(th), by = py0 + Ls*Math.cos(th);
-    x.fillStyle = '#555'; x.fillRect(px0 - 10, py0 - 4, 20, 4);
-    x.strokeStyle = '#555'; x.lineWidth = 1.5; line(x, px0, py0, bx, by);
-    x.setLineDash([3, 3]); x.strokeStyle = '#bbb'; line(x, px0, py0, px0, py0 + Ls + 10); x.setLineDash([]);
-    x.fillStyle = '#ffd86b'; x.strokeStyle = '#333'; x.lineWidth = 1.2; x.beginPath(); x.arc(bx, by, 9, 0, 2*Math.PI); x.fill(); x.stroke();
-    // 力(おもり 1 kg として)
-    const T_ = Math.sqrt(g*g + a*a);
-    arrow(x, bx, by, bx, by + g*F, '#c0392b'); label(x, 'mg', bx + 6, by + g*F - 2, '#c0392b', 'left');
-    const ux = (px0 - bx)/Ls, uy = (py0 - by)/Ls; arrow(x, bx, by, bx + ux*T_*F, by + uy*T_*F, '#c0392b'); label(x, 'T', bx + ux*T_*F + (ux < 0 ? -6 : 6), by + uy*T_*F + 4, '#c0392b', ux < 0 ? 'right' : 'left');
-    if (inside){ if (Math.abs(a) > 0.01){ arrow(x, bx, by, bx - a*F, by, '#7b3fb0', true); label(x, '慣性力 ma', bx - a*F + (a > 0 ? -2 : 2), by - 8, '#7b3fb0', a > 0 ? 'right' : 'left'); } }
-    else if (Math.abs(a) > 0.01){ x.setLineDash([2, 3]); x.strokeStyle = '#999'; x.lineWidth = 1; line(x, bx + ux*T_*F, by + uy*T_*F, bx + a*F, by); line(x, bx, by + g*F, bx + a*F, by); x.setLineDash([]);
-      arrow(x, bx, by, bx + a*F, by, '#0b7a5a'); label(x, '合力', bx + a*F + (a > 0 ? 4 : -4), by + 14, '#0b7a5a', a > 0 ? 'left' : 'right'); }
+    const Tn = Math.sqrt(g*g + a*a), sn = Math.sin(th), cs = Math.cos(th);
+    // 実際の力 2 つ(重力と，糸・まわりの水からの力)＋中から見たときの慣性力。外から見たときは合力 ma
+    const forces = (bx, by, m0, upLen, upName, sc) => {
+      const ux = -sn, uy = -cs;
+      arrow(x, bx, by, bx, by + m0*g*sc, '#c0392b'); label(x, 'mg', bx + 6, by + m0*g*sc - 2, '#c0392b', 'left');
+      arrow(x, bx, by, bx + ux*upLen*sc, by + uy*upLen*sc, '#c0392b'); label(x, upName, bx + ux*upLen*sc + (ux < 0 ? -6 : 6), by + uy*upLen*sc + 4, '#c0392b', ux < 0 ? 'right' : 'left');
+      if (Math.abs(a) < 0.01) return;
+      if (inside){ arrow(x, bx, by, bx - m0*a*sc, by, '#7b3fb0', true); label(x, '慣性力', bx - m0*a*sc + (a > 0 ? -3 : 3), by - 7, '#7b3fb0', a > 0 ? 'right' : 'left'); }
+      else { arrow(x, bx, by, bx + m0*a*sc, by, '#0b7a5a'); label(x, '合力 ma', bx + m0*a*sc + (a > 0 ? 4 : -4), by + 14, '#0b7a5a', a > 0 ? 'left' : 'right'); } };
+    const yFl = T + th0;   // 電車の床
+    if (kind === 't'){
+      const px0 = cx, py0 = T + 8, Ls = 72, bx = px0 + Ls*sn, by = py0 + Ls*cs;
+      x.fillStyle = '#555'; x.fillRect(px0 - 10, py0 - 4, 20, 4);
+      x.strokeStyle = '#555'; x.lineWidth = 1.5; line(x, px0, py0, bx, by);
+      x.setLineDash([3, 3]); x.strokeStyle = '#bbb'; line(x, px0, py0, px0, py0 + Ls + 10); x.setLineDash([]);
+      x.fillStyle = '#ffd86b'; x.strokeStyle = '#333'; x.lineWidth = 1.2; x.beginPath(); x.arc(bx, by, 9, 0, 2*Math.PI); x.fill(); x.stroke();
+      forces(bx, by, 1, Tn, 'T', F);
+    } else if (kind === 'w'){
+      // ビーカーの水(水面は「見かけの重力」に垂直)
+      const bw = 124, bh = 84, bl = cx - bw/2, bb = yFl - 2, ys0 = bb - 44, tn = Math.tan(th);
+      const yl = Math.max(bb - bh + 4, Math.min(bb - 4, ys0 + (bw/2)*tn)), yr = Math.max(bb - bh + 4, Math.min(bb - 4, ys0 - (bw/2)*tn));
+      x.fillStyle = 'rgba(80,150,230,0.35)'; x.beginPath(); x.moveTo(bl, bb); x.lineTo(bl + bw, bb); x.lineTo(bl + bw, yr); x.lineTo(bl, yl); x.closePath(); x.fill();
+      x.strokeStyle = '#1f6fbf'; x.lineWidth = 1.5; line(x, bl, yl, bl + bw, yr);
+      x.strokeStyle = '#555'; x.lineWidth = 2; x.beginPath(); x.moveTo(bl, bb - bh); x.lineTo(bl, bb); x.lineTo(bl + bw, bb); x.lineTo(bl + bw, bb - bh); x.stroke();
+      x.fillStyle = '#ffd86b'; x.strokeStyle = '#333'; x.lineWidth = 1; const wx = cx, wy = ys0 + 8; x.fillRect(wx - 5, wy - 5, 10, 10); x.strokeRect(wx - 5, wy - 5, 10, 10);
+      forces(wx, wy, 1, Tn, 'まわりの水から', 3.2);
+    } else {
+      // 床にひもでつないだ風船(ヘリウム)
+      const ax = cx, ay = yFl - 2, Lb = 80, bx = ax - Lb*sn, by = ay - Lb*cs;
+      x.strokeStyle = '#555'; x.lineWidth = 1.2; line(x, ax, ay, bx, by); x.fillStyle = '#555'; x.fillRect(ax - 4, ay - 3, 8, 3);
+      x.setLineDash([3, 3]); x.strokeStyle = '#bbb'; line(x, ax, ay, ax, ay - Lb - 14); x.setLineDash([]);
+      x.fillStyle = 'rgba(231,76,60,0.85)'; x.beginPath(); x.ellipse(bx, by - 12, 13, 16, -th, 0, 2*Math.PI); x.fill();
+      const mB = 0.6, rV = 1.4, sc = 3.6, cyB = by - 12;
+      // 浮力は「見かけの重力」と逆向き，大きさ ρV g'
+      const ux = -sn, uy = -cs;
+      arrow(x, bx, cyB, bx + ux*rV*Tn*sc, cyB + uy*rV*Tn*sc, '#c0392b'); label(x, '浮力', bx + ux*rV*Tn*sc + (ux < 0 ? -6 : 6), cyB + uy*rV*Tn*sc + 4, '#c0392b', ux < 0 ? 'right' : 'left');
+      arrow(x, bx, cyB, bx, cyB + mB*g*sc, '#c0392b'); label(x, 'mg', bx - 6, cyB + mB*g*sc + 2, '#c0392b', 'right');
+      arrow(x, bx, by + 4, bx - ux*(rV - mB)*Tn*sc, by + 4 - uy*(rV - mB)*Tn*sc, '#c0392b'); label(x, 'T', bx - ux*(rV - mB)*Tn*sc + (ux < 0 ? -6 : 6), by + 8 - uy*(rV - mB)*Tn*sc, '#c0392b', ux < 0 ? 'right' : 'left');
+      if (Math.abs(a) > 0.01){
+        if (inside){ arrow(x, bx, cyB, bx - mB*a*sc, cyB, '#7b3fb0', true); label(x, '慣性力', bx - mB*a*sc + (a > 0 ? -3 : 3), cyB - 8, '#7b3fb0', a > 0 ? 'right' : 'left'); }
+        else { arrow(x, bx, cyB, bx + mB*a*sc, cyB, '#0b7a5a'); label(x, '合力 ma', bx + mB*a*sc + (a > 0 ? 4 : -4), cyB - 8, '#0b7a5a', a > 0 ? 'left' : 'right'); }
+        // まわりの空気：後ろ(加速度と逆側)ほど濃い
+        for (let i = 0; i < AIR.length; i++){ const qx = L + 8 + AIR[i][0]*(tw - 16), qy = T + 10 + AIR[i][1]*(th0 - 20); const f = a > 0 ? (L + tw - qx)/tw : (qx - L)/tw;
+          x.fillStyle = `rgba(120,130,150,${0.15 + 0.4*f*Math.min(1, Math.abs(a)/4)})`; x.beginPath(); x.arc(qx, qy, 2, 0, 2*Math.PI); x.fill(); } }
+    }
     if (!inside && Math.abs(a) > 0.01){ accel(x, cx - a*6, T - 14, cx + a*6, T - 14); label(x, 'a', cx + a*6 + (a > 0 ? 6 : -6), T - 10, '#0b7a5a', a > 0 ? 'left' : 'right'); }
     label(x, inside ? '電車は止まって見える' : `速さ ${Math.abs(v).toFixed(1)} m/s`, 8, 18, '#5b6470', 'left', '12px sans-serif');
   }
@@ -147,13 +180,21 @@
     if (!inside && Math.abs(a) > 0.01){ accel(x, L - 16, cy + a*6, L - 16, cy - a*6); label(x, 'a', L - 22, cy, '#0b7a5a', 'right'); }
     label(x, inside ? 'エレベーターは止まって見える' : `速さ ${Math.abs(v).toFixed(1)} m/s ${v > 0.05 ? '(上へ)' : v < -0.05 ? '(下へ)' : ''}`, 8, 18, '#5b6470', 'left', '12px sans-serif');
   }
-  function draw(){ if (!w) return; if (kind === 't'){ train(xG, false); train(xI, true); } else { elev(xG, false); elev(xI, true); } }
+  function draw(){ if (!w) return; if (kind !== 'e'){ train(xG, false); train(xI, true); } else { elev(xG, false); elev(xI, true); } }
   function texts(){
     $('vA').textContent = (a > 0 ? '+' : a < 0 ? '−' : '') + Math.abs(a).toFixed(1) + ' m/s²';
     if (kind === 't'){
       const deg = Math.atan(Math.abs(a)/g)*180/Math.PI;
       $('eq').innerHTML = `<p>おもりは鉛直から $${deg.toFixed(1)}^\\circ$ だけ${a > 0 ? '後ろ(左)' : a < 0 ? '前(右)' : ''}に傾いて止まる：$\\tan\\theta=\\dfrac{a}{g}$</p>`;
       $('why').innerHTML = '<p><b>外から見る</b>：おもりにはたらくのは重力 $mg$ と糸の張力 $T$ だけ。その合力が水平で，おもりは電車と同じ加速度 $a$ で動く：<br>水平 $T\\sin\\theta=ma$，鉛直 $T\\cos\\theta=mg$(運動方程式)。</p><p><b>中から見る</b>：おもりは止まっている。$mg$，$T$ に<b>慣性力 $ma$(加速度と逆向き)</b>を加えると，3つの力がつりあう(力のつりあい)。</p><p>どちらで考えても同じ答え。<b>2つをまぜない</b>(外から見て慣性力を書かない)ことが大切。</p>';
+    } else if (kind === 'w'){
+      const deg = Math.atan(Math.abs(a)/g)*180/Math.PI;
+      $('eq').innerHTML = `<p>水面は水平から $${deg.toFixed(1)}^\\circ$ 傾き，${a > 0 ? '後ろ(左)' : a < 0 ? '前(右)' : ''}が高くなる：$\\tan\\theta=\\dfrac{a}{g}$</p>`;
+      $('why').innerHTML = '<p><b>中から見る</b>：水のどの部分にも重力 $mg$ と慣性力 $ma$ がはたらく。2つを合わせた「見かけの重力」は斜め後ろ下向きで，水面はそれに<b>垂直</b>になる(ふつうの水面が重力に垂直なのと同じ)。</p><p><b>外から見る</b>：水も電車と同じ加速度 $a$ で動く。後ろの水が深いので後ろからの水圧が大きく，それが水を前に押す力 $ma$ になる(図の黄色い小さな水のかたまりに，まわりの水から斜めの力)。</p>';
+    } else if (kind === 'b'){
+      const deg = Math.atan(Math.abs(a)/g)*180/Math.PI;
+      $('eq').innerHTML = `<p>風船は鉛直から $${deg.toFixed(1)}^\\circ$ だけ<b>${a > 0 ? '前(右)' : a < 0 ? '後ろ(左)' : ''}</b>に傾く(おもりと逆！)：$\\tan\\theta=\\dfrac{a}{g}$</p>`;
+      $('why').innerHTML = '<p><b>中から見る</b>：まわりの空気にも慣性力がはたらき，空気は後ろにかたよる(後ろほど濃い)。浮力は「見かけの重力」と<b>逆向き</b>(斜め前上)にはたらくので，空気より軽い風船は前に傾く。</p><p><b>外から見る</b>：空気も電車と同じ加速度で前に進むので，後ろの空気の圧力が大きい。その差が浮力の前向きの成分になり，風船を前に押す。</p><p>ヘリウム風船は「空気の中のあわ」のようなもの。水の中のあわも，加速すると前に動く。</p>';
     } else {
       const N = m*(g + a);
       $('eq').innerHTML = `<p>体重計の目盛り：$N=m(g+a)=${N.toFixed(0)}$ N(${(N/g).toFixed(0)} kg 分)。質量 $m=${m}$ kg</p>`;
@@ -162,9 +203,9 @@
   }
   function sync(){
     document.querySelectorAll('#segK button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
-    $('hI').textContent = kind === 't' ? '電車の中から見る' : 'エレベーターの中から見る';
-    $('lA').innerHTML = kind === 't' ? '電車の加速度 $a$(右向きを正)' : 'エレベーターの加速度 $a$(上向きを正)';
-    const sA = $('sA'); sA.min = kind === 't' ? -5 : -9.8; sA.max = 5; sA.step = kind === 't' ? 0.5 : 0.2;
+    $('hI').textContent = kind !== 'e' ? '電車の中から見る' : 'エレベーターの中から見る';
+    $('lA').innerHTML = kind !== 'e' ? '電車の加速度 $a$(右向きを正)' : 'エレベーターの加速度 $a$(上向きを正)';
+    const sA = $('sA'); sA.min = kind !== 'e' ? -5 : -9.8; sA.max = 5; sA.step = kind !== 'e' ? 0.5 : 0.2;
     texts(); draw();
   }
   document.querySelectorAll('#segK button').forEach(b => b.onclick = () => { kind = b.dataset.k; v = 0; pos = 0; th = 0; om = 0; a = Math.min(a, 5); $('sA').value = a; sync(); });
@@ -185,12 +226,14 @@
   // ---- 確認問題 ----
   const rnd = k => Math.floor(Math.random()*k);
   function makeQ(){
-    const ty = rnd(6);
+    const ty = rnd(8);
     if (ty === 0) return {q:'右向きに加速する電車の中で，天井からつるしたおもりはどちらに傾く？', opts:['左(後ろ)','右(前)','傾かない'], a:'左(後ろ)', ex:'中から見ると，加速度と逆向き(左)の慣性力がはたらく。'};
     if (ty === 1) return {q:'慣性力の向きは？', opts:['観測者の加速度と逆向き','観測者の加速度と同じ向き','いつも鉛直下向き'], a:'観測者の加速度と逆向き', ex:'大きさ $ma$，向きは $-\\vec a$。'};
     if (ty === 2) return {q:'地面から見たとき，電車の中のおもりにはたらく力は？', opts:['重力と張力だけ','重力と張力と慣性力','張力だけ'], a:'重力と張力だけ', ex:'外から見るときは慣性力を書かない。重力と張力の合力が $ma$ になる。'};
     if (ty === 3) return {q:'上向きに加速するエレベーターの中で，体重計の目盛りは？', opts:['ふだんより大きい','ふだんより小さい','変わらない'], a:'ふだんより大きい', ex:'$N=m(g+a)>mg$。下向きの慣性力が加わったように感じる。'};
     if (ty === 4) return {q:'エレベーターのロープが切れて自由落下した。体重計の目盛りは？', opts:['$0$','$mg$','$2mg$'], a:'$0$', ex:'$a=-g$ なので $N=m(g-g)=0$。無重量状態。'};
+    if (ty === 6) return {q:'右向きに加速する電車の床に置いたビーカーの水面は？', opts:['左(後ろ)が高くなる','右(前)が高くなる','水平のまま'], a:'左(後ろ)が高くなる', ex:'中から見ると，重力と左向きの慣性力を合わせた「見かけの重力」に水面が垂直になる。'};
+    if (ty === 7) return {q:'右向きに加速する電車の床にひもでつないだヘリウム風船は？', opts:['右(前)に傾く','左(後ろ)に傾く','傾かない'], a:'右(前)に傾く', ex:'浮力は「見かけの重力」と逆向き(斜め前上)。おもりとは逆に傾く。'};
     return {q:'加速度 $a$ の電車の中のおもりの傾き $\\theta$ は？', opts:['$\\tan\\theta=\\dfrac ag$','$\\sin\\theta=\\dfrac ag$','$\\tan\\theta=\\dfrac ga$'], a:'$\\tan\\theta=\\dfrac ag$', ex:'中から見たつりあい：$T\\sin\\theta=ma$，$T\\cos\\theta=mg$。'};
   }
   $('bQ').onclick = () => {

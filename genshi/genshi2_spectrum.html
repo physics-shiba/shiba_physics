@@ -80,7 +80,7 @@
   const $ = id => document.getElementById(id);
   const cA = $('cA'), cS = $('cS'), xA = cA.getContext('2d'), xS = cS.getContext('2d');
   const NMAX = 6, En = n => -13.6/(n*n), lamOf = (n, m) => 1240/(En(n) - En(m));   // nm
-  let nI = 3, nF = 2, cur = 3, anim = -1, ang = 0, seq = [], nOK = 0, nAll = 0, quiz = null;
+  let phot = null, nI = 3, nF = 2, cur = 3, anim = -1, ang = 0, seq = [], nOK = 0, nAll = 0, quiz = null;
   const hist = new Set(['3-2']);
   function rgb(l){ // 波長(nm) → 色
     let r = 0, g = 0, b = 0;
@@ -111,9 +111,10 @@
     const ex = cx + rr*Math.cos(ang), ey = cy + rr*Math.sin(ang);
     x.fillStyle = '#1f5fbf'; x.beginPath(); x.arc(ex, ey, 5, 0, 2*Math.PI); x.fill();
     // 光子(波の束)
-    if (anim >= 0.3){ const l = lamOf(nI, nF), c = colOf(l), d = (anim - 0.3)*w*0.6, a0 = ang + 0.3;
-      const ux = Math.cos(a0), uy = Math.sin(a0), px = ex + ux*(10 + d), py = ey + uy*(10 + d), k = 2*Math.PI/Math.max(6, Math.min(26, l/30));
-      x.strokeStyle = c; x.lineWidth = 2.5; x.beginPath(); for (let s = 0; s <= 50; s++){ const q = s - 25, a = 7*Math.exp(-((q/14)**2))*Math.sin(k*q); const qx = px + ux*q - uy*a, qy = py + uy*q + ux*a; s ? x.lineTo(qx, qy) : x.moveTo(qx, qy); } x.stroke();
+    if (anim >= 0.3){ if (!phot) phot = {x:ex, y:ey, a:ang};   // 出た瞬間の位置と向き(外向き)を覚える
+      const l = lamOf(nI, nF), c = colOf(l), d = (anim - 0.3)*w*0.6, a0 = phot.a, lp = Math.max(8, Math.min(24, l/28));
+      const ux = Math.cos(a0), uy = Math.sin(a0), px = phot.x + ux*(lp + 8 + d), py = phot.y + uy*(lp + 8 + d), k = 2*Math.PI/lp;
+      x.strokeStyle = c; x.lineWidth = 2.5; x.beginPath(); for (let s = 0; s <= 60; s++){ const q = -lp + 2*lp*s/60, a = 6*Math.sin(k*q); const qx = px + ux*q - uy*a, qy = py + uy*q + ux*a; s ? x.lineTo(qx, qy) : x.moveTo(qx, qy); } x.stroke();
       label(x, 'hν', px - uy*14, py + ux*14 + 5, c, 'center', 'bold 14px sans-serif'); }
     // 右：エネルギー準位の図
     const lx0 = w*0.56, lx1 = w - 60, ty = 20, by = H - 22, Y = E => ty + (E/(-13.6))*(by - ty);
@@ -159,7 +160,7 @@
     for (let n = 2; n <= NMAX; n++){ const b = document.createElement('button'); b.textContent = n; b.className = n === nI ? 'on' : ''; b.onclick = () => { nI = n; if (nF >= nI) nF = nI - 1; cur = nI; anim = -1; seq = []; buttons(); info(); draw(); }; sN.appendChild(b); }
     for (let m = 1; m <= NMAX - 1; m++){ const b = document.createElement('button'); b.textContent = m; b.className = m === nF ? 'on' : ''; b.disabled = m >= nI; b.onclick = () => { nF = m; cur = nI; anim = -1; seq = []; buttons(); info(); draw(); }; sM.appendChild(b); }
   }
-  function start(){ cur = nI; anim = 0; hist.add(`${nI}-${nF}`); info(); }
+  function start(){ cur = nI; anim = 0; phot = null; hist.add(`${nI}-${nF}`); info(); }
   $('bGo').onclick = () => { seq = []; start(); };
   $('bBal').onclick = () => { seq = [[3,2],[4,2],[5,2],[6,2]]; next(); };
   $('bLy').onclick = () => { seq = [[2,1],[3,1],[4,1],[5,1],[6,1]]; next(); };
