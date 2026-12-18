@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL回路とLC電気振動(電磁気 自己誘導)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>コイルのはたらき ― RL 回路と LC 回路の電気振動</h1>
+  <p>電磁気「自己誘導」：コイルは電流の変化をさまたげる。RL 回路では電流がゆっくり立ち上がり，LC 回路ではコンデンサーとコイルの間でエネルギーが行き来して電気振動が起こる</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="rl" class="on">RL 回路(電流の立ち上がり)</button><button data-k="lc">LC 回路(電気振動)</button></div>
+    <canvas id="cC"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bOn" class="main"></button><button id="bOff"></button></div>
+    <canvas id="cG"></canvas>
+    <canvas id="cE" style="margin-top:6px"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>自己インダクタンス $L$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="0.5" max="5" step="0.5" value="2"></div>
+    <div class="row" id="rR"><label><span>抵抗 $R$</span><span class="val" id="vR"></span></label><input type="range" id="sR" min="0" max="10" step="0.5" value="4"></div>
+    <div class="row" id="rC" style="display:none"><label><span>電気容量 $C$</span><span class="val" id="vC"></span></label><input type="range" id="sC" min="10" max="100" step="5" value="50"></div>
+    <p class="hint" id="hint"></p>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cC = $('cC'), cG = $('cG'), cE = $('cE'), xC = cC.getContext('2d'), xG = cG.getContext('2d'), xE = cE.getContext('2d');
+  const E = 6, Q0 = 1;    // RL：電池 6 V，LC：はじめの電気量 Q0(相対値)
+  let kind = 'rl', L = 2, R = 4, C = 50, t = 0, ph = 'off', run = false, hist = [], dots = 0, wC, wG, wE, hC = 210, hG = 250, hE = 110, I0 = 0;
+  const tau = () => L/Math.max(R, 0.01), om = () => 1/Math.sqrt(L*C*1e-6), gam = () => R/(2*L);
+  function win(){ return kind === 'rl' ? 5*Math.max(tau(), 0.2) : 3*2*Math.PI/om(); }
+  function st(tt){   // RL：{I, VL, VR}，LC：{Q(C), I(A)}
+    if (kind === 'rl'){ if (ph === 'on'){ const I = E/R*(1 - Math.exp(-tt/tau())); return {I, VR:R*I, VL:E - R*I}; }
+      if (ph === 'cut'){ const I = I0*Math.exp(-tt/tau()); return {I, VR:R*I, VL:-R*I}; } return {I:0, VR:0, VL:0}; }
+    if (ph === 'off') return {Q:Q0, I:0};
+    const w0 = om(), g = gam(), wd = Math.sqrt(Math.max(1e-9, w0*w0 - g*g)), q = Q0*Math.exp(-g*tt)*(Math.cos(wd*tt) + g/wd*Math.sin(wd*tt));
+    const i = Q0*Math.exp(-g*tt)*(w0*w0/wd)*Math.sin(wd*tt); return {Q:q, I:i}; }   // I は時計回り(上の極板から流れ出す向き)を正
+  function resize(){ wC = setup(cC, hC); wG = setup(cG, hG); wE = setup(cE, hE); draw(); }
+  function coil(x, x0, y0, y1, glow){ const n = 6, h = (y1 - y0)/n; x.strokeStyle = glow ? `rgba(232,89,12,${0.4 + 0.6*glow})` : '#333'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(x0, y0);
+    for (let i = 0; i < n; i++) x.arc(x0, y0 + h*(i + 0.5), h/2, -Math.PI/2, Math.PI/2, false); x.stroke(); }
+  function drawC(){ const x = xC, w = wC, H = hC; x.clearRect(0, 0, w, H);
+    const l = Math.max(60, w/2 - 170), r = Math.min(w - 60, w/2 + 170), tp = 40, bt = H - 40, s = st(t), mid = (tp + bt)/2;
+    x.strokeStyle = '#333'; x.lineWidth = 2;
+    if (kind === 'rl'){
+      line(x, l, tp, l + 30, tp); line(x, l + 70, tp, (l + r)/2 - 35, tp); line(x, (l + r)/2 + 35, tp, r, tp); line(x, r, tp, r, mid - 45); line(x, r, mid + 45, r, bt); line(x, r, bt, l, bt);
+      // スイッチ：a(電池)と b(電池をはずす)
+      x.fillStyle = '#333'; [[l + 30, tp], [l + 70, tp]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3, 0, 2*Math.PI); x.fill(); });
+      if (ph === 'on') line(x, l + 30, tp, l + 70, tp); else if (ph === 'off') line(x, l + 30, tp, l + 66, tp - 18);
+      // 電池(長い線が＋)
+      const on = ph !== 'cut'; x.globalAlpha = on ? 1 : 0.25; line(x, l, tp, l, mid - 6); line(x, l, mid + 6, l, bt); x.lineWidth = 2; line(x, l - 16, mid - 4, l + 16, mid - 4); x.lineWidth = 4; line(x, l - 8, mid + 4, l + 8, mid + 4); x.lineWidth = 2;
+      label(x, 'E', l - 22, mid + 4, '#333', 'right', '15px serif'); x.globalAlpha = 1;
+      if (ph === 'cut'){ x.strokeStyle = '#333'; line(x, l + 50, tp, l + 50, bt); line(x, l + 30, tp, l + 50, tp); label(x, '電池をはずしてつないだ', l + 56, mid, '#5b6470', 'left', '11px sans-serif'); }
+      x.fillStyle = '#fff'; x.strokeStyle = '#333'; x.fillRect((l + r)/2 - 35, tp - 10, 70, 20); x.strokeRect((l + r)/2 - 35, tp - 10, 70, 20); label(x, 'R', (l + r)/2, tp - 16, '#333', 'center', '15px serif');
+      coil(x, r, mid - 45, mid + 45, Math.min(1, Math.abs(s.I)/(E/Math.max(R, 0.5)))); label(x, 'L', r + 22, mid + 4, '#333', 'left', '15px serif');
+    } else {
+      line(x, l, tp, (l + r)/2 - 35, tp); line(x, (l + r)/2 + 35, tp, r - 60, tp); line(x, r - 20, tp, r, tp); line(x, r, tp, r, mid - 45); line(x, r, mid + 45, r, bt); line(x, r, bt, l, bt); line(x, l, tp, l, mid - 8); line(x, l, mid + 8, l, bt);
+      x.fillStyle = '#333'; [[r - 60, tp], [r - 20, tp]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3, 0, 2*Math.PI); x.fill(); });
+      if (ph === 'on') line(x, r - 60, tp, r - 20, tp); else line(x, r - 60, tp, r - 24, tp - 18); label(x, 'S', r - 40, tp - 16, '#333', 'center', '13px KaTeX_Main, serif');
+      x.lineWidth = 3; line(x, l - 22, mid - 8, l + 22, mid - 8); line(x, l - 22, mid + 8, l + 22, mid + 8); x.lineWidth = 2; label(x, 'C', l - 30, mid + 5, '#333', 'right', '15px serif');
+      const q = s.Q/Q0, n = Math.round(Math.abs(q)*5); for (let i = 0; i < n; i++){ const px = l - 16 + 32*(i + 0.5)/5; label(x, q > 0 ? '+' : '−', px, mid - 12, '#c0392b', 'center', 'bold 13px sans-serif'); label(x, q > 0 ? '−' : '+', px, mid + 22, '#1f5fbf', 'center', 'bold 13px sans-serif'); }
+      if (R > 0){ x.fillStyle = '#fff'; x.strokeStyle = '#333'; x.fillRect((l + r)/2 - 35, tp - 10, 70, 20); x.strokeRect((l + r)/2 - 35, tp - 10, 70, 20); label(x, 'R', (l + r)/2, tp - 16, '#333', 'center', '15px serif'); } else line(x, (l + r)/2 - 35, tp, (l + r)/2 + 35, tp);
+      coil(x, r, mid - 45, mid + 45, Math.min(1, Math.abs(s.I)/(Q0*om()))); label(x, 'L', r + 22, mid + 4, '#333', 'left', '15px serif'); }
+    // 電流(正の電荷の流れ)を点で
+    const Imax = kind === 'rl' ? E/Math.max(R, 0.5) : Q0*om(), ii = s.I/Imax, per = 2*((r - l) + (bt - tp));
+    if (Math.abs(ii) > 0.01){ for (let k = 0; k < 14; k++){ let u = ((dots + k*per/14) % per + per) % per, px, py;
+        if (u < r - l){ px = l + u; py = tp; } else if (u < (r - l) + (bt - tp)){ px = r; py = tp + u - (r - l); } else if (u < 2*(r - l) + (bt - tp)){ px = r - (u - (r - l) - (bt - tp)); py = bt; } else { px = l; py = bt - (u - 2*(r - l) - (bt - tp)); }
+        if (kind === 'rl' && ph === 'cut' && px === l) continue;
+        x.fillStyle = `rgba(232,89,12,${0.3 + 0.7*Math.min(1, Math.abs(ii))})`; x.beginPath(); x.arc(px, py, 3.5, 0, 2*Math.PI); x.fill(); } }
+    label(x, kind === 'rl' ? `I = ${f2(s.I)} A` : `Q：はじめの ${(s.Q/Q0*100).toFixed(0)} %　I：最大値の ${(s.I/(Q0*om())*100).toFixed(0)} %`, 10, 18, '#e8590c', 'left', 'bold 13px sans-serif');
+    label(x, 'オレンジの点：電流の向き(時計回りを正)', w - 10, H - 10, '#5b6470', 'right', '11px sans-serif'); }
+  function plot(x, y0, y1, w, key, col, mx, name){ const x0 = 50, x1 = w - 12, ym = (y0 + y1)/2, W = win();
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y0, x0, y1); const zero = kind === 'rl' && key === 'I' ? y1 : ym; line(x, x0, zero, x1, zero);
+    label(x, name, x0 + 4, y0 + 10, col, 'left', 'bold 12px sans-serif');
+    const Y = v => zero - v/mx*(zero - y0)*0.92; x.strokeStyle = col; x.lineWidth = 2.2; x.beginPath(); hist.forEach((h, i) => { const px = x0 + h.t/W*(x1 - x0), py = Y(h[key]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+  function drawG(){ const x = xG, w = wG, H = hG; x.clearRect(0, 0, w, H); const W = win();
+    if (kind === 'rl'){ const Im = E/Math.max(R, 0.5); plot(x, 8, 118, w, 'I', '#1f5fbf', Im, '電流 I');
+      x.setLineDash([4, 3]); x.strokeStyle = '#1f5fbf'; x.lineWidth = 1; const yI = 118 - 0.92*110; line(x, 50, yI, w - 12, yI); x.setLineDash([]); label(x, 'E/R', 46, yI + 4, '#1f5fbf', 'right', '12px serif');
+      const yt = 50 + tau()/W*(w - 62); x.setLineDash([2, 3]); x.strokeStyle = '#888'; line(x, yt, 8, yt, 118); x.setLineDash([]); label(x, 'τ = L/R', yt + 3, 116, '#888', 'left', '11px serif');
+      plot(x, 134, H - 18, w, 'VL', '#c0392b', E, 'コイルの電圧'); plot(x, 134, H - 18, w, 'VR', '#0b7a5a', E, '');
+      label(x, '抵抗の電圧', 150, 144, '#0b7a5a', 'left', 'bold 12px sans-serif'); }
+    else { plot(x, 8, 118, w, 'Q', '#c0392b', Q0, 'コンデンサーの電気量 Q'); plot(x, 134, H - 18, w, 'I', '#1f5fbf', Q0*om(), '電流 I');
+      const T = 2*Math.PI/om(), pT = 50 + T/W*(w - 62); x.strokeStyle = '#888'; x.setLineDash([2, 3]); line(x, pT, 8, pT, H - 18); x.setLineDash([]); label(x, 'T = 2π√(LC)', pT + 3, 124, '#888', 'left', '11px serif'); }
+    label(x, `t〔${kind === 'rl' ? 's' : 'ms'}〕　横軸の幅 ${kind === 'rl' ? W.toFixed(1) + ' s' : (W*1000).toFixed(0) + ' ms'}`, w - 12, H - 4, '#5b6470', 'right', '11px sans-serif'); }
+  function drawE(){ const x = xE, w = wE, H = hE; x.clearRect(0, 0, w, H); const s = st(t);
+    let rows; if (kind === 'rl'){ const UL = 0.5*L*s.I*s.I, Um = 0.5*L*(E/Math.max(R, 0.5))**2; rows = [['コイルの磁場のエネルギー ½LI²', UL, '#1f5fbf', Um]]; }
+    else { const Ue = 0.5*s.Q*s.Q, Um = 0.5*s.I*s.I/(om()*om()); rows = [['静電エネルギー Q²/2C', Ue, '#c0392b', 0.5], ['磁場のエネルギー ½LI²', Um, '#1f5fbf', 0.5], ['合計', Ue + Um, '#555', 0.5]]; }
+    rows.forEach((r, i) => { const y = 8 + i*30, x0 = 190, x1 = w - 60; label(x, r[0], x0 - 8, y + 14, r[2], 'right', '12px sans-serif'); x.fillStyle = '#eef0f2'; x.fillRect(x0, y, x1 - x0, 18); x.fillStyle = r[2]; x.fillRect(x0, y, (x1 - x0)*Math.min(1, r[1]/(r[3] || 1)), 18);
+      label(x, kind === 'rl' ? r[1].toFixed(2) + ' J' : (r[1]/0.5*100).toFixed(0) + ' %', x1 + 6, y + 14, '#1f2328', 'left', '12px sans-serif'); }); }
+  function draw(){ if (!wC) return; drawC(); drawG(); drawE(); }
+  function sync(){ L = +$('sL').value; R = +$('sR').value; C = +$('sC').value;
+    $('vL').textContent = L.toFixed(1) + ' H'; $('vR').textContent = R.toFixed(1) + ' Ω'; $('vC').textContent = C + ' μF';
+    $('rC').style.display = kind === 'lc' ? '' : 'none'; $('sR').min = kind === 'rl' ? 1 : 0;
+    $('bOn').textContent = kind === 'rl' ? 'スイッチを入れる' : 'スイッチを閉じる'; $('bOff').textContent = kind === 'rl' ? '電池をはずす(コイルと抵抗だけに)' : 'はじめにもどす';
+    $('hint').textContent = kind === 'rl' ? '電池の起電力 E = 6 V。' : 'はじめコンデンサーに電気量 Q₀ をたくわえておく。R = 0 で理想的な電気振動。';
+    if (kind === 'rl'){ $('eq').innerHTML = `<p>時定数 $\\tau=\\dfrac LR=${tau().toFixed(2)}$ s，十分時間がたった後の電流 $\\dfrac ER=${(E/R).toFixed(2)}$ A</p>`;
+      $('why').innerHTML = '<p>・スイッチを入れた直後，コイルは電流の変化をさまたげる(自己誘導)ので電流は $0$ から始まり，直前の状態を維持する。コイルの電圧ははじめ $E$。</p><p>・キルヒホッフの法則：$E=RI+L\\dfrac{\\mathrm{d}I}{\\mathrm{d}t}$(電位上昇＝電位降下)。電流はなめらかに $\\dfrac ER$ に近づく。</p><p>・電池をはずしても，コイルは電流を流し続けようとする。たくわえた磁場のエネルギー $\\dfrac12LI^2$ が抵抗でジュール熱になる。</p><p>・$L$ が大きいほど，$R$ が小さいほど，変化がゆっくり($\\tau=\\dfrac LR$)。</p>'; }
+    else { const T = 2*Math.PI/om(); $('eq').innerHTML = `<p>周期 $T=2\\pi\\sqrt{LC}=${(T*1000).toFixed(1)}$ ms，振動数 $f=${(1/T).toFixed(1)}$ Hz</p>`;
+      $('why').innerHTML = '<p>・スイッチを閉じると，コンデンサーが放電して電流が流れ始めるが，コイルが電流の変化をさまたげるので，電流はゆっくり大きくなる。</p><p>・コンデンサーの電気量が $0$ になっても，コイルが電流を流し続け，逆向きに充電する。これをくり返すのが<b>電気振動</b>：$\\dfrac{\\mathrm{d}^2Q}{\\mathrm{d}t^2}=-\\dfrac{Q}{LC}$，$\\omega=\\dfrac{1}{\\sqrt{LC}}$。</p><p>・静電エネルギーと磁場のエネルギーが入れかわり，和は一定(ばねの単振動と同じ)。抵抗があると熱になって減衰する。</p>'; }
+    hist = []; t = 0; run = false; ph = 'off'; draw(); }
+  ['sL','sR','sC'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; $('sR').min = k === 'rl' ? 1 : 0; $('sR').value = k === 'rl' ? 4 : 0; sync(); });
+  $('bOn').onclick = () => { if (kind === 'rl' && ph === 'cut') return; ph = 'on'; t = 0; hist = []; run = true; };
+  $('bOff').onclick = () => { if (kind === 'lc'){ sync(); return; } I0 = st(t).I; ph = 'cut'; t = 0; hist = []; run = true; };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ const W = win(), sp = W/6; t += dt*sp; const s = st(t); hist.push(Object.assign({t}, s)); dots += s.I/(kind === 'rl' ? E/Math.max(R, 0.5) : Q0*om())*dt*120; if (t >= W){ run = false; } draw(); }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cC.clientWidth !== wC && cC.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'RL 回路でスイッチを入れた直後の電流は？', opts:['$0$','$\\dfrac ER$','$\\dfrac{E}{2R}$'], a:'$0$', ex:'コイルは直前の状態(電流 $0$)を維持する。'}),
+    () => ({q:'RL 回路でスイッチを入れた直後，コイルの両端の電圧は？', opts:['$E$','$0$','$\\dfrac E2$'], a:'$E$', ex:'電流 $0$ なので抵抗の電圧は $0$，電池の起電力がすべてコイルにかかる。'}),
+    () => ({q:'RL 回路の時定数は？', opts:['$\\dfrac LR$','$RL$','$\\dfrac RL$'], a:'$\\dfrac LR$', ex:'単位は H/Ω = s。'}),
+    () => ({q:'LC 回路の電気振動の周期は？', opts:['$2\\pi\\sqrt{LC}$','$\\dfrac{2\\pi}{\\sqrt{LC}}$','$2\\pi LC$'], a:'$2\\pi\\sqrt{LC}$', ex:'$\\omega=\\dfrac{1}{\\sqrt{LC}}$。'}),
+    () => ({q:'LC 回路で，コンデンサーの電気量が $0$ の瞬間の電流は？', opts:['大きさが最大','$0$','最大の半分'], a:'大きさが最大', ex:'静電エネルギーがすべて磁場のエネルギーになっている。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

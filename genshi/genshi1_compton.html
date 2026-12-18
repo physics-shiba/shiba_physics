@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンプトン散乱とブラッグ反射(原子 粒子性と波動性)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>X線の粒子性と波動性 ― コンプトン散乱とブラッグ反射</h1>
+  <p>原子「粒子性と波動性」：X線は電子とぶつかる粒子(光子)としてふるまい(コンプトン散乱)，結晶の格子面で反射して干渉する波としてもふるまう(ブラッグ反射)</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="c" class="on">コンプトン散乱</button><button data-k="b">ブラッグ反射</button></div>
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px" id="bxC"><button id="bGo" class="main">X線を当てる</button></div>
+    <h2 id="hG"></h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div id="pC">
+      <div class="row"><label><span>入射X線の波長 $\lambda$</span><span class="val" id="vL"></span></label><input type="range" id="sL" min="2" max="60" step="1" value="10"></div>
+      <div class="row"><label><span>散乱角 $\phi$</span><span class="val" id="vP"></span></label><input type="range" id="sP" min="0" max="180" step="5" value="90"></div>
+    </div>
+    <div id="pB" style="display:none">
+      <div class="row"><label><span>格子面の間隔 $d$</span><span class="val" id="vD"></span></label><input type="range" id="sD" min="0.1" max="0.4" step="0.01" value="0.2"></div>
+      <div class="row"><label><span>X線の波長 $\lambda$</span><span class="val" id="vW"></span></label><input type="range" id="sW" min="0.05" max="0.3" step="0.005" value="0.15"></div>
+      <div class="row"><label><span>入射角(面となす角) $\theta$</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="2" max="88" step="0.5" value="22"></div>
+    </div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  const LC = 2.43;   // コンプトン波長 h/(mc)〔pm〕
+  let kind = 'c', lam = 10, phi = 90, d = 0.2, wl = 0.15, th = 22, anim = 1.2, wS, wG, hS = 320, hG = 200;
+  const rad = v => v*Math.PI/180, dl = () => LC*(1 - Math.cos(rad(phi)));
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function packet(x, cx, cy, ux, uy, lpx, col, n){ const L = lpx*n; x.strokeStyle = col; x.lineWidth = 2.2; x.beginPath();
+    for (let i = 0; i <= 80; i++){ const q = -L/2 + L*i/80, a = 7*Math.sin(2*Math.PI*q/lpx); const px = cx + ux*q - uy*a, py = cy + uy*q + ux*a; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+  function drawC(){ const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H); const ex = w*0.45, ey = H*0.5, p = rad(phi), l2 = lam + dl(), lp = v => 10 + v*1.6;
+    x.strokeStyle = '#bbb'; x.setLineDash([4, 4]); x.lineWidth = 1; line(x, 10, ey, w - 10, ey); x.setLineDash([]);
+    const t = anim, D = Math.min(w, H)*0.42;
+    if (t < 1){ packet(x, ex - D*(1 - t), ey, 1, 0, lp(lam), '#7b3fb0', 2); }
+    else { const s = (t - 1)*D;
+      const ux = Math.cos(-p), uy = Math.sin(-p); packet(x, ex + ux*(s + 30), ey + uy*(s + 30), ux, uy, lp(l2), '#c0392b', 2);
+      // 電子のはね返る向き(運動量保存)
+      const P1 = 1/lam, P2 = 1/l2, pex = P1 - P2*Math.cos(p), pey = P2*Math.sin(p), pa = Math.atan2(pey, pex);
+      x.fillStyle = '#1f5fbf'; const er = s*0.6; x.beginPath(); x.arc(ex + Math.cos(pa)*er, ey + Math.sin(pa)*er, 7, 0, 2*Math.PI); x.fill();
+      arrow(x, ex + Math.cos(pa)*(er + 9), ey + Math.sin(pa)*(er + 9), ex + Math.cos(pa)*(er + 34), ey + Math.sin(pa)*(er + 34), '#1f5fbf', false, 2);
+      label(x, 'はね飛ばされた電子', ex + Math.cos(pa)*(er + 40), ey + Math.sin(pa)*(er + 40) + 14, '#1f5fbf', 'left', '12px sans-serif');
+      label(x, `散乱X線 λ′ = ${l2.toFixed(2)} pm`, ex + ux*(D*0.9) , ey + uy*(D*0.9) - 14, '#c0392b', ux < 0 ? 'left' : 'right', '12px sans-serif'); }
+    if (t < 1){ x.fillStyle = '#1f5fbf'; x.beginPath(); x.arc(ex, ey, 7, 0, 2*Math.PI); x.fill(); label(x, '静止した電子', ex, ey + 24, '#1f5fbf', 'center', '12px sans-serif'); }
+    x.strokeStyle = '#555'; x.lineWidth = 1; x.beginPath(); x.arc(ex, ey, 40, -p, 0); x.stroke(); label(x, 'φ', ex + 48*Math.cos(-p/2), ey + 48*Math.sin(-p/2) + 4, '#333', 'left', '15px serif');
+    label(x, `入射X線 λ = ${lam.toFixed(0)} pm`, 12, ey - 16, '#7b3fb0', 'left', '12px sans-serif');
+    // 運動量の三角形
+    const P1 = 1/lam, P2 = 1/(lam + dl()), sc = 70/P1, ox = w - 30 - sc*P1, oy = H - 40;
+    label(x, '運動量の関係(光子は h/λ)', w - 10, oy - 80, '#333', 'right', 'bold 12px sans-serif');
+    arrow(x, ox, oy, ox + sc*P1, oy, '#7b3fb0', false, 2); arrow(x, ox, oy, ox + sc*P2*Math.cos(p), oy - sc*P2*Math.sin(p), '#c0392b', false, 2);
+    arrow(x, ox + sc*P2*Math.cos(p), oy - sc*P2*Math.sin(p), ox + sc*P1, oy, '#1f5fbf', false, 2);
+    label(x, 'h/λ', ox + sc*P1/2, oy + 16, '#7b3fb0', 'center', '13px serif'); label(x, 'h/λ′', ox + sc*P2*Math.cos(p)/2 - 6, oy - sc*P2*Math.sin(p)/2, '#c0392b', 'right', '13px serif'); label(x, '電子', ox + (sc*P2*Math.cos(p) + sc*P1)/2 + 6, oy - sc*P2*Math.sin(p)/2, '#1f5fbf', 'left', '12px sans-serif'); }
+  function drawB(){ const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H); const t = rad(th), D = 46, cx = w/2, y0 = 70, n = 5;
+    x.fillStyle = '#5b6470'; for (let k = 0; k < n; k++){ const y = y0 + k*D; x.strokeStyle = '#d9dcd6'; x.lineWidth = 1; line(x, 20, y, w - 20, y); for (let i = 0; i < 18; i++){ x.beginPath(); x.arc(20 + i*(w - 40)/17, y, 4, 0, 2*Math.PI); x.fill(); } }
+    const ok = Math.abs(2*d*Math.sin(t)/wl - Math.round(2*d*Math.sin(t)/wl)) < 0.04 && Math.round(2*d*Math.sin(t)/wl) >= 1;
+    [0, 1].forEach(k => { const y = y0 + k*D, ax = cx + (k ? 0 : 0), L = 200, col = k ? '#1f5fbf' : '#7b3fb0';
+      const sx = ax - L*Math.cos(t), sy = y - L*Math.sin(t), tx = ax + L*Math.cos(t), ty = y - L*Math.sin(t);
+      x.strokeStyle = col; x.lineWidth = 2.5; line(x, sx, sy, ax, y); line(x, ax, y, tx, ty); arrow(x, sx + (ax - sx)*0.5, sy + (y - sy)*0.5, sx + (ax - sx)*0.56, sy + (y - sy)*0.56, col, false, 2); arrow(x, ax + (tx - ax)*0.5, y + (ty - y)*0.5, ax + (tx - ax)*0.56, y + (ty - y)*0.56, col, false, 2); });
+    // 経路差 2d sinθ
+    const ax = cx, a1 = [ax - D*Math.sin(t)*Math.cos(t), y0 + D*Math.cos(t)*Math.cos(t)], a2 = [ax + D*Math.sin(t)*Math.cos(t), y0 + D*Math.cos(t)*Math.cos(t)];
+    x.setLineDash([3, 3]); x.strokeStyle = '#555'; x.lineWidth = 1; line(x, ax, y0, a1[0], a1[1]); line(x, ax, y0, a2[0], a2[1]); x.setLineDash([]);
+    x.strokeStyle = '#e8590c'; x.lineWidth = 4; line(x, a1[0], a1[1], ax, y0 + D); line(x, ax, y0 + D, a2[0], a2[1]);
+    label(x, 'd sinθ', a1[0] - 6, y0 + D + 22, '#e8590c', 'right', 'bold 13px serif'); label(x, 'd sinθ', a2[0] + 6, y0 + D + 22, '#e8590c', 'left', 'bold 13px serif');
+    x.strokeStyle = '#1f2328'; x.lineWidth = 1; line(x, 30, y0, 30, y0 + D); label(x, 'd', 36, y0 + D/2 + 5, '#1f2328', 'left', '14px serif');
+    x.strokeStyle = '#555'; x.lineWidth = 1; x.beginPath(); x.arc(cx, y0, 44, Math.PI, Math.PI + t); x.stroke(); label(x, 'θ', cx + 54*Math.cos(Math.PI + t/2), y0 + 54*Math.sin(Math.PI + t/2) + 5, '#333', 'center', '14px serif');
+    label(x, ok ? '強め合う！(強い反射)' : '強め合わない', 12, 20, ok ? '#0b7a5a' : '#5b6470', 'left', 'bold 14px sans-serif');
+    label(x, `経路差 2d sinθ = ${(2*d*Math.sin(t)).toFixed(3)} nm = ${(2*d*Math.sin(t)/wl).toFixed(2)} λ`, w - 12, 20, '#1f2328', 'right', '13px serif'); }
+  function drawG(){ const x = xG, w = wG, H = hG; x.clearRect(0, 0, w, H); const x0 = 46, x1 = w - 14, y0 = H - 26, y1 = 12;
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y0, x1, y0); line(x, x0, y0, x0, y1);
+    if (kind === 'c'){ const X = v => x0 + v/180*(x1 - x0), Y = v => y0 - v/5*(y0 - y1);
+      [0, 45, 90, 135, 180].forEach(v => label(x, v + '°', X(v), y0 + 15, '#5b6470', 'center', '11px sans-serif')); [0, 2.43, 4.86].forEach(v => label(x, v.toFixed(2), x0 - 5, Y(v) + 4, '#5b6470', 'right', '11px sans-serif'));
+      label(x, 'Δλ〔pm〕', x0 + 4, y1 + 6, '#5b6470', 'left', '12px serif'); label(x, 'φ', x1, y0 - 6, '#5b6470', 'right', '14px serif');
+      x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath(); for (let v = 0; v <= 180; v++){ const yv = Y(LC*(1 - Math.cos(rad(v)))); v ? x.lineTo(X(v), yv) : x.moveTo(X(v), yv); } x.stroke();
+      x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(phi), Y(dl()), 6, 0, 2*Math.PI); x.fill(); }
+    else { const X = v => x0 + v/90*(x1 - x0), Y = v => y0 - v*(y0 - y1); const N = 12;
+      [0, 30, 60, 90].forEach(v => label(x, v + '°', X(v), y0 + 15, '#5b6470', 'center', '11px sans-serif')); label(x, '反射の強さ', x0 + 4, y1 + 6, '#5b6470', 'left', '12px sans-serif'); label(x, 'θ', x1, y0 - 6, '#5b6470', 'right', '14px serif');
+      x.strokeStyle = '#1f5fbf'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 1800; i++){ const v = 2 + 88*i/1800, ph = Math.PI*2*d*Math.sin(rad(v))/wl, sn = Math.sin(ph), I = Math.abs(sn) < 1e-9 ? 1 : (Math.sin(N*ph)/(N*sn))**2; i ? x.lineTo(X(v), Y(I)) : x.moveTo(X(v), Y(I)); } x.stroke();
+      for (let m = 1; m < 6; m++){ const s = m*wl/(2*d); if (s > 1) break; const v = Math.asin(s)*180/Math.PI; label(x, `n = ${m}`, X(v), y1 + 6, '#1f2328', 'center', '11px serif'); }
+      x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(th), y0, 6, 0, 2*Math.PI); x.fill(); } }
+  function draw(){ if (!wS) return; kind === 'c' ? drawC() : drawB(); drawG(); }
+  function sync(){ lam = +$('sL').value; phi = +$('sP').value; d = +$('sD').value; wl = +$('sW').value; th = +$('sT').value;
+    $('vL').textContent = lam + ' pm'; $('vP').textContent = phi + '°'; $('vD').textContent = d.toFixed(2) + ' nm'; $('vW').textContent = wl.toFixed(3) + ' nm'; $('vT').textContent = th.toFixed(1) + '°';
+    $('pC').style.display = kind === 'c' ? '' : 'none'; $('pB').style.display = kind === 'b' ? '' : 'none'; $('bxC').style.display = kind === 'c' ? '' : 'none';
+    $('hG').innerHTML = kind === 'c' ? '波長ののび $\\Delta\\lambda$ と散乱角 $\\phi$' : '反射の強さと入射角 $\\theta$';
+    if (kind === 'c'){ const l2 = lam + dl(), E1 = 1239.84/lam, E2 = 1239.84/l2;
+      $('eq').innerHTML = `<p>$\\lambda'-\\lambda=\\dfrac{h}{mc}(1-\\cos\\phi)=${dl().toFixed(2)}$ pm($\\dfrac hmc=2.43$ pm)</p><p>光子のエネルギー：$${E1.toFixed(1)}$ keV → $${E2.toFixed(1)}$ keV。減った $${(E1 - E2).toFixed(1)}$ keV が電子の運動エネルギー</p>`;
+      $('why').innerHTML = '<p>・X線を物質に当てると，散乱X線の中に，<b>入射X線より波長の長い</b>ものがふくまれる(コンプトン効果)。波としては説明できない。</p><p>・X線を<b>エネルギー $\\dfrac{hc}{\\lambda}$，運動量 $\\dfrac h\\lambda$ をもつ粒子(光子)</b>と考え，電子との弾性衝突として，エネルギー保存と運動量保存を立てると説明できる。</p><p>・電子にエネルギーをわたすので光子のエネルギーが減り，波長がのびる。のびは散乱角だけで決まり，入射X線の波長によらない。</p>'; }
+    else { const nm = Math.floor(2*d/wl);
+      $('eq').innerHTML = `<p>ブラッグの条件 $2d\\sin\\theta=n\\lambda$：強く反射する角は ${nm ? Array.from({length:Math.min(nm, 5)}, (_, i) => `$${(Math.asin((i + 1)*wl/(2*d))*180/Math.PI).toFixed(1)}^\\circ$`).join('，') : 'なし($2d<\\lambda$)'}</p>`;
+      $('why').innerHTML = '<p>・結晶の中では原子が規則正しく並んだ面(格子面)が間隔 $d$ でならぶ。X線は各面で少しずつ反射する。</p><p>・となりの面で反射したX線の経路差は $2d\\sin\\theta$($\\theta$ は面となす角)。これが波長の整数倍のとき，すべての面からの反射が強め合う：<b>$2d\\sin\\theta=n\\lambda$</b>。</p><p>・X線の波長がわかれば結晶の面の間隔がわかる(X線回折)。X線が波であることの証拠。</p>'; }
+    draw(); }
+  ['sL','sP','sD','sW','sT'].forEach(id => $(id).oninput = sync);
+  segs('segK', k => { kind = k; sync(); });
+  $('bGo').onclick = () => { anim = 0; };
+  let last = performance.now();
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now; if (kind === 'c' && anim < 2){ anim += dt*0.7; draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'コンプトン効果で，散乱X線の波長は入射X線と比べて？', opts:['長い','短い','同じ'], a:'長い', ex:'光子が電子にエネルギーをわたすので，$\\dfrac{hc}{\\lambda}$ が小さくなる。'}),
+    () => ({q:'コンプトン効果で，波長ののびがいちばん大きいのは散乱角がいくらのとき？', opts:['$180^\\circ$','$90^\\circ$','$0^\\circ$'], a:'$180^\\circ$', ex:'$\\Delta\\lambda=\\dfrac hmc(1-\\cos\\phi)$ で $\\phi=180^\\circ$ のとき $\\dfrac{2h}{mc}$。'}),
+    () => ({q:'コンプトン効果が示したことは？', opts:['光子が運動量 $\\dfrac h\\lambda$ をもつ','電子が波の性質をもつ','原子核がある'], a:'光子が運動量 $\\dfrac h\\lambda$ をもつ', ex:'光の粒子性。'}),
+    () => ({q:'ブラッグの条件は？($\\theta$ は格子面となす角)', opts:['$2d\\sin\\theta=n\\lambda$','$d\\sin\\theta=n\\lambda$','$2d\\cos\\theta=n\\lambda$'], a:'$2d\\sin\\theta=n\\lambda$', ex:'行きと帰りで $d\\sin\\theta$ ずつ。$\\theta$ が面となす角であることに注意。'}),
+    () => ({q:'$d=0.20$ nm，$\\lambda=0.10$ nm のとき，1次の反射($n=1$)の $\\sin\\theta$ は？', opts:['$0.25$','$0.5$','$1$'], a:'$0.25$', ex:'$\\sin\\theta=\\dfrac{\\lambda}{2d}=0.25$。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

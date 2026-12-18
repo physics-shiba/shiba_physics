@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ガウスの法則(電磁気 電場)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>ガウスの法則 ― 電気力線の本数で電場を求める</h1>
+  <p>電磁気「電場」：閉曲面を貫いて出ていく電気力線の本数は中の電荷だけで決まる($4\pi k_{\mathrm c}Q$)。対称性のよい閉曲面を選んで面積で割ると電場の大きさがわかる</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="p" class="on">点電荷</button><button data-k="l">線電荷</button><button data-k="s">面電荷</button><button data-k="b">球電荷</button></div>
+    <canvas id="cS"></canvas>
+    <h2>電場の大きさ $E$ と距離 $r$</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>閉曲面(点線)</h2>
+    <div class="row"><label><span id="lR">半径 $r$</span><span class="val" id="vR"></span></label><input type="range" id="sR" min="0.2" max="3" step="0.05" value="1.5"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・電荷 $Q$ からは $4\pi k_{\mathrm c}Q$ 本の電気力線が出る。電場の大きさは，電場に垂直な面を貫く<b>単位面積あたりの本数</b>：$E=\dfrac{N}{S}$。</p>
+      <p>・<b>ガウスの法則</b>：閉曲面を貫いて出ていく電気力線の本数は，中の電荷だけで決まり $4\pi k_{\mathrm c}Q_{\text{中}}$。</p>
+      <p>・電荷の分布の対称性から電場の向きを決め，電場に垂直な閉曲面(球・円柱・直方体)を選ぶと，$E=\dfrac{4\pi k_{\mathrm c}Q_{\text{中}}}{S}$ で電場がわかる。</p>
+      <p>・点電荷 $r^{-2}$，線電荷 $r^{-1}$，面電荷 $r^{0}$(一定)，一様な球の内部 $r^{1}$。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let kind = 'p', r = 1.5, wS, wG, hS = 360, hG = 210; const R0 = 1.2;
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function Ef(rr){ if (kind === 'p') return 1/(rr*rr); if (kind === 'l') return 1/rr; if (kind === 's') return 1; return rr < R0 ? rr/(R0*R0*R0) : 1/(rr*rr); }
+  function drawS(){ const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H); const cx = w/2, cy = H/2, S = Math.min(w, H)/7.2;
+    x.strokeStyle = '#1f5fbf'; x.fillStyle = '#1f5fbf'; x.lineWidth = 1.3;
+    const ray = (x0, y0, ux, uy, len) => { line(x, x0, y0, x0 + ux*len, y0 + uy*len); const m = 0.55; const ax = x0 + ux*len*m, ay = y0 + uy*len*m; x.beginPath(); x.moveTo(ax + ux*6, ay + uy*6); x.lineTo(ax - uy*3.5, ay + ux*3.5); x.lineTo(ax + uy*3.5, ay - ux*3.5); x.closePath(); x.fill(); };
+    let cnt = 0, tot = 0;
+    if (kind === 'p' || kind === 'b'){ const n = 24, far = Math.hypot(w, H)/2;
+      if (kind === 'b'){ x.fillStyle = 'rgba(192,57,43,0.15)'; x.beginPath(); x.arc(cx, cy, R0*S, 0, 2*Math.PI); x.fill(); x.strokeStyle = '#c0392b'; x.lineWidth = 1.5; x.stroke(); x.fillStyle = '#1f5fbf'; x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.3;
+        for (let i = 0; i < 40; i++){ const a = i*2.4, rr = R0*Math.sqrt((i + 0.5)/40)*0.95; label(x, '+', cx + rr*S*Math.cos(a), cy + rr*S*Math.sin(a) + 4, 'rgba(192,57,43,0.7)', 'center', 'bold 11px sans-serif'); } }
+      for (let i = 0; i < n; i++){ const a = 2*Math.PI*((i*7) % n + 0.5)/n, r0 = kind === 'p' ? 0.12 : R0*Math.cbrt((i + 0.5)/n); tot++; if (r0 < r) cnt++;
+        x.strokeStyle = x.fillStyle = r0 < r ? '#1f5fbf' : 'rgba(31,95,191,0.35)'; ray(cx + r0*S*Math.cos(a), cy + r0*S*Math.sin(a), Math.cos(a), Math.sin(a), far); }
+      if (kind === 'p'){ x.fillStyle = '#c0392b'; x.beginPath(); x.arc(cx, cy, 9, 0, 2*Math.PI); x.fill(); label(x, '+Q', cx + 12, cy - 10, '#c0392b', 'left', 'bold 13px serif'); }
+      x.setLineDash([6, 4]); x.strokeStyle = '#0b7a5a'; x.lineWidth = 2.2; x.beginPath(); x.arc(cx, cy, r*S, 0, 2*Math.PI); x.stroke(); x.setLineDash([]);
+      line(x, cx, cy, cx + r*S*Math.cos(-0.6), cy + r*S*Math.sin(-0.6)); label(x, 'r', cx + r*S*0.5*Math.cos(-0.6) + 6, cy + r*S*0.5*Math.sin(-0.6) - 4, '#0b7a5a', 'left', '15px serif');
+      if (kind === 'b'){ label(x, 'R', cx - R0*S*0.7 - 8, cy + R0*S*0.7 + 14, '#c0392b', 'right', '14px serif'); }
+      label(x, '断面。点線の球面を貫く電気力線(こい線)の本数：' + cnt + ' / ' + tot, 10, 18, '#0b7a5a', 'left', '12px sans-serif'); }
+    else { // 線電荷・面電荷は横から見た図
+      const isL = kind === 'l', y0 = 30, y1 = H - 30;
+      if (isL){ x.strokeStyle = '#c0392b'; x.lineWidth = 4; line(x, cx, y0 - 10, cx, y1 + 10); for (let y = y0; y <= y1; y += 22) label(x, '+', cx - 10, y + 4, '#c0392b', 'center', 'bold 12px sans-serif'); label(x, '線電荷 λ', cx + 8, y0 - 14, '#c0392b', 'left', 'bold 13px serif'); }
+      else { x.fillStyle = 'rgba(192,57,43,0.15)'; x.fillRect(cx - 5, y0 - 10, 10, y1 - y0 + 20); for (let y = y0; y <= y1; y += 18) label(x, '+', cx, y + 4, '#c0392b', 'center', 'bold 12px sans-serif'); label(x, '面電荷 σ(横から見た図)', cx + 8, y0 - 14, '#c0392b', 'left', 'bold 13px serif'); }
+      x.strokeStyle = x.fillStyle = '#1f5fbf'; x.lineWidth = 1.3;
+      const yy = []; for (let y = y0 + 8; y <= y1 - 4; y += 20) yy.push(y);
+      yy.forEach(y => { ray(cx + 6, y, 1, 0, w/2 - 14); ray(cx - 6, y, -1, 0, w/2 - 14); });
+      // 閉曲面：線電荷は円柱(高さ ℓ)，面電荷は直方体(底面積 S)
+      const hh = 70, top = cy - hh, bot = cy + hh, rr = isL ? r*S : r*S; x.setLineDash([6, 4]); x.strokeStyle = '#0b7a5a'; x.lineWidth = 2.2;
+      if (isL){ x.strokeRect(cx - rr, top, 2*rr, 2*hh); x.beginPath(); x.ellipse(cx, top, rr, 10, 0, 0, 2*Math.PI); x.stroke(); x.beginPath(); x.ellipse(cx, bot, rr, 10, 0, 0, Math.PI); x.stroke(); }
+      else { x.strokeRect(cx - rr, top, 2*rr, 2*hh); x.beginPath(); x.moveTo(cx - rr, top); x.lineTo(cx - rr + 18, top - 12); x.lineTo(cx + rr + 18, top - 12); x.lineTo(cx + rr, top); x.moveTo(cx + rr + 18, top - 12); x.lineTo(cx + rr + 18, bot - 12); x.lineTo(cx + rr, bot); x.stroke(); }
+      x.setLineDash([]);
+      const nIn = yy.filter(y => y > top && y < bot).length; cnt = nIn*2;
+      label(x, isL ? 'ℓ' : '', cx - rr - 8, cy + 4, '#0b7a5a', 'right', '15px serif');
+      label(x, isL ? 'r' : 'x', cx + rr/2, bot + 18, '#0b7a5a', 'center', '15px serif'); line(x, cx, bot + 4, cx + rr, bot + 4);
+      label(x, isL ? '円柱の側面を貫く電気力線：' + cnt + ' 本(半径 r によらない)' : '直方体の左右の面(面積 S)を貫く電気力線：' + cnt + ' 本(x によらない)', 10, H - 8, '#0b7a5a', 'left', '12px sans-serif'); } }
+  function drawG(){ const x = xG, w = wG, H = hG; x.clearRect(0, 0, w, H); const x0 = 44, x1 = w - 14, y0 = H - 26, y1 = 12, rm = 3, X = v => x0 + v/rm*(x1 - x0);
+    const Em = kind === 's' ? 2 : kind === 'b' ? 1/(R0*R0)*1.3 : kind === 'l' ? 1/0.3 : 1/(0.45*0.45), Y = v => y0 - Math.min(v, Em)/Em*(y0 - y1);
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y0, x1, y0); line(x, x0, y0, x0, y1); label(x, 'E', x0 - 6, y1 + 8, '#5b6470', 'right', '14px serif'); label(x, kind === 's' ? 'x' : 'r', x1, y0 + 16, '#5b6470', 'right', '14px serif');
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 2.5; x.beginPath(); let pen = false; for (let v = 0.05; v <= rm; v += 0.01){ const e = Ef(v); if (e > Em*1.02){ pen = false; continue; } pen ? x.lineTo(X(v), Y(e)) : x.moveTo(X(v), Y(e)); pen = true; } x.stroke();
+    if (kind === 'b'){ x.setLineDash([3, 3]); x.strokeStyle = '#c0392b'; line(x, X(R0), y0, X(R0), y1); x.setLineDash([]); label(x, 'R', X(R0), y0 + 16, '#c0392b', 'center', '14px serif'); }
+    x.fillStyle = '#e8590c'; x.beginPath(); x.arc(X(r), Y(Ef(r)), 6, 0, 2*Math.PI); x.fill();
+    const lab = {p:'E ∝ r⁻²', l:'E ∝ r⁻¹', s:'E は一定', b:'内部 E ∝ r，外部 E ∝ r⁻²'}[kind]; label(x, lab, x1, y1 + 10, '#1f5fbf', 'right', 'bold 13px serif'); }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ r = +$('sR').value; $('vR').textContent = r.toFixed(2); $('lR').innerHTML = kind === 's' ? '面からの距離 $x$' : kind === 'l' ? '円柱の半径 $r$' : '球面の半径 $r$';
+    const T = {p:'<p>閉曲面：半径 $r$ の球面，$S=4\\pi r^2$</p><p>貫く本数 $N=4\\pi k_{\\mathrm c}Q$($r$ によらない)</p><p>$E=\\dfrac{N}{S}=\\dfrac{4\\pi k_{\\mathrm c}Q}{4\\pi r^2}=k_{\\mathrm c}\\dfrac{Q}{r^2}$</p>',
+      l:'<p>閉曲面：半径 $r$，長さ $\\ell$ の円柱。電場は側面だけを貫く：$S=2\\pi r\\ell$</p><p>中の電荷 $\\lambda\\ell$ → $N=4\\pi k_{\\mathrm c}\\lambda\\ell$</p><p>$E=\\dfrac{4\\pi k_{\\mathrm c}\\lambda\\ell}{2\\pi r\\ell}=\\dfrac{2k_{\\mathrm c}\\lambda}{r}$</p>',
+      s:'<p>閉曲面：面をはさむ直方体。電場は左右の面(面積 $S$ ずつ)だけを貫く</p><p>中の電荷 $\\sigma S$ → $N=4\\pi k_{\\mathrm c}\\sigma S$，左右に半分ずつ</p><p>$E=\\dfrac{2\\pi k_{\\mathrm c}\\sigma S}{S}=2\\pi k_{\\mathrm c}\\sigma=\\dfrac{\\sigma}{2\\varepsilon_0}$(距離によらない)</p>',
+      b:`<p>半径 $R$ の球に電荷が一様に分布(電荷密度 $\\rho$)。いま ${r < R0 ? '$r<R$(内部)' : '$r>R$(外部)'}</p>` + (r < R0 ? '<p>中の電荷 $\\dfrac43\\pi r^3\\rho$ → $E=\\dfrac{4\\pi k_{\\mathrm c}\\cdot\\frac43\\pi r^3\\rho}{4\\pi r^2}=\\dfrac43\\pi k_{\\mathrm c}\\rho\\,r$</p><p>外側の電荷は，この球面を貫く本数に関係しない。</p>' : '<p>中の電荷はすべて $Q=\\dfrac43\\pi R^3\\rho$ → $E=k_{\\mathrm c}\\dfrac{Q}{r^2}$(点電荷と同じ)</p>')};
+    $('eq').innerHTML = T[kind]; draw(); }
+  $('sR').oninput = sync;
+  segs('segK', k => { kind = k; $('sR').value = k === 'b' ? 0.8 : 1.5; sync(); });
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'点電荷 $Q$ を囲む球面の半径を2倍にすると，球面を貫く電気力線の本数は？', opts:['変わらない','$\\dfrac14$ 倍','2倍'], a:'変わらない', ex:'本数は中の電荷だけで決まる。面積が4倍になるので $E$ は $\\dfrac14$ 倍。'}),
+    () => ({q:'無限に広い一様な面電荷がつくる電場の大きさは，面からの距離とどんな関係？', opts:['距離によらない','距離に反比例','距離の2乗に反比例'], a:'距離によらない', ex:'$E=2\\pi k_{\\mathrm c}\\sigma=\\dfrac{\\sigma}{2\\varepsilon_0}$。'}),
+    () => ({q:'無限に長い線電荷から距離 $r$ の電場は？', opts:['$\\dfrac{2k_{\\mathrm c}\\lambda}{r}$','$\\dfrac{k_{\\mathrm c}\\lambda}{r^2}$','$2\\pi k_{\\mathrm c}\\lambda$'], a:'$\\dfrac{2k_{\\mathrm c}\\lambda}{r}$', ex:'円柱の側面積 $2\\pi r\\ell$ で割る。'}),
+    () => ({q:'一様に帯電した球の内部(中心から $r$)の電場は？', opts:['$r$ に比例','$r^2$ に反比例','$0$'], a:'$r$ に比例', ex:'中の電荷が $r^3$ に比例，面積が $r^2$ に比例。'}),
+    () => ({q:'閉曲面の外にある電荷は，その閉曲面を貫いて出ていく電気力線の本数(正味)に…', opts:['関係しない','関係する','距離による'], a:'関係しない', ex:'入ってきた電気力線は同じ数だけ出ていく。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

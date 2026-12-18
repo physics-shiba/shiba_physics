@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電流がつくる磁場(電磁気 電流と磁場)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>電流がつくる磁場 ― 直線電流・円形電流・ソレノイド</h1>
+  <p>電磁気「電流と磁場」：電流のまわりには磁場ができる。方位磁針と磁力線で向きを見て，点 P をドラッグして大きさを確かめよう。2本の電流の磁場は重ね合わせ</p>
+</header>
+<main>
+  <section class="card">
+    <div class="seg" id="segK"><button data-k="l" class="on">直線電流</button><button data-k="s">平行な2本(同じ向き)</button><button data-k="o">平行な2本(逆向き)</button><button data-k="c">円形電流</button><button data-k="n">ソレノイド</button></div>
+    <canvas id="cS" style="touch-action:none"></canvas>
+    <p class="hint">導線に垂直な断面を見ている。$\odot$：電流が紙面の裏から表へ，$\otimes$：表から裏へ。白い点(点 P)をドラッグすると，そこの磁場がわかる。</p>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="row"><label><span>電流 $I$</span><span class="val" id="vI"></span></label><input type="range" id="sI" min="1" max="10" step="0.5" value="5"></div>
+    <div class="btns"><label><input type="checkbox" id="chC" checked> 方位磁針</label><label><input type="checkbox" id="chL" checked> 磁力線</label></div>
+    <div class="eq" id="eq"></div>
+    <div class="why" id="why"></div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), xS = cS.getContext('2d'), MU = 4*Math.PI*1e-7;
+  let kind = 'l', I = 5, wS, hS = 420, P = {x:5, y:3}, drag = false, S = 20;
+  function wires(){ // [x(cm), y(cm), 向き(+1：表へ)]
+    if (kind === 'l') return [[0, 0, 1]];
+    if (kind === 's') return [[-4, 0, 1], [4, 0, 1]];
+    if (kind === 'o') return [[-4, 0, 1], [4, 0, -1]];
+    if (kind === 'c') return [[0, 5, 1], [0, -5, -1]];
+    const W = []; for (let i = -6; i <= 6; i++){ W.push([i*1.2, 3, 1]); W.push([i*1.2, -3, -1]); } return W; }
+  function B(x, y){ let bx = 0, by = 0; wires().forEach(([wx, wy, s]) => { const dx = x - wx, dy = y - wy, r2 = dx*dx + dy*dy + 1e-4; const k = 2e-7*I*s/(r2*0.01); bx += -k*dy; by += k*dx; }); return [bx, by]; }   // T(r は cm)
+  function resize(){ wS = setup(cS, hS); S = Math.min(wS, hS)/24; draw(); }
+  function draw(){ if (!wS) return; const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const cx = w/2, cy = H/2, PX = u => cx + u*S, PY = u => cy - u*S, W = wires();
+    if (kind === 'n'){ x.fillStyle = 'rgba(200,170,100,0.12)'; x.fillRect(PX(-7.8), PY(3.6), 15.6*S, 7.2*S); }
+    if (kind === 'c'){ x.strokeStyle = '#d9c9a0'; x.lineWidth = 2; x.setLineDash([4, 4]); line(x, PX(0), PY(5), PX(0), PY(-5)); x.setLineDash([]); label(x, '円形の導線の断面(上下は同じ1本)', PX(-11), PY(9.5), '#a08a50', 'left', '11px sans-serif'); }
+    // 磁力線
+    if ($('chL').checked){ const seeds = []; for (let v = -10; v <= 10; v += (kind === 'n' ? 0.75 : 1.25)){ if (kind !== 'n' || Math.abs(v) < 2.9) seeds.push([0.01, v]); }
+      if (kind === 's' || kind === 'o') for (let v = -10; v <= 10; v += 1.25) seeds.push([v, 0.01]);
+      if (kind === 'n') for (let v = 3.6; v <= 11; v += 1.4){ seeds.push([0.01, v]); seeds.push([0.01, -v]); }
+      x.strokeStyle = 'rgba(31,95,191,0.55)'; x.lineWidth = 1.2;
+      seeds.forEach(sd => { let p = sd.slice(); x.beginPath(); x.moveTo(PX(p[0]), PY(p[1])); let ok = true;
+        for (let i = 0; i < 2600; i++){ const h = 0.12*Math.max(1, Math.hypot(p[0], p[1])/5); const b = B(p[0], p[1]), m = Math.hypot(b[0], b[1]) || 1; const q = [p[0] + b[0]/m*h/2, p[1] + b[1]/m*h/2], b2 = B(q[0], q[1]), m2 = Math.hypot(b2[0], b2[1]) || 1;
+          p = [p[0] + b2[0]/m2*h, p[1] + b2[1]/m2*h]; x.lineTo(PX(p[0]), PY(p[1]));
+          if (Math.abs(p[0]) > 40 || Math.abs(p[1]) > 40) break; if (i > 30 && Math.hypot(p[0] - sd[0], p[1] - sd[1]) < h*0.8) break;
+          if (W.some(([wx, wy]) => Math.hypot(p[0] - wx, p[1] - wy) < 0.3)) break; }
+        x.stroke();
+        const b = B(sd[0], sd[1]), m = Math.hypot(b[0], b[1]); if (m > 0){ const ux = b[0]/m, uy = -b[1]/m, ax = PX(sd[0]), ay = PY(sd[1]); x.fillStyle = 'rgba(31,95,191,0.8)'; x.beginPath(); x.moveTo(ax + ux*6, ay + uy*6); x.lineTo(ax - ux*3 - uy*4, ay - uy*3 + ux*4); x.lineTo(ax - ux*3 + uy*4, ay - uy*3 - ux*4); x.closePath(); x.fill(); } }); }
+    // 方位磁針
+    if ($('chC').checked){ for (let gx = -11; gx <= 11; gx += 2) for (let gy = -9; gy <= 9; gy += 2){ if (W.some(([wx, wy]) => Math.hypot(gx - wx, gy - wy) < 0.9)) continue;
+      const b = B(gx, gy), m = Math.hypot(b[0], b[1]); if (m < 1e-9) continue; const ux = b[0]/m, uy = -b[1]/m, a = PX(gx), c = PY(gy), L = 0.6*S, al = Math.min(1, 0.25 + 0.25*Math.log10(m*1e6 + 1));
+      x.globalAlpha = al; x.fillStyle = '#c0392b'; x.beginPath(); x.moveTo(a + ux*L, c + uy*L); x.lineTo(a - uy*2.5, c + ux*2.5); x.lineTo(a + uy*2.5, c - ux*2.5); x.closePath(); x.fill();
+      x.fillStyle = '#9aa3ad'; x.beginPath(); x.moveTo(a - ux*L, c - uy*L); x.lineTo(a - uy*2.5, c + ux*2.5); x.lineTo(a + uy*2.5, c - ux*2.5); x.closePath(); x.fill(); x.globalAlpha = 1; } }
+    // 導線
+    W.forEach(([wx, wy, s]) => { const a = PX(wx), c = PY(wy), r = kind === 'n' ? 0.45*S : 0.6*S; x.fillStyle = '#fff'; x.strokeStyle = '#333'; x.lineWidth = 1.5; x.beginPath(); x.arc(a, c, r, 0, 2*Math.PI); x.fill(); x.stroke();
+      if (s > 0){ x.fillStyle = '#333'; x.beginPath(); x.arc(a, c, r*0.3, 0, 2*Math.PI); x.fill(); } else { x.lineWidth = 1.5; line(x, a - r*0.6, c - r*0.6, a + r*0.6, c + r*0.6); line(x, a + r*0.6, c - r*0.6, a - r*0.6, c + r*0.6); } });
+    // 平行電流の力
+    if (kind === 's' || kind === 'o'){ const sg = kind === 's' ? 1 : -1; [[-4, 1], [4, -1]].forEach(([wx, dir]) => { const a = PX(wx), c = PY(0) - 0.6*S - 12; arrow(x, a, c, a + dir*sg*40, c, '#0b7a5a'); });
+      label(x, kind === 's' ? '引き合う' : '退け合う', PX(0), PY(0) - 0.6*S - 22, '#0b7a5a', 'center', 'bold 13px sans-serif'); }
+    // 点 P
+    const b = B(P.x, P.y), m = Math.hypot(b[0], b[1]), a = PX(P.x), c = PY(P.y);
+    if (m > 0){ const L = Math.min(70, 18 + 12*Math.log10(m*1e6 + 1)); arrow(x, a, c, a + b[0]/m*L, c - b[1]/m*L, '#e8590c', false, 3); label(x, 'B', a + b[0]/m*L + 6, c - b[1]/m*L, '#e8590c', 'left', 'bold 14px serif'); }
+    x.fillStyle = '#fff'; x.strokeStyle = '#e8590c'; x.lineWidth = 2; x.beginPath(); x.arc(a, c, 7, 0, 2*Math.PI); x.fill(); x.stroke(); label(x, 'P', a - 10, c - 10, '#e8590c', 'right', 'bold 13px KaTeX_Main, serif');
+    label(x, `点 P の磁場 ${(m*1e6).toFixed(1)} µT`, 10, 20, '#1f2328', 'left', 'bold 13px KaTeX_Main, sans-serif');
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, w - 10 - 5*S, H - 14, w - 10, H - 14); label(x, '5 cm', w - 10 - 2.5*S, H - 20, '#5b6470', 'center', '11px sans-serif'); }
+  function texts(){ $('vI').textContent = I.toFixed(1) + ' A'; const r = Math.hypot(P.x, P.y)/100;
+    const T = {
+      l:[`<p>点 P までの距離 $r=${(r*100).toFixed(1)}$ cm：$B=\\dfrac{\\mu_0I}{2\\pi r}=${(2e-7*I/r*1e6).toFixed(1)}$ μT</p>`, '<p>・<b>直線電流</b>のまわりには，導線を中心とする同心円状の磁場ができる。向きは<b>右ねじの法則</b>：電流の向きに右ねじを進めるとき，ねじの回る向き。</p><p>・大きさ $B=\\dfrac{\\mu_0I}{2\\pi r}$(磁場 $H=\\dfrac{I}{2\\pi r}$)：電流に比例，距離に反比例。</p>'],
+      s:['<p>2本の導線の間隔 $8$ cm：1 m あたりの力 $F=\\dfrac{\\mu_0I^2}{2\\pi d}=' + (2e-7*I*I/0.08*1e6).toFixed(1) + '$ μN/m(引き合う)</p>', '<p>・それぞれの電流がつくる磁場を重ね合わせる(ベクトルの和)。同じ向きの電流のあいだでは磁場が打ち消し合う。</p><p>・一方の電流が，もう一方のつくる磁場から力(アンペール力)を受ける：同じ向きなら<b>引き合う</b>。</p>'],
+      o:['<p>2本の導線の間隔 $8$ cm：1 m あたりの力 $F=\\dfrac{\\mu_0I^2}{2\\pi d}=' + (2e-7*I*I/0.08*1e6).toFixed(1) + '$ μN/m(退け合う)</p>', '<p>・逆向きの電流のあいだでは磁場が強め合う。</p><p>・逆向きの電流は<b>退け合う</b>(フレミングの左手の法則で確かめよう)。</p>'],
+      c:[`<p>半径 $r=5$ cm の円形電流の中心：$B=\\dfrac{\\mu_0I}{2r}=${(MU*I/(2*0.05)*1e6).toFixed(1)}$ μT</p>`, '<p>・円形の導線を真横から切った断面。上の $\\odot$ と下の $\\otimes$ は同じ1本の導線。</p><p>・中心では，導線のどの部分がつくる磁場も同じ向きになり，強め合う：$B=\\dfrac{\\mu_0I}{2r}$。</p><p>・向きは右手の4本の指を電流の向きに曲げたとき，親指の向き。</p>'],
+      n:[`<p>1 cm あたり $\\dfrac{1}{1.2}$ 回巻き($n=${(100/1.2).toFixed(0)}$ 回/m)：内部 $B=\\mu_0nI=${(MU*100/1.2*I*1e6).toFixed(0)}$ μT</p>`, '<p>・ソレノイド(長いコイル)の断面。内部ではとなりの導線の磁場が強め合って，<b>一様な磁場</b>になる。外では打ち消し合って弱い。</p><p>・内部の磁場 $B=\\mu_0nI$($n$：単位長さあたりの巻き数)。位置によらない。</p><p>・棒磁石と同じ形の磁場：右手で電流の向きにコイルをにぎると，親指の向きが N 極。</p>']};
+    $('eq').innerHTML = T[kind][0]; $('why').innerHTML = T[kind][1]; }
+  $('sI').oninput = () => { I = +$('sI').value; texts(); draw(); };
+  ['chC','chL'].forEach(id => $(id).onchange = draw);
+  segs('segK', k => { kind = k; P = k === 'c' || k === 'n' ? {x:0, y:0.5} : {x:5, y:3}; texts(); draw(); });
+  const setP = ev => { const r = cS.getBoundingClientRect(); P = {x:(ev.clientX - r.left - wS/2)/S, y:-(ev.clientY - r.top - hS/2)/S}; texts(); draw(); };
+  cS.addEventListener('pointerdown', ev => { drag = true; cS.setPointerCapture(ev.pointerId); setP(ev); });
+  cS.addEventListener('pointermove', ev => { if (drag) setP(ev); });
+  cS.addEventListener('pointerup', () => { drag = false; });
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  resize(); texts();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'直線電流から距離 $r$ の点の磁場の大きさは？', opts:['$\\dfrac{\\mu_0I}{2\\pi r}$','$\\dfrac{\\mu_0I}{2r}$','$\\mu_0nI$'], a:'$\\dfrac{\\mu_0I}{2\\pi r}$', ex:'距離に反比例する。'}),
+    () => ({q:'平行な2本の導線に同じ向きの電流を流すと？', opts:['引き合う','退け合う','力ははたらかない'], a:'引き合う', ex:'一方がつくる磁場から，もう一方がアンペール力を受ける。'}),
+    () => ({q:'ソレノイドの内部の磁場は？', opts:['ほぼ一様で $\\mu_0nI$','中心ほど強い','$0$'], a:'ほぼ一様で $\\mu_0nI$', ex:'となりの導線の磁場が内部で強め合う。'}),
+    () => ({q:'電流が紙面の裏から表へ($\\odot$)流れるとき，まわりの磁場の向きは(紙面を見て)？', opts:['反時計回り','時計回り','電流と同じ向き'], a:'反時計回り', ex:'右ねじの法則。「直線電流」で確かめよう。'}),
+    () => ({q:'半径 $r$ の円形電流の中心の磁場の大きさは？', opts:['$\\dfrac{\\mu_0I}{2r}$','$\\dfrac{\\mu_0I}{2\\pi r}$','$0$'], a:'$\\dfrac{\\mu_0I}{2r}$', ex:'直線電流の式とまちがえやすい。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>

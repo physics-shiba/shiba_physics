@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>放射性崩壊と半減期(原子 原子核)</title>
+<style>
+  :root{ --bg:#f7f7f4; --card:#fff; --ink:#1f2328; --sub:#5b6470; --line:#d9dcd6; --accent:#0b7a5a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+  header{padding:14px 16px 4px;max-width:1200px;margin:0 auto}
+  h1{font-size:1.25rem;margin:0}
+  header p{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+  main{max-width:1200px;margin:0 auto;padding:8px 12px 28px;display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:960px){ main{grid-template-columns:3fr 2fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h2{font-size:1rem;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .seg button{flex:1 1 30%;font:inherit;font-size:.9rem;font-weight:700;padding:7px 4px;border-radius:9px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .seg button.on{border-color:var(--accent);background:#e6f3ee}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:center}
+  .btns button{font:inherit;font-size:.95rem;padding:7px 12px;border-radius:8px;border:1px solid #b9c2cc;background:#eef2f7;color:var(--ink);cursor:pointer}
+  .btns button.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btns label{display:flex;align-items:center;gap:4px;font-size:.95rem}
+  .row{margin:6px 0 0}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+  .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;height:28px;accent-color:#1f5fbf}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .eq{margin-top:8px;padding:8px 10px;background:#f6f8fb;border-radius:8px;font-size:.95rem}
+  .eq p{margin:3px 0}
+  .hint{font-size:.88rem;color:var(--sub);margin:6px 0 0}
+  .why{margin-top:8px;padding:8px 10px;background:#f2f7f4;border-left:4px solid var(--accent);border-radius:6px;font-size:.95rem}
+  .why p{margin:4px 0}
+  .q{font-size:1.02rem;font-weight:700;margin:6px 0}
+  .ans{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .ans button{flex:1 1 40%;font:inherit;font-size:.98rem;font-weight:700;padding:8px 4px;border-radius:10px;border:2px solid #c9ced4;background:#fff;cursor:pointer}
+  .ans button.ok{background:#e6f3ee;border-color:var(--accent)} .ans button.ng{background:#fbeaea;border-color:#c0392b}
+  .score{color:var(--sub);font-size:.9rem}
+  .g{color:#0b7a5a;font-weight:700} .r{color:#c0392b;font-weight:700}
+</style>
+
+<link rel="stylesheet" href="../lib/katex/katex.min.css">
+<link rel="stylesheet" href="../lib/tex.css">
+<script defer src="../lib/katex/katex.min.js"></script>
+<script defer src="../lib/katex/contrib/auto-render.min.js"></script>
+<script defer src="../lib/tex.js"></script>
+</head>
+<body>
+<header>
+  <h1>放射性崩壊と半減期 ― 確率で起こる崩壊</h1>
+  <p>原子「原子核」：1つ1つの原子核は確率で崩壊する。たくさん集まると，半減期ごとに半分になる指数関数的な減り方になる</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="cS"></canvas>
+    <div class="btns" style="margin-top:6px"><button id="bGo" class="main">崩壊を始める</button><button id="bR">もとにもどす</button></div>
+    <h2>残っている原子核の数 $N$ と時間 $t$</h2>
+    <canvas id="cG"></canvas>
+  </section>
+  <section class="card">
+    <h2>条件</h2>
+    <div class="seg" id="segN"><button data-k="100">原子核 100 個</button><button data-k="400" class="on">400 個</button><button data-k="2500">2500 個</button></div>
+    <div class="row"><label><span>半減期 $T$</span><span class="val" id="vT"></span></label><input type="range" id="sT" min="1" max="8" step="0.5" value="3"></div>
+    <div class="eq" id="eq"></div>
+    <div class="why">
+      <p>・1つ1つの原子核がいつ崩壊するかは決まっておらず，<b>どの原子核も単位時間あたり同じ確率</b>で崩壊する(サイコロのようなもの)。</p>
+      <p>・だから，残っている数が多いほどたくさん崩壊し，数は一定の割合で減っていく。半分になるまでの時間 $T$(<b>半減期</b>)は，はじめの数によらず一定。</p>
+      <p>・$N=N_0\left(\dfrac12\right)^{\frac tT}$：$T$ 後に $\dfrac12$，$2T$ 後に $\dfrac14$，$3T$ 後に $\dfrac18$。</p>
+      <p>・数が少ないと，グラフは理論の曲線からばらつく(確率の現象だから)。100 個と 2500 個で比べよう。</p>
+    </div>
+    <h2 style="margin-top:12px">確認問題</h2>
+    <div class="btns"><button id="bQ" class="main">問題を出す</button></div>
+    <div class="q" id="qText">「問題を出す」を押そう。</div>
+    <div class="ans" id="ansBtns"></div>
+    <div id="res"></div>
+    <div class="score" id="score"></div>
+  </section>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function setup(cv, h){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth; cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h + 'px'; cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); return w; }
+  function label(x, s, px, py, col, al, font){ x.fillStyle = col || '#1f2328'; x.font = font || '14px sans-serif'; x.textAlign = al || 'left'; x.fillText(s, px, py); }
+  function line(x, a, b, c, d){ x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }
+  function arrow(x, x1, y1, x2, y2, col, dash, lw){ x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw || 2.5; if (dash) x.setLineDash([5, 4]); line(x, x1, y1, x2, y2); x.setLineDash([]);
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, h = Math.min(9, L*0.6); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - ux*h - uy*h*0.5, y2 - uy*h + ux*h*0.5); x.lineTo(x2 - ux*h + uy*h*0.5, y2 - uy*h - ux*h*0.5); x.closePath(); x.fill(); }
+  function accel(x, x1, y1, x2, y2, col){ const L = Math.hypot(x2 - x1, y2 - y1); if (L < 4) return; const ux = (x2 - x1)/L, uy = (y2 - y1)/L, nx = -uy*2, ny = ux*2;
+    x.strokeStyle = col; x.lineWidth = 1.5; line(x, x1 + nx, y1 + ny, x2 - ux*6 + nx, y2 - uy*6 + ny); line(x, x1 - nx, y1 - ny, x2 - ux*6 - nx, y2 - uy*6 - ny);
+    x.beginPath(); x.moveTo(x2 - ux*9 - uy*5, y2 - uy*9 + ux*5); x.lineTo(x2, y2); x.lineTo(x2 - ux*9 + uy*5, y2 - uy*9 - ux*5); x.stroke(); }
+  const rnd = k => Math.floor(Math.random()*k);
+  const f1 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), f2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  function segs(id, fn){ document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(bb => bb.classList.toggle('on', bb === b)); fn(b.dataset.k); }); }
+  function quizInit(Q){ let nOK = 0, nAll = 0, quiz = null;
+    $('bQ').onclick = () => { const q = Q[rnd(Q.length)](); quiz = {q, done:false};
+      $('qText').innerHTML = q.q; $('res').innerHTML = ''; const box = $('ansBtns'); box.innerHTML = '';
+      q.opts.slice().sort(() => Math.random() - 0.5).forEach(Lb => { const b = document.createElement('button'); b.dataset.k = Lb; b.innerHTML = Lb;
+        b.onclick = () => { if (quiz.done) return; quiz.done = true; nAll++; const ok = Lb === q.a; if (ok) nOK++;
+          [...box.children].forEach(bb => { if (bb.dataset.k === q.a) bb.classList.add('ok'); }); if (!ok) b.classList.add('ng');
+          $('res').innerHTML = (ok ? '<b class="g">正解！</b> ' : '<b class="r">ざんねん。</b>') + q.ex;
+          $('score').textContent = `${nOK} / ${nAll} 問 正解`; };
+        box.appendChild(b); }); }; }
+
+
+  const cS = $('cS'), cG = $('cG'), xS = cS.getContext('2d'), xG = cG.getContext('2d');
+  let N0 = 400, T = 3, t = 0, run = false, alive = [], dtime = [], hist = [], wS, wG, hS = 300, hG = 230;
+  function reset(){ alive = Array(N0).fill(true); dtime = Array(N0).fill(-1); t = 0; run = false; hist = [[0, N0]]; }
+  function resize(){ wS = setup(cS, hS); wG = setup(cG, hG); draw(); }
+  function drawS(){ const x = xS, w = wS, H = hS; x.clearRect(0, 0, w, H);
+    const cols = Math.ceil(Math.sqrt(N0*w/(H - 30))), rows = Math.ceil(N0/cols), cw = w/cols, ch = (H - 30)/rows, r = Math.max(1.2, Math.min(cw, ch)*0.38);
+    for (let i = 0; i < N0; i++){ const px = (i % cols + 0.5)*cw, py = 30 + (Math.floor(i/cols) + 0.5)*ch;
+      if (alive[i]) x.fillStyle = '#c0392b'; else { const fl = t - dtime[i]; x.fillStyle = fl < 0.25 ? '#ffd24a' : '#c9ced4'; }
+      x.beginPath(); x.arc(px, py, alive[i] ? r : r*0.8, 0, 2*Math.PI); x.fill(); }
+    const n = alive.filter(Boolean).length;
+    label(x, `t = ${t.toFixed(1)} s　残り ${n} 個(${(n/N0*100).toFixed(1)} %)`, 10, 20, '#1f2328', 'left', 'bold 13px sans-serif');
+    label(x, '赤：もとの原子核　黄：いま崩壊した　灰：崩壊後', w - 10, 20, '#5b6470', 'right', '11px sans-serif'); }
+  function drawG(){ const x = xG, w = wG, H = hG; x.clearRect(0, 0, w, H); const tm = 5*T, x0 = 50, x1 = w - 14, y0 = H - 26, y1 = 12, X = v => x0 + v/tm*(x1 - x0), Y = v => y0 - v/N0*(y0 - y1);
+    x.strokeStyle = '#555'; x.lineWidth = 1; line(x, x0, y0, x1, y0); line(x, x0, y0, x0, y1);
+    for (let k = 0; k <= 5; k++){ label(x, k ? `${k}T` : '0', X(k*T), y0 + 15, '#5b6470', 'center', '12px serif'); }
+    [1, 0.5, 0.25, 0.125].forEach((f, k) => { x.setLineDash([3, 3]); x.strokeStyle = '#bbb'; line(x, x0, Y(f*N0), X(k*T), Y(f*N0)); line(x, X(k*T), Y(f*N0), X(k*T), y0); x.setLineDash([]);
+      label(x, ['N₀', 'N₀/2', 'N₀/4', 'N₀/8'][k], x0 - 5, Y(f*N0) + 4, '#5b6470', 'right', '11px serif'); });
+    x.strokeStyle = '#1f5fbf'; x.lineWidth = 1.5; x.setLineDash([6, 4]); x.beginPath(); for (let v = 0; v <= tm; v += tm/300){ const yv = Y(N0*Math.pow(0.5, v/T)); v ? x.lineTo(X(v), yv) : x.moveTo(X(v), yv); } x.stroke(); x.setLineDash([]);
+    x.strokeStyle = '#c0392b'; x.lineWidth = 2.5; x.beginPath(); hist.forEach((h, i) => { i ? x.lineTo(X(h[0]), Y(h[1])) : x.moveTo(X(h[0]), Y(h[1])); }); x.stroke();
+    label(x, '赤：シミュレーション　青の点線：理論の式', x1, y1 + 6, '#5b6470', 'right', '11px serif'); }
+  function draw(){ if (!wS) return; drawS(); drawG(); }
+  function sync(){ T = +$('sT').value; $('vT').textContent = T.toFixed(1) + ' s';
+    $('eq').innerHTML = `<p>1 秒あたりに1つの原子核が崩壊する確率 $\\lambda=\\dfrac{\\ln2}{T}=${(Math.LN2/T).toFixed(3)}$</p><p>$T=${T.toFixed(1)}$ s 後に $${N0/2}$ 個，$2T=${(2*T).toFixed(1)}$ s 後に $${N0/4}$ 個 ほど残る(予想)</p>`; draw(); }
+  $('sT').oninput = () => { sync(); reset(); draw(); };
+  segs('segN', k => { N0 = +k; reset(); sync(); });
+  $('bGo').onclick = () => { if (t >= 5*T) reset(); run = true; };
+  $('bR').onclick = () => { reset(); draw(); };
+  let last = performance.now(), acc = 0;
+  function loop(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (run){ const p = 1 - Math.pow(0.5, dt/T); t += dt; for (let i = 0; i < N0; i++) if (alive[i] && Math.random() < p){ alive[i] = false; dtime[i] = t; }
+      acc += dt; if (acc > 0.05){ acc = 0; hist.push([t, alive.filter(Boolean).length]); } if (t >= 5*T) run = false; draw(); }
+    else if (t > 0) { /* 停止中 */ }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  window.addEventListener('resize', () => { if (cS.clientWidth !== wS && cS.clientWidth > 0) resize(); });
+  reset(); resize(); sync();
+  document.fonts && document.fonts.ready.then(() => setTimeout(draw, 50));
+  quizInit([
+    () => ({q:'半減期 $5$ 年の原子核が $15$ 年後にはじめの何倍残っている？', opts:['$\\dfrac18$','$\\dfrac13$','$\\dfrac16$'], a:'$\\dfrac18$', ex:'$\\left(\\dfrac12\\right)^{15/5}=\\dfrac18$。'}),
+    () => ({q:'はじめの原子核の数を2倍にすると，半減期は？', opts:['変わらない','2倍','半分'], a:'変わらない', ex:'1つ1つの原子核が崩壊する確率は数によらない。'}),
+    () => ({q:'$\\dfrac{1}{16}$ に減るまでの時間は半減期の何倍？', opts:['4倍','16倍','8倍'], a:'4倍', ex:'$\\left(\\dfrac12\\right)^4=\\dfrac1{16}$。'}),
+    () => ({q:'1つの原子核について正しいのは？', opts:['いつ崩壊するかは決まっていない','半減期がたつと必ず崩壊する','半減期の2倍で必ず崩壊する'], a:'いつ崩壊するかは決まっていない', ex:'崩壊は確率で起こる。半減期は「たくさんあるときに半分になる時間」。'}),
+  ]);
+
+})();
+</script>
+</body>
+</html>
